@@ -8,4 +8,6 @@ data/*.sqlite-*
 web/node_modules/
 web/dist/
 *.log
+!backend/tests/fixtures/*.log
+backend/*.egg-info/
 .DS_Store

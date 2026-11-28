@@ -1,0 +1,345 @@
+Mono path[0] = 'C:/users/steamuser/The Pokémon Company International/Pokémon Trading Card Game Live/Pokemon TCG Live_Data/Managed'
+Mono config path = 'C:/users/steamuser/The Pokémon Company International/Pokémon Trading Card Game Live/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.3.5f2 (3fa8bc678cb0)
+[Subsystems] Discovering subsystems at path C:/users/steamuser/The Pokémon Company International/Pokémon Trading Card Game Live/Pokemon TCG Live_Data/UnitySubsystems
+[D3D12 Device Filter] Vendor Name: NVIDIA
+[D3D12 Device Filter] Device Name: NVIDIA GeForce RTX 5060
+[D3D12 Device Filter] Driver Version: 35.0.19.9999
+[D3D12 Device Filter] Feature Level: 12.2
+[D3D12 Device Filter] Graphics Memory: 8151 MB
+[D3D12 Device Filter] Processor Count: 12
+[D3D12 Device Filter] Device Type: Discrete
+GfxDevice: creating device client; kGfxThreadingModeClientWorkerJobs
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce RTX 5060 (ID=0x2d05)
+    Vendor:   NVIDIA
+    VRAM:     8151 MB
+    Driver:   35.0.19.9999
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.394 seconds
+- Finished resetting the current domain, in  0.003 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+<RI> Initializing input.
+Using Windows.Gaming.Input
+The referenced script on this Behaviour (Game Object 'EndPreload') is missing!
+UnloadTime: 0.545000 ms
+EndPreload.Start() : [deepLinkType: Unsupported] /n [effectiveAbsoluteUrl: ] /n/n receivedLink: 
+GetDeepLink() returning value = 
+DeepLinkSimulator.DeleteDeepLink() : Deleting Deep Link 
+Serialization depth limit 10 exceeded at 'TPCI.Collections::SerializableDictionary`2._Buckets'. There may be an object composition cycle in one or more of your serialized classes. Consider rearranging data or use `[SerializeReference]`. 
+
+Serialization hierarchy:
+11: TPCI.Collections::SerializableDictionary`2._Buckets
+10: TPCI.Localization::FontDict.fontTable
+9: TPCI.Collections::SerializableDictionary`2._Values
+8: TPCI.Localization::FontDict.fontTable
+7: TPCI.Collections::SerializableDictionary`2._Values
+6: TPCI.Localization::FontDict.fontTable
+5: TPCI.Collections::SerializableDictionary`2._Values
+4: TPCI.Localization::FontDict.fontTable
+3: TPCI.Collections::SerializableDictionary`2._Values
+2: TPCI.Localization::FontDict.fontTable
+1: TPCI.Collections::SerializableDictionary`2._Values
+0: TPCI.Localization::LocalizationFontMap.fontTable
+The referenced script (SetServerVersionText) on this Behaviour is missing!
+The referenced script (TestPlaceCardState) on this Behaviour is missing!
+The referenced script (DebugMatchCommands) on this Behaviour is missing!
+The referenced script (DebugFrameworkDemo) on this Behaviour is missing!
+The referenced script (DebugNewsCommands) on this Behaviour is missing!
+The referenced script (DebugRestartCommands) on this Behaviour is missing!
+The referenced script (DebugFTUECommands) on this Behaviour is missing!
+The referenced script (DebugManagerModeCommands) on this Behaviour is missing!
+The referenced script (TestDeckMatchCommandProvider) on this Behaviour is missing!
+The referenced script (DebugResourcesInspector) on this Behaviour is missing!
+The referenced script (DebugBuildAndBattleCommands) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object 'SelfRegisteringDebugComponents') is missing!
+The referenced script on this Behaviour (Game Object 'SelfRegisteringDebugComponents') is missing!
+A scripted object (probably DebugFTUECommands?) has a different serialization layout when loading. (Read 32 bytes but expected 180 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'SelfRegisteringDebugComponents') is missing!
+The referenced script on this Behaviour (Game Object 'SelfRegisteringDebugComponents') is missing!
+A scripted object (probably DebugFrameworkDemo?) has a different serialization layout when loading. (Read 32 bytes but expected 36 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'SelfRegisteringDebugComponents') is missing!
+A scripted object (probably DebugManagerModeCommands?) has a different serialization layout when loading. (Read 32 bytes but expected 44 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'SelfRegisteringDebugComponents') is missing!
+The referenced script on this Behaviour (Game Object 'SelfRegisteringDebugComponents') is missing!
+The referenced script on this Behaviour (Game Object 'SelfRegisteringDebugComponents') is missing!
+The referenced script on this Behaviour (Game Object 'SelfRegisteringDebugComponents') is missing!
+The referenced script on this Behaviour (Game Object 'SelfRegisteringDebugComponents') is missing!
+A scripted object (probably DebugResourcesInspector?) has a different serialization layout when loading. (Read 32 bytes but expected 36 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'SelfRegisteringDebugComponents') is missing!
+A scripted object (probably DebugMatchCommands?) has a different serialization layout when loading. (Read 32 bytes but expected 40 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+TelemetryManager.ctor() sessionId 0c13959e-62e4-4818-8258-97b2bdeb6a15
+TelemetryManager.ctor() eventId 0
+TelemetryManager.ctor() eventSender Endpoint_Void
+TelemetryManager.ctor() applicationVersion 1.44.0.1294046
+TelemetryManager.ctor() eventVerbosityBar Quiet
+TelemetryManager.ctor() loggingVerbosityBar Verbose
+[Telemetry] Sending event VerbosityChanged
+[Telemetry]     Verbosity: Normal
+[Telemetry]     session_id: 0c13959e-62e4-4818-8258-97b2bdeb6a15
+[Telemetry]     event_ordered_id: 1
+[Telemetry]     version: 1.44.0.1294046
+[Telemetry]     product_id: rainier
+[Telemetry]     sku_id: 
+[Telemetry]     source: Client
+[Telemetry]     device_id: 9cb7c2960d0fe6fa5610332fc18a7cc60e5f728d
+[Telemetry]     os_platform: Windows
+[Telemetry]     device_type: Desktop
+[Telemetry]     device_manufacturer: System
+[Telemetry]     device_model: System Product Name (ASUS)
+[Telemetry]     locale: en-US
+[Telemetry]     environment: studio-prod
+[Telemetry]     client_or_server: Client
+
+[Telemetry] Attempting to send event to URL: https://api.data-analytics.pokemon.com/rainier/app-launch/v02/record
+[Telemetry] URL: https://api.data-analytics.pokemon.com/rainier/app-launch/v02/record: System.Net.Http.HttpRequestException: An error occurred while sending the request ---> System.Net.WebException: Error: ConnectFailure (Cannot assign requested address.
+DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+No mesh data available for mesh SM_VFX_Water_Attack_SplashMesh on particle system Water_ImpactSplash. Make sure Read/Write Enabled is set in the importer to work on the particle system renderer
+No mesh data available for mesh SM_VFX_Water_Attack_SplashMesh on particle system Water_ImpactSplash. Make sure Read/Write Enabled is set in the importer to work on the particle system renderer
+No mesh data available for mesh SM_VFX_Water_Attack_SplashMesh on particle system Water_ImpactSplash. Make sure Read/Write Enabled is set in the importer to work on the particle system renderer
+No mesh data available for mesh SM_VFX_Water_Attack_SplashMesh on particle system Water_ImpactSplash. Make sure Read/Write Enabled is set in the importer to work on the particle system renderer
+No mesh data available for mesh SM_VFX_Water_Attack_SplashMesh on particle system Water_ImpactSplash (1). Make sure Read/Write Enabled is set in the importer to work on the particle system renderer
+No mesh data available for mesh SM_VFX_Water_Attack_SplashMesh on particle system Water_ImpactSplash. Make sure Read/Write Enabled is set in the importer to work on the particle system renderer
+No mesh data available for mesh SM_VFX_Water_Attack_SplashMesh on particle system Bokeh. Make sure Read/Write Enabled is set in the importer to work on the particle system renderer
+No mesh data available for mesh SM_VFX_Water_Attack_SplashMesh on particle system Bokeh_Intro. Make sure Read/Write Enabled is set in the importer to work on the particle system renderer
+Unloading 8 Unused Serialized files (Serialized files now loaded: 217)
+UnloadTime: 5.701900 ms
+Unloading 33768 unused Assets to reduce memory usage. Loaded Objects now: 298373.
+Total: 181.016900 ms (FindLiveObjects: 34.092200 ms CreateObjectMapping: 39.205800 ms MarkObjects: 97.039200 ms  DeleteObjects: 10.679000 ms)
+
+Coroutine couldn't be started because the the game object 'SeriesSelector' is inactive!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugBoardStateInputFieldInitializer) on this Behaviour is missing!
+The referenced script (DebugBoardStateSaver) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (RecentlyPlacedCardsDropdownController) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugBoardStateLoader) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugCardPlacerInvoker) on this Behaviour is missing!
+The referenced script (DebugMatchOverlayToggler) on this Behaviour is missing!
+The referenced script (DebugMatchCommandInvoker) on this Behaviour is missing!
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 64 bytes but expected 80 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 68 bytes but expected 88 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 68 bytes but expected 88 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 64 bytes but expected 80 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 64 bytes but expected 80 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 76 bytes but expected 92 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 72 bytes but expected 92 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 68 bytes but expected 80 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 64 bytes but expected 80 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 64 bytes but expected 76 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 72 bytes but expected 92 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 68 bytes but expected 96 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 76 bytes but expected 100 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 76 bytes but expected 100 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 76 bytes but expected 104 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 76 bytes but expected 104 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 76 bytes but expected 100 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 76 bytes but expected 100 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 80 bytes but expected 108 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 80 bytes but expected 108 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 80 bytes but expected 108 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 76 bytes but expected 100 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 68 bytes but expected 80 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchActionHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchActionHook?) has a different serialization layout when loading. (Read 76 bytes but expected 100 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchCommandCoinStateSetterHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+The referenced script (DebugMatchCommandPlacementByQueryHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+The referenced script (DebugMatchCommandPlacementHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchCommandPlacementHook?) has a different serialization layout when loading. (Read 76 bytes but expected 88 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchCommandPlacementHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchCommandPlacementHook?) has a different serialization layout when loading. (Read 76 bytes but expected 88 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchCommandPlacementHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchCommandPlacementHook?) has a different serialization layout when loading. (Read 72 bytes but expected 84 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchCommandPlacementHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchCommandPlacementHook?) has a different serialization layout when loading. (Read 76 bytes but expected 88 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchCommandPlacementHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchCommandPlacementHook?) has a different serialization layout when loading. (Read 80 bytes but expected 92 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchCommandPlacementHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchCommandPlacementHook?) has a different serialization layout when loading. (Read 76 bytes but expected 88 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchCommandPlacementHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchCommandPlacementHook?) has a different serialization layout when loading. (Read 76 bytes but expected 88 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchCommandPlacementHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchCommandPlacementHook?) has a different serialization layout when loading. (Read 76 bytes but expected 88 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchCommandPlacementHook) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object '<null>') is missing!
+A scripted object (probably DebugMatchCommandPlacementHook?) has a different serialization layout when loading. (Read 68 bytes but expected 80 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'CommandInvoker') is missing!
+The referenced script on this Behaviour (Game Object 'Close-DynamicButton (1)') is missing!
+The referenced script on this Behaviour (Game Object 'PlaceCardToHand-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToOPPLostZone-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToPLPrize-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'LoadState-DynamicButton') is missing!
+The referenced script on this Behaviour (Game Object 'PlaceCardInput') is missing!
+A scripted object (probably RecentlyPlacedCardsDropdownController?) has a different serialization layout when loading. (Read 32 bytes but expected 56 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToOPPDiscard-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToPLHand-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToPLDiscard-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'SaveState-DynamicButton') is missing!
+The referenced script on this Behaviour (Game Object 'PlaceCardToPLDeck-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToPLLostZone-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToPLActive-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'BoardStateSearchableDropdown') is missing!
+A scripted object (probably DebugBoardStateInputFieldInitializer?) has a different serialization layout when loading. (Read 32 bytes but expected 56 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToOPPDeck-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToOPPBench-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToOPPActive-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToPLBench-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToOPPHand-DynamicButton (1)') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script on this Behaviour (Game Object 'PlaceCardToOPPPrize-DynamicButton') is missing!
+A scripted object (probably DebugCardPlacerInvoker?) has a different serialization layout when loading. (Read 32 bytes but expected 52 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+The referenced script (DebugMatchOverlay) on this Behaviour is missing!
+The referenced script on this Behaviour (Game Object 'DebugMatchOverlay') is missing!
+A scripted object (probably DebugMatchOverlay?) has a different serialization layout when loading. (Read 32 bytes but expected 44 bytes)
+Did you #if UNITY_EDITOR a section of your serialized properties in any of your scripts?
+Unloading 7 Unused Serialized files (Serialized files now loaded: 351)
+UnloadTime: 159.232600 ms
+Unloading 7612 unused Assets to reduce memory usage. Loaded Objects now: 233634.
+Total: 150.103800 ms (FindLiveObjects: 31.593600 ms CreateObjectMapping: 26.163500 ms MarkObjects: 88.098900 ms  DeleteObjects: 4.247100 ms)
+
