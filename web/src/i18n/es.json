@@ -1,0 +1,95 @@
+{
+  "app": { "name": "Pokelytics" },
+  "nav": {
+    "summary": "Resumen",
+    "decks": "Mis mazos",
+    "matchups": "Enfrentamientos",
+    "opponents": "Rivales",
+    "history": "Historial"
+  },
+  "filter": { "set": "Colección", "mode": "Modo", "all": "Todas las colecciones", "allModes": "Todos los modos" },
+  "mode": { "ranked": "Clasificatoria", "prerelease": "Prelanzamiento", "casual": "Casual" },
+  "theme": { "light": "Claro", "dark": "Oscuro", "system": "Sistema" },
+  "lang": { "en": "English", "pt-BR": "Português", "es": "Español" },
+  "summary": {
+    "title": "Resumen",
+    "games": "Partidas",
+    "wins": "Victorias",
+    "losses": "Derrotas",
+    "winRate": "Porcentaje",
+    "wentFirst": "Empezando",
+    "wentSecond": "En segundo",
+    "streak": "Racha actual",
+    "streakValue": "{{count}} {{result}}",
+    "empty": "Todavía no hay partidas con este filtro."
+  },
+  "decks": {
+    "title": "Mis mazos",
+    "hint": "Las partidas jugadas miden lo familiar que te resulta el mazo. El porcentaje es cómo te ha ido.",
+    "deck": "Mazo",
+    "games": "Partidas",
+    "wins": "Victorias",
+    "losses": "Derrotas",
+    "winRate": "Porcentaje",
+    "empty": "Todavía no hay mazos."
+  },
+  "matchups": {
+    "title": "Enfrentamientos",
+    "hint": "Tu mazo contra el mazo del rival. Pocas partidas quedan marcadas, para que una victoria no parezca una certeza.",
+    "you": "Tu mazo",
+    "opponent": "Mazo del rival",
+    "record": "Marcador",
+    "winRate": "Porcentaje",
+    "few": "pocas partidas",
+    "empty": "Todavía no hay enfrentamientos."
+  },
+  "opponents": {
+    "title": "Rivales",
+    "hint": "Mazos que enfrentas, junto a lo comunes que son en Limitless.",
+    "deck": "Mazo",
+    "games": "Partidas",
+    "winRate": "Tu porcentaje",
+    "meta": "Cuota en Limitless",
+    "empty": "Todavía no hay mazos rivales."
+  },
+  "history": {
+    "title": "Historial",
+    "when": "Cuándo",
+    "opponent": "Rival",
+    "result": "Resultado",
+    "yourDeck": "Tu mazo",
+    "oppDeck": "Mazo del rival",
+    "mode": "Modo",
+    "empty": "Todavía no hay partidas importadas."
+  },
+  "match": {
+    "back": "Volver al historial",
+    "coin": "Moneda",
+    "turn": "Orden del turno",
+    "mulligans": "Mulligans",
+    "prizes": "Premios",
+    "turns": "Tus turnos",
+    "errors": "Errores del cliente",
+    "reason": "Final",
+    "yourDeck": "Tu mazo",
+    "oppDeck": "Mazo del rival",
+    "mode": "Modo",
+    "save": "Guardar",
+    "saved": "Guardado",
+    "log": "Battle log",
+    "client": "Log del cliente",
+    "missing": "Esta partida no está en la base."
+  },
+  "result": { "win": "Victoria", "loss": "Derrota" },
+  "reason": {
+    "concede": "Rendición",
+    "no_bench": "Sin banca",
+    "timeout": "Tiempo de turno",
+    "deck_out": "Mazo vacío",
+    "prize_out": "Premios",
+    "unknown": "Desconocido"
+  },
+  "coin": { "won": "Ganó el volado", "lost": "Perdió el volado" },
+  "turnOrder": { "first": "Empezó", "second": "Fue segundo" },
+  "common": { "unknown": "Desconocido", "you": "Tú", "import": "Importar logs", "importing": "Importando…" }
+}

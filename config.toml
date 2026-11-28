@@ -1,0 +1,4 @@
+player_name = "DIDIZADA"
+logs_dir = "/home/didizera/Games/ptcgl-logs"
+game_cache_dir = "/home/didizera/.local/share/Steam/steamapps/compatdata/2249336623/pfx/drive_c/users/steamuser/AppData/LocalLow/pokemon/Pokemon TCG Live/config-cache"
+database = "data/pokelytics.sqlite"

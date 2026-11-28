@@ -1,0 +1,190 @@
+Setup
+DIDIZADA chose heads for the opening coin flip.
+DIDIZADA won the coin toss.
+DIDIZADA decided to go first.
+DIDIZADA drew 7 cards for the opening hand.
+- 7 drawn cards.
+   • (sv1_176) Judge, (me6_125) Aarune, (me6_125) Aarune, (sv1_176) Judge, (sv8-5_171) Crispin, (me2-5_256) Boss's Orders, (sm10_233) Pokégear 3.0
+RolyPolySenpai drew 7 cards for the opening hand.
+- 7 drawn cards.
+DIDIZADA took 2 mulligans.
+- Cards revealed from Mulligan 1
+   • (sv1_176) Judge, (me6_125) Aarune, (me6_125) Aarune, (sv1_176) Judge, (sv8-5_171) Crispin, (me2-5_256) Boss's Orders, (sm10_233) Pokégear 3.0
+- Cards revealed from Mulligan 2
+   • (me6_95) Legendary Pyroduct, (me6_94) Legendary Pyroduct, (sv10_176) Team Rocket's Petrel, (sv2_248) Boss's Orders, (sv5_161) Mist Energy, (me3_71) Crushing Hammer, (sv4-5_228) Judge
+RolyPolySenpai took a mulligan.
+- Cards revealed from Mulligan 1
+   • (mee_7) Basic Darkness Energy, (sv9_152) N's Castle, (me2-5_183) Boss's Orders, (me2-5_198) Poké Pad, (sv9_98) N's Zoroark ex, (sv9_157) Ruffian, (sv8-5_95) Binding Mochi
+RolyPolySenpai drew 1 more card because DIDIZADA took at least 1 mulligan.
+- RolyPolySenpai drew a card.
+DIDIZADA played (sv6_77) Iron Thorns ex to the Active Spot.
+RolyPolySenpai played (sv6-5_38) Fezandipiti ex to the Active Spot.
+
+DIDIZADA's Turn
+DIDIZADA drew (me6_126) Adventure Lantern.
+DIDIZADA played (me6_126) Adventure Lantern.
+- DIDIZADA drew 2 cards.
+   • (mee_10) Basic Fire Energy, (mee_12) Basic Lightning Energy
+- DIDIZADA shuffled their deck.
+DIDIZADA attached (mee_12) Basic Lightning Energy to (sv6_77) Iron Thorns ex in the Active Spot.
+DIDIZADA played (sv10_180) Team Rocket's Watchtower to the Stadium spot.
+DIDIZADA ended their turn.
+
+RolyPolySenpai's Turn
+RolyPolySenpai drew a card.
+RolyPolySenpai played (me2-5_198) Poké Pad.
+- RolyPolySenpai drew (me2-5_136) N's Zorua.
+- RolyPolySenpai shuffled their deck.
+RolyPolySenpai played (me2-5_136) N's Zorua to the Bench.
+RolyPolySenpai attached (mee_7) Basic Darkness Energy to (me2-5_136) N's Zorua on the Bench.
+RolyPolySenpai played (me2-5_192) Lillie's Determination.
+- RolyPolySenpai shuffled 5 cards into their deck.
+- RolyPolySenpai drew 8 cards.
+RolyPolySenpai played (me2-5_184) Buddy-Buddy Poffin.
+- RolyPolySenpai drew 2 cards and played them to the Bench.
+   • (me2-5_136) N's Zorua, (me2-5_136) N's Zorua
+- RolyPolySenpai shuffled their deck.
+RolyPolySenpai ended their turn.
+
+DIDIZADA's Turn
+DIDIZADA drew (mee_12) Basic Lightning Energy.
+DIDIZADA played (me3_71) Crushing Hammer.
+- DIDIZADA flipped a coin and it landed on tails.
+DIDIZADA played (me3_71) Crushing Hammer.
+- DIDIZADA flipped a coin and it landed on heads.
+- (mee_7) Basic Darkness Energy was discarded from RolyPolySenpai's (me2-5_136) N's Zorua.
+DIDIZADA played (sv7_164) Crispin.
+- DIDIZADA drew (mee_12) Basic Lightning Energy.
+- DIDIZADA attached (mee_10) Basic Fire Energy to (sv6_77) Iron Thorns ex in the Active Spot.
+- DIDIZADA shuffled their deck.
+DIDIZADA attached (mee_12) Basic Lightning Energy to (sv6_77) Iron Thorns ex in the Active Spot.
+DIDIZADA's (sv6_77) Iron Thorns ex used Volt Cyclone on RolyPolySenpai’s (sv6-5_38) Fezandipiti ex for 140 damage.
+
+RolyPolySenpai's Turn
+RolyPolySenpai drew a card.
+RolyPolySenpai attached (mee_7) Basic Darkness Energy to (sv6-5_38) Fezandipiti ex in the Active Spot.
+RolyPolySenpai retreated (sv6-5_38) Fezandipiti ex to the Bench.
+- (mee_7) Basic Darkness Energy was discarded from RolyPolySenpai's (sv6-5_38) Fezandipiti ex.
+RolyPolySenpai's (me2-5_136) N's Zorua is now in the Active Spot.
+RolyPolySenpai ended their turn.
+
+DIDIZADA's Turn
+DIDIZADA drew (sv1_176) Judge.
+DIDIZADA attached (mee_10) Basic Fire Energy to (sv6_77) Iron Thorns ex in the Active Spot.
+DIDIZADA played (sv1_176) Judge.
+- DIDIZADA shuffled 3 cards into their deck.
+   • (me2-5_197) Nighttime Mine, (mee_10) Basic Fire Energy, (mee_12) Basic Lightning Energy
+- RolyPolySenpai shuffled 7 cards into their deck.
+- DIDIZADA drew 4 cards.
+   • (me6_125) Aarune, (mee_10) Basic Fire Energy, (sv8-5_171) Crispin, (me1_184) Lillie's Determination
+- RolyPolySenpai drew 4 cards.
+DIDIZADA's (sv6_77) Iron Thorns ex used Volt Cyclone on RolyPolySenpai’s (me2-5_136) N's Zorua for 140 damage.
+RolyPolySenpai's (me2-5_136) N's Zorua was Knocked Out!
+DIDIZADA took a Prize card.
+(sv6_77) Iron Thorns ex was added to DIDIZADA's hand.
+RolyPolySenpai's (me2-5_136) N's Zorua is now in the Active Spot.
+
+RolyPolySenpai's Turn
+RolyPolySenpai drew a card.
+RolyPolySenpai played (me2-5_184) Buddy-Buddy Poffin.
+- RolyPolySenpai drew (me2-5_136) N's Zorua and played it to the Bench.
+- RolyPolySenpai shuffled their deck.
+RolyPolySenpai played (sv8_170) Cyrano.
+- RolyPolySenpai drew 3 cards.
+   • (sv9_98) N's Zoroark ex, (sv9_98) N's Zoroark ex, (sv6-5_39) Pecharunt ex
+- RolyPolySenpai shuffled their deck.
+RolyPolySenpai evolved (me2-5_136) N's Zorua to (sv9_98) N's Zoroark ex in the Active Spot.
+RolyPolySenpai evolved (me2-5_136) N's Zorua to (sv9_98) N's Zoroark ex on the Bench.
+RolyPolySenpai played (me2-5_196) Night Stretcher.
+- RolyPolySenpai moved RolyPolySenpai's (mee_7) Basic Darkness Energy to their hand.
+RolyPolySenpai attached (mee_7) Basic Darkness Energy to (sv9_98) N's Zoroark ex on the Bench.
+RolyPolySenpai ended their turn.
+
+DIDIZADA's Turn
+DIDIZADA drew (me3_71) Crushing Hammer.
+DIDIZADA played (me3_71) Crushing Hammer.
+- DIDIZADA flipped a coin and it landed on tails.
+DIDIZADA played (sv6_77) Iron Thorns ex to the Bench.
+DIDIZADA played (me6_125) Aarune.
+- DIDIZADA drew 3 cards.
+   • (sv2_248) Boss's Orders, (me6_94) Legendary Pyroduct, (me6_95) Legendary Pyroduct
+- DIDIZADA shuffled their deck.
+DIDIZADA attached (me6_95) Legendary Pyroduct to (me6_94) Legendary Pyroduct.
+DIDIZADA played (me6_94) Legendary Pyroduct to the Stadium spot.
+- DIDIZADA discarded (sv10_180) Team Rocket's Watchtower.
+DIDIZADA attached (mee_10) Basic Fire Energy to (sv6_77) Iron Thorns ex on the Bench.
+DIDIZADA's (sv6_77) Iron Thorns ex used Volt Cyclone on RolyPolySenpai’s (sv9_98) N's Zoroark ex for 140 damage.
+- DIDIZADA attached (mee_10) Basic Fire Energy to (sv6_77) Iron Thorns ex on the Bench.
+
+RolyPolySenpai's Turn
+RolyPolySenpai drew a card.
+RolyPolySenpai ended their turn.
+
+DIDIZADA's Turn
+DIDIZADA drew (me3_71) Crushing Hammer.
+DIDIZADA played (me3_71) Crushing Hammer.
+- DIDIZADA flipped a coin and it landed on tails.
+DIDIZADA played (sv8-5_171) Crispin.
+- DIDIZADA drew (mee_10) Basic Fire Energy.
+- DIDIZADA attached (mee_12) Basic Lightning Energy to (sv6_77) Iron Thorns ex in the Active Spot.
+- DIDIZADA shuffled their deck.
+DIDIZADA attached (mee_10) Basic Fire Energy to (sv6_77) Iron Thorns ex in the Active Spot.
+DIDIZADA's (sv6_77) Iron Thorns ex used Volt Cyclone on RolyPolySenpai’s (sv9_98) N's Zoroark ex for 140 damage.
+- DIDIZADA attached (mee_12) Basic Lightning Energy to (sv6_77) Iron Thorns ex on the Bench.
+RolyPolySenpai's (sv9_98) N's Zoroark ex was Knocked Out!
+(me2-5_136) N's Zorua was discarded from RolyPolySenpai's (sv9_98) N's Zoroark ex.
+DIDIZADA took 2 Prize cards.
+(me2-5_256) Boss's Orders was added to DIDIZADA's hand.
+(sv5_161) Mist Energy was added to DIDIZADA's hand.
+RolyPolySenpai's (sv9_98) N's Zoroark ex is now in the Active Spot.
+
+RolyPolySenpai's Turn
+RolyPolySenpai drew a card.
+RolyPolySenpai played (me2-5_213) Ultra Ball.
+- RolyPolySenpai discarded 2 cards.
+   • (me2-5_184) Buddy-Buddy Poffin, (me1_88) Yveltal
+- RolyPolySenpai drew (me2-5_155) N's Zekrom.
+- RolyPolySenpai shuffled their deck.
+RolyPolySenpai played (me2-5_155) N's Zekrom to the Bench.
+RolyPolySenpai ended their turn.
+
+DIDIZADA's Turn
+DIDIZADA drew (me6_126) Adventure Lantern.
+DIDIZADA attached (sv5_161) Mist Energy to (sv6_77) Iron Thorns ex in the Active Spot.
+DIDIZADA played (me2-5_256) Boss's Orders.
+- RolyPolySenpai's (me2-5_155) N's Zekrom was switched with RolyPolySenpai's (sv9_98) N's Zoroark ex to become the Active Pokémon.
+RolyPolySenpai's (me2-5_155) N's Zekrom is now in the Active Spot.
+DIDIZADA's (sv6_77) Iron Thorns ex used Volt Cyclone on RolyPolySenpai’s (me2-5_155) N's Zekrom for 140 damage.
+- DIDIZADA attached (sv5_161) Mist Energy to (sv6_77) Iron Thorns ex on the Bench.
+RolyPolySenpai's (me2-5_155) N's Zekrom was Knocked Out!
+DIDIZADA took a Prize card.
+(me2_91) Jumbo Ice Cream was added to DIDIZADA's hand.
+RolyPolySenpai's (sv9_98) N's Zoroark ex is now in the Active Spot.
+
+RolyPolySenpai's Turn
+RolyPolySenpai drew a card.
+RolyPolySenpai attached (mee_7) Basic Darkness Energy to (sv9_98) N's Zoroark ex in the Active Spot.
+RolyPolySenpai played (me4_82) Special Red Card.
+- DIDIZADA shuffled their hand.
+- DIDIZADA put 4 cards on the bottom of their deck.
+   • (me2_91) Jumbo Ice Cream, (me6_126) Adventure Lantern, (sv2_248) Boss's Orders, (me1_184) Lillie's Determination
+- DIDIZADA drew 3 cards.
+   • (sv6_196) Iron Thorns ex, (me5_84) Voltaic Lightning Energy, (me2_91) Jumbo Ice Cream
+RolyPolySenpai's (sv9_98) N's Zoroark ex used Night Joker on DIDIZADA’s (sv6_77) Iron Thorns ex for 20 damage.
+- RolyPolySenpai chose Scratch
+
+DIDIZADA's Turn
+DIDIZADA drew (me6_95) Legendary Pyroduct.
+DIDIZADA attached (me5_84) Voltaic Lightning Energy to (sv6_77) Iron Thorns ex in the Active Spot.
+DIDIZADA's (sv6_77) Iron Thorns ex used Volt Cyclone on RolyPolySenpai’s (sv9_98) N's Zoroark ex for 160 damage.
+- Damage breakdown:
+   • Base damage: 140 damage
+   • (Energy) (me5_84) Voltaic Lightning Energy: 20 damage
+   • Total damage: 160 damage
+
+- DIDIZADA attached (mee_12) Basic Lightning Energy to (sv6_77) Iron Thorns ex on the Bench.
+
+RolyPolySenpai's Turn
+RolyPolySenpai drew a card.
+Opponent conceded. DIDIZADA wins.
+

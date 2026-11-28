@@ -1,0 +1,102 @@
+Setup
+that_bobby chose heads for the opening coin flip.
+that_bobby won the coin toss.
+that_bobby decided to go first.
+that_bobby drew 7 cards for the opening hand.
+- 7 drawn cards.
+DIDIZADA drew 7 cards for the opening hand.
+- 7 drawn cards.
+   • (me2_91) Jumbo Ice Cream, (me2-5_256) Boss's Orders, (me3_71) Crushing Hammer, (sv7_164) Crispin, (me6_95) Legendary Pyroduct, (sv8-5_171) Crispin, (mee_10) Basic Fire Energy
+DIDIZADA took a mulligan.
+- Cards revealed from Mulligan 1
+   • (me2_91) Jumbo Ice Cream, (me2-5_256) Boss's Orders, (me3_71) Crushing Hammer, (sv7_164) Crispin, (me6_95) Legendary Pyroduct, (sv8-5_171) Crispin, (mee_10) Basic Fire Energy
+DIDIZADA took 2 mulligans.
+- Cards revealed from Mulligan 2
+   • (me6_94) Legendary Pyroduct, (me3_71) Crushing Hammer, (me6_95) Legendary Pyroduct, (me5_84) Voltaic Lightning Energy, (mee_10) Basic Fire Energy, (sv10_180) Team Rocket's Watchtower, (me5_84) Voltaic Lightning Energy
+that_bobby drew 2 more cards because DIDIZADA took at least 1 mulligan.
+- that_bobby drew 2 cards.
+that_bobby played (me6_4_ph) Cacnea to the Active Spot.
+that_bobby played (sv6_128) Dreepy to the Bench.
+DIDIZADA played (sv6_196) Iron Thorns ex to the Active Spot.
+
+that_bobby's Turn
+that_bobby drew a card.
+that_bobby played (sv6_95) Munkidori to the Bench.
+that_bobby played (me1_131) Ultra Ball.
+- that_bobby discarded 2 cards.
+   • (me5-5_127) Switch, (me1_132) Wally's Compassion
+- that_bobby drew (me6_10_ph) Wimpod.
+- that_bobby shuffled their deck.
+that_bobby played (me6_10_ph) Wimpod to the Bench.
+that_bobby ended their turn.
+
+DIDIZADA's Turn
+DIDIZADA drew (me3_71) Crushing Hammer.
+DIDIZADA attached (mee_12) Basic Lightning Energy to (sv6_196) Iron Thorns ex in the Active Spot.
+DIDIZADA played (sv8-5_171) Crispin.
+- DIDIZADA drew (mee_12) Basic Lightning Energy.
+- DIDIZADA attached (mee_10) Basic Fire Energy to (sv6_196) Iron Thorns ex in the Active Spot.
+- DIDIZADA shuffled their deck.
+DIDIZADA played (sv10_180) Team Rocket's Watchtower to the Stadium spot.
+DIDIZADA ended their turn.
+
+that_bobby's Turn
+that_bobby drew a card.
+that_bobby played (sv6_128) Dreepy to the Bench.
+that_bobby evolved (sv6_128) Dreepy to (sv6_129) Drakloak on the Bench.
+that_bobby's (sv6_129) Drakloak used Recon Directive.
+- that_bobby drew a card.
+that_bobby played (me2-5_198) Poké Pad.
+- that_bobby drew (me6_5_ph) Cacturne.
+- that_bobby shuffled their deck.
+that_bobby played (rsv10-5_84) Hilda.
+- that_bobby drew 2 cards.
+   • (me6_118) Mega Golisopod ex, (me3_86) Growing Grass Energy
+- that_bobby shuffled their deck.
+that_bobby attached (me3_86) Growing Grass Energy to (me6_4_ph) Cacnea in the Active Spot.
+that_bobby evolved (me6_10_ph) Wimpod to (me6_118) Mega Golisopod ex on the Bench.
+that_bobby evolved (me6_4_ph) Cacnea to (me6_5_ph) Cacturne in the Active Spot.
+that_bobby's (me6_5_ph) Cacturne used Punishing Needles on DIDIZADA’s (sv6_196) Iron Thorns ex for 60 damage.
+- Damage breakdown:
+   • Base damage: 10 damage
+   • 1 Pokémon with an Ability: 50 damage
+   • Total damage: 60 damage
+
+
+DIDIZADA's Turn
+DIDIZADA drew (mee_10) Basic Fire Energy.
+DIDIZADA played (me3_71) Crushing Hammer.
+- DIDIZADA flipped a coin and it landed on heads.
+- (me3_86) Growing Grass Energy was discarded from that_bobby's (me6_5_ph) Cacturne.
+DIDIZADA attached (mee_12) Basic Lightning Energy to (sv6_196) Iron Thorns ex in the Active Spot.
+DIDIZADA played (sv1_176) Judge.
+- DIDIZADA shuffled 3 cards into their deck.
+   • (mee_12) Basic Lightning Energy, (me3_71) Crushing Hammer, (mee_10) Basic Fire Energy
+- that_bobby shuffled 2 cards into their deck.
+- DIDIZADA drew 4 cards.
+   • (me5_84) Voltaic Lightning Energy, (sv6-5_64) Xerosic's Machinations, (me2-5_197) Nighttime Mine, (me1_184) Lillie's Determination
+- that_bobby drew 4 cards.
+DIDIZADA's (sv6_196) Iron Thorns ex used Volt Cyclone on that_bobby’s (me6_5_ph) Cacturne for 140 damage.
+that_bobby's (me6_5_ph) Cacturne was Knocked Out!
+(me6_4_ph) Cacnea was discarded from that_bobby's (me6_5_ph) Cacturne.
+DIDIZADA took a Prize card.
+(mee_10) Basic Fire Energy was added to DIDIZADA's hand.
+that_bobby's (me6_118) Mega Golisopod ex is now in the Active Spot.
+
+that_bobby's Turn
+that_bobby drew a card.
+that_bobby attached (me3_86_ph) Growing Grass Energy to (me6_118) Mega Golisopod ex in the Active Spot.
+that_bobby's (me6_118) Mega Golisopod ex used Finishing Blow on DIDIZADA’s (sv6_196) Iron Thorns ex for 220 damage.
+- Damage breakdown:
+   • Base damage: 60 damage
+   • 6 damage counters: 160 damage
+   • Total damage: 220 damage
+
+DIDIZADA's (sv6_196) Iron Thorns ex was Knocked Out!
+- 3 cards were discarded from DIDIZADA's (sv6_196) Iron Thorns ex.
+   • (mee_12) Basic Lightning Energy, (mee_10) Basic Fire Energy, (mee_12) Basic Lightning Energy
+that_bobby took 2 Prize cards.
+A card was added to that_bobby's hand.
+A card was added to that_bobby's hand.
+Knocked Out with no Benched Pokémon. that_bobby wins.
+

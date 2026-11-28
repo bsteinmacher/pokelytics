@@ -1,0 +1,2 @@
+[console_scripts]
+pokelytics = pokelytics.cli:main
