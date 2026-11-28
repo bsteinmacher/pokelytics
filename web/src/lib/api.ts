@@ -65,7 +65,8 @@ export type Match = {
   set_code: string | null;
   detected_set: string | null;
   prerelease_set: string | null;
-  prerelease_deck: string | null;
+  run_id: number | null;
+  manual: boolean;
   player_deck: string | null;
   opponent_deck: string | null;
   player_deck_override: string | null;
@@ -87,7 +88,33 @@ export type MatchUpdate = {
   opponent_deck?: string;
   mode?: string;
   prerelease_set?: string;
-  prerelease_deck?: string;
+  run_id?: number | null;
+};
+
+export type ManualMatchInput = {
+  played_at?: string;
+  result: "win" | "loss";
+  opponent?: string;
+  mode: string;
+  set_code?: string;
+  prerelease_set?: string;
+  run_id?: number;
+};
+
+export type PrereleaseInfo = {
+  available: boolean;
+  decks: PrereleaseDeck[];
+};
+
+export type Run = {
+  id: number;
+  set_code: string;
+  deck_name: string;
+  started_at: string;
+  games: number;
+  wins: number;
+  losses: number;
+  matches: Match[];
 };
 
 async function get<T>(path: string): Promise<T> {
@@ -107,8 +134,18 @@ export function statsQuery(setCode: string, mode: string, extra?: Record<string,
   return text ? `?${text}` : "";
 }
 
+async function send<T>(path: string, method: string, body?: unknown): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`${response.status} ${path}`);
+  return response.json() as Promise<T>;
+}
+
 export const api = {
-  sets: () => get<CardSet[]>("/api/sets"),
+  sets: (prerelease = false) => get<CardSet[]>(`/api/sets${prerelease ? "?prerelease=1" : ""}`),
   archetypes: (setCode: string) =>
     get<Archetype[]>(
       setCode ? `/api/archetypes?set=${encodeURIComponent(setCode)}` : "/api/archetypes",
@@ -125,28 +162,19 @@ export const api = {
   matches: (setCode: string, mode: string) => get<Match[]>(`/api/matches${statsQuery(setCode, mode)}`),
   match: (id: number) => get<Match>(`/api/matches/${id}`),
   prereleaseDecks: (setCode: string) =>
-    get<PrereleaseDeck[]>(`/api/prerelease/${encodeURIComponent(setCode)}/decks`),
-  savePrereleaseDecks: (setCode: string, names: string[]) =>
-    fetch(`/api/prerelease/${encodeURIComponent(setCode)}/decks`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ names }),
-    }).then((response) => {
-      if (!response.ok) throw new Error("save failed");
-      return response.json() as Promise<PrereleaseDeck[]>;
+    get<PrereleaseInfo>(`/api/prerelease/${encodeURIComponent(setCode)}/decks`),
+  savePrereleaseDecks: (setCode: string, names: string[], available: boolean) =>
+    send<PrereleaseInfo>(`/api/prerelease/${encodeURIComponent(setCode)}/decks`, "PUT", {
+      names,
+      available,
     }),
-  importLogs: () =>
-    fetch("/api/import", { method: "POST" }).then((response) => {
-      if (!response.ok) throw new Error("import failed");
-      return response.json() as Promise<{ imported: number }>;
-    }),
-  updateMatch: (id: number, body: MatchUpdate) =>
-    fetch(`/api/matches/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }).then((response) => {
-      if (!response.ok) throw new Error("save failed");
-      return response.json() as Promise<Match>;
-    }),
+  runs: (setCode: string) => get<Run[]>(`/api/prerelease/runs${statsQuery(setCode, "all")}`),
+  createRun: (setCode: string, deckName: string) =>
+    send<Run>("/api/prerelease/runs", "POST", { set_code: setCode, deck_name: deckName }),
+  updateRun: (id: number, deckName: string) =>
+    send<Run>(`/api/prerelease/runs/${id}`, "PATCH", { deck_name: deckName }),
+  createMatch: (body: ManualMatchInput) => send<Match>("/api/matches", "POST", body),
+  deleteMatch: (id: number) => send<{ deleted: number }>(`/api/matches/${id}`, "DELETE"),
+  importLogs: () => send<{ imported: number }>("/api/import", "POST"),
+  updateMatch: (id: number, body: MatchUpdate) => send<Match>(`/api/matches/${id}`, "PATCH", body),
 };

@@ -5,5 +5,7 @@
   "slot": "Deck {slot}",
   "save": "Salvar",
   "saved": "Salvo",
-  "saveFailed": "Não foi possível salvar"
+  "saveFailed": "Não foi possível salvar",
+  "unavailable": "Essa coleção não tem pré-lançamento",
+  "unavailableHint": "Ela some dos seletores de pré-lançamento e não aceita bloco."
 }

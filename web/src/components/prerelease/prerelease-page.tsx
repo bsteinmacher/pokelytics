@@ -20,16 +20,19 @@ export function PrereleasePage() {
     enabled: ready && setCode !== "all",
   });
   const [names, setNames] = useState(["", "", "", ""]);
+  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     if (!query.data) return;
-    setNames(query.data.map((item) => item.name));
+    setNames(query.data.decks.map((item) => item.name));
+    setUnavailable(!query.data.available);
   }, [query.data]);
 
   const save = useMutation({
-    mutationFn: () => api.savePrereleaseDecks(setCode, names),
+    mutationFn: () => api.savePrereleaseDecks(setCode, names, !unavailable),
     onSuccess: (saved) => {
       client.setQueryData(["prerelease", setCode], saved);
+      void client.invalidateQueries({ queryKey: ["sets"] });
       toast.success(t("saved"));
     },
     onError: () => toast.error(t("saveFailed")),
@@ -52,11 +55,24 @@ export function PrereleasePage() {
           }}
         >
           <p className="text-sm font-medium">{named ?? setCode}</p>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={unavailable}
+              onChange={(event) => setUnavailable(event.target.checked)}
+            />
+            <span>
+              {t("unavailable")}
+              <span className="block text-xs text-muted-foreground">{t("unavailableHint")}</span>
+            </span>
+          </label>
           {names.map((name, index) => (
             <label key={index} className="grid gap-1 text-xs text-muted-foreground">
               {t("slot", { slot: index + 1 })}
               <Input
                 value={name}
+                disabled={unavailable}
                 onChange={(event) => {
                   const next = [...names];
                   next[index] = event.target.value;

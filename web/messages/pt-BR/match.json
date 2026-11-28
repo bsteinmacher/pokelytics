@@ -20,5 +20,13 @@
   "client": "Log do cliente",
   "noDecks": "Nenhum deck cadastrado para essa coleção.",
   "register": "Cadastrar os quatro decks",
-  "automatic": "Automático"
+  "automatic": "Automático",
+  "run": "Bloco",
+  "newRun": "Bloco novo",
+  "runOption": "Bloco atual · {deck} · {games}/5",
+  "emptyRun": "Deck não escolhido",
+  "noLog": "sem log",
+  "delete": "Apagar",
+  "deleted": "Partida apagada",
+  "deleteFailed": "Não foi possível apagar"
 }

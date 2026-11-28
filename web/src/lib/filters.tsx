@@ -32,7 +32,7 @@ export function useFilters() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const setsQuery = useQuery({ queryKey: ["sets"], queryFn: api.sets });
+  const setsQuery = useQuery({ queryKey: ["sets"], queryFn: () => api.sets() });
   const sets = setsQuery.data ?? [];
   const setCode = params.get("set") ?? "";
   const mode = params.get("mode") ?? "";

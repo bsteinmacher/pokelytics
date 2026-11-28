@@ -20,5 +20,13 @@
   "client": "Client log",
   "noDecks": "No decks registered for this set.",
   "register": "Register the four decks",
-  "automatic": "Automatic"
+  "automatic": "Automatic",
+  "run": "Run",
+  "newRun": "New run",
+  "runOption": "Current run · {deck} · {games}/5",
+  "emptyRun": "Deck not chosen",
+  "noLog": "No log",
+  "delete": "Delete",
+  "deleted": "Match deleted",
+  "deleteFailed": "Could not delete"
 }

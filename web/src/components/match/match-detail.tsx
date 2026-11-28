@@ -25,7 +25,7 @@ const MODES = ["ranked", "prerelease", "casual"] as const;
 export function MatchDetail({ id }: { id: number }) {
   const t = useTranslations("match");
   const common = useTranslations("common");
-  const { query, sets } = useFilters();
+  const { query } = useFilters();
   const client = useQueryClient();
   const matchQuery = useQuery({ queryKey: ["match", id], queryFn: () => api.match(id) });
   const match = matchQuery.data;
@@ -33,6 +33,7 @@ export function MatchDetail({ id }: { id: number }) {
   const [mode, setMode] = useState("ranked");
   const [preSet, setPreSet] = useState("");
   const [preDeck, setPreDeck] = useState("");
+  const [runChoice, setRunChoice] = useState("new");
   const [playerChoice, setPlayerChoice] = useState("auto");
   const [opponentChoice, setOpponentChoice] = useState("auto");
 
@@ -40,7 +41,8 @@ export function MatchDetail({ id }: { id: number }) {
     if (!match) return;
     setMode(match.mode);
     setPreSet(match.prerelease_set || match.detected_set || match.set_code || "");
-    setPreDeck(match.prerelease_deck || "");
+    setPreDeck("");
+    setRunChoice(match.run_id ? String(match.run_id) : "new");
     setPlayerChoice(match.player_deck_override || "auto");
     setOpponentChoice(match.opponent_deck_override || "auto");
   }, [match]);
@@ -55,19 +57,36 @@ export function MatchDetail({ id }: { id: number }) {
     queryFn: () => api.prereleaseDecks(preSet),
     enabled: mode === "prerelease" && Boolean(preSet),
   });
+  const prereleaseSets = useQuery({
+    queryKey: ["sets", "prerelease"],
+    queryFn: () => api.sets(true),
+    enabled: mode === "prerelease",
+  });
+  const runs = useQuery({
+    queryKey: ["runs", preSet],
+    queryFn: () => api.runs(preSet),
+    enabled: mode === "prerelease" && Boolean(preSet),
+  });
 
   const save = useMutation({
-    mutationFn: () =>
-      api.updateMatch(id, {
+    mutationFn: async () => {
+      let runId = runChoice === "new" ? null : Number(runChoice);
+      if (mode === "prerelease" && runChoice === "new") {
+        const created = await api.createRun(preSet, preDeck);
+        runId = created.id;
+      }
+      return api.updateMatch(id, {
         mode,
         opponent_deck: opponentChoice === "auto" ? "" : opponentChoice,
         ...(mode === "prerelease"
-          ? { prerelease_set: preSet, prerelease_deck: preDeck }
+          ? { prerelease_set: preSet, run_id: runId }
           : { player_deck: playerChoice === "auto" ? "" : playerChoice }),
-      }),
+      });
+    },
     onSuccess: (updated) => {
       client.setQueryData(["match", id], updated);
       void client.invalidateQueries({ queryKey: ["matches"] });
+      void client.invalidateQueries({ queryKey: ["runs"] });
       void client.invalidateQueries({ queryKey: ["summary"] });
       void client.invalidateQueries({ queryKey: ["decks"] });
       void client.invalidateQueries({ queryKey: ["matchups"] });
@@ -76,18 +95,38 @@ export function MatchDetail({ id }: { id: number }) {
     },
     onError: () => toast.error(t("saveFailed")),
   });
+  const remove = useMutation({
+    mutationFn: () => api.deleteMatch(id),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["matches"] });
+      void client.invalidateQueries({ queryKey: ["runs"] });
+      void client.invalidateQueries({ queryKey: ["summary"] });
+      toast.success(t("deleted"));
+    },
+    onError: () => toast.error(t("deleteFailed")),
+  });
 
   if (matchQuery.isLoading) return <p className="text-sm text-muted-foreground">{common("loading")}</p>;
   if (!match) return <p className="text-sm text-muted-foreground">{t("missing")}</p>;
 
   const names = new Map((archetypes.data ?? []).map((item) => [item.slug, item.name]));
   const label = (slug: string | null) => deckLabel(slug, names, common("unknown"));
-  const registered = (prerelease.data ?? []).filter((item) => item.name);
-  const setOptions = sets.length
-    ? sets
-    : preSet
-      ? [{ code: preSet, name: preSet, released_at: "", limitless_code: null }]
-      : [];
+  const registered = (prerelease.data?.decks ?? []).filter((item) => item.name);
+  const listedSets = prereleaseSets.data ?? [];
+  const setOptions =
+    preSet && !listedSets.some((item) => item.code === preSet)
+      ? [{ code: preSet, name: preSet, released_at: "", limitless_code: null }, ...listedSets]
+      : listedSets;
+  const runOptions = [
+    ...(runs.data ?? []).map((run) => ({
+      value: String(run.id),
+      label: t("runOption", {
+        deck: run.deck_name || t("emptyRun"),
+        games: run.games,
+      }),
+    })),
+    { value: "new", label: t("newRun") },
+  ];
 
   return (
     <div className="flex flex-col gap-6">
@@ -99,8 +138,15 @@ export function MatchDetail({ id }: { id: number }) {
           {common(`result.${match.result}`)} · {match.opponent}
         </h1>
         <Badge variant="secondary">{common(`modes.${match.mode as "ranked"}`)}</Badge>
+        {match.manual ? <Badge variant="outline">{t("noLog")}</Badge> : null}
+        {match.manual ? (
+          <Button variant="outline" disabled={remove.isPending} onClick={() => remove.mutate()}>
+            {t("delete")}
+          </Button>
+        ) : null}
       </div>
 
+      {match.manual ? null : (
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Fact title={t("reason")} value={isReason(match.reason) ? common(`reason.${match.reason}`) : match.reason} />
         <Fact title={t("coin")} value={match.won_coin ? common("coin.won") : common("coin.lost")} />
@@ -110,6 +156,7 @@ export function MatchDetail({ id }: { id: number }) {
         <Fact title={t("turns")} value={String(match.turns)} />
         <Fact title={t("errors")} value={String(match.client_errors)} />
       </div>
+      )}
 
       <Card>
         <CardHeader>
@@ -136,20 +183,26 @@ export function MatchDetail({ id }: { id: number }) {
                   onChange={(value) => {
                     setPreSet(value);
                     setPreDeck("");
+                    setRunChoice("new");
                   }}
                   options={setOptions.map((item) => ({ value: item.code, label: item.name }))}
                 />
               </Field>
-              <Field label={t("prereleaseDeck")}>
-                <Choice
-                  value={preDeck || "none"}
-                  onChange={(value) => setPreDeck(value === "none" ? "" : value)}
-                  options={[
-                    { value: "none", label: "—" },
-                    ...registered.map((item) => ({ value: item.name, label: item.name })),
-                  ]}
-                />
+              <Field label={t("run")}>
+                <Choice value={runChoice} onChange={setRunChoice} options={runOptions} />
               </Field>
+              {runChoice === "new" ? (
+                <Field label={t("prereleaseDeck")}>
+                  <Choice
+                    value={preDeck || "none"}
+                    onChange={(value) => setPreDeck(value === "none" ? "" : value)}
+                    options={[
+                      { value: "none", label: "—" },
+                      ...registered.map((item) => ({ value: item.name, label: item.name })),
+                    ]}
+                  />
+                </Field>
+              ) : null}
               {prerelease.isSuccess && registered.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   {t("noDecks")}{" "}
@@ -190,6 +243,7 @@ export function MatchDetail({ id }: { id: number }) {
         </CardContent>
       </Card>
 
+      {match.manual ? null : (
       <Tabs defaultValue="battle">
         <TabsList>
           <TabsTrigger value="battle">{t("log")}</TabsTrigger>
@@ -206,6 +260,7 @@ export function MatchDetail({ id }: { id: number }) {
           />
         </TabsContent>
       </Tabs>
+      )}
     </div>
   );
 }

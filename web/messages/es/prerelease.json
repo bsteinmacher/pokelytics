@@ -5,5 +5,7 @@
   "slot": "Mazo {slot}",
   "save": "Guardar",
   "saved": "Guardado",
-  "saveFailed": "No se pudo guardar"
+  "saveFailed": "No se pudo guardar",
+  "unavailable": "Esta colección no tiene prelanzamiento",
+  "unavailableHint": "Desaparece de las listas de prelanzamiento y no acepta un bloque."
 }

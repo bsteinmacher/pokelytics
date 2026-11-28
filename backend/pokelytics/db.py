@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -47,6 +48,8 @@ CREATE TABLE IF NOT EXISTS matches (
     detected_set TEXT,
     prerelease_set TEXT,
     prerelease_deck TEXT,
+    run_id INTEGER,
+    manual INTEGER NOT NULL DEFAULT 0,
     player_deck TEXT,
     opponent_deck TEXT,
     player_deck_override TEXT,
@@ -55,6 +58,16 @@ CREATE TABLE IF NOT EXISTS matches (
     battle_log TEXT NOT NULL,
     client_errors INTEGER NOT NULL DEFAULT 0,
     client_log TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS prerelease_runs (
+    id INTEGER PRIMARY KEY,
+    set_code TEXT NOT NULL,
+    deck_name TEXT NOT NULL,
+    started_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS prerelease_settings (
+    set_code TEXT PRIMARY KEY,
+    available INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS prerelease_decks (
     set_code TEXT NOT NULL,
@@ -88,6 +101,21 @@ def _migrate(conn: sqlite3.Connection) -> None:
     for column in ("detected_set", "prerelease_set", "prerelease_deck"):
         if column not in columns:
             conn.execute(f"ALTER TABLE matches ADD COLUMN {column} TEXT")
+    added_run = "run_id" not in columns
+    if added_run:
+        conn.execute("ALTER TABLE matches ADD COLUMN run_id INTEGER")
+    if "manual" not in columns:
+        conn.execute("ALTER TABLE matches ADD COLUMN manual INTEGER NOT NULL DEFAULT 0")
+    if added_run:
+        pending = conn.execute(
+            """
+            SELECT id FROM matches
+            WHERE COALESCE(mode_override, mode) = 'prerelease' AND run_id IS NULL
+            ORDER BY played_at, id
+            """
+        ).fetchall()
+        for row in pending:
+            _place_prerelease(conn, row["id"])
     conn.commit()
 
 
@@ -255,8 +283,8 @@ def _upsert(conn: sqlite3.Connection, parsed: ParsedMatch, sets: list[CardSet]) 
 
 
 def effective_deck(row: sqlite3.Row, side: str) -> str | None:
-    if side == "player" and effective_mode(row) == "prerelease":
-        named = (row["prerelease_deck"] or "").strip()
+    if side == "player" and effective_mode(row) == "prerelease" and "run_deck" in row.keys():
+        named = (row["run_deck"] or "").strip()
         if named:
             return named
     override = row[f"{side}_deck_override"]
@@ -274,31 +302,38 @@ def _filters(set_code: str | None, mode: str | None) -> tuple[str, list[str]]:
         clauses.append(
             """
             CASE
-                WHEN COALESCE(mode_override, mode) = 'prerelease'
-                THEN COALESCE(NULLIF(prerelease_set, ''), NULLIF(detected_set, ''), set_code)
-                ELSE set_code
+                WHEN COALESCE(matches.mode_override, matches.mode) = 'prerelease'
+                THEN COALESCE(NULLIF(matches.prerelease_set, ''), NULLIF(matches.detected_set, ''), matches.set_code)
+                ELSE matches.set_code
             END = ?
             """
         )
         params.append(set_code)
     if mode and mode != "all":
-        clauses.append("COALESCE(mode_override, mode) = ?")
+        clauses.append("COALESCE(matches.mode_override, matches.mode) = ?")
         params.append(mode)
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     return where, params
 
 
+_MATCH_FROM = """
+SELECT matches.*, prerelease_runs.deck_name AS run_deck
+FROM matches
+LEFT JOIN prerelease_runs ON prerelease_runs.id = matches.run_id
+"""
+
+
 def list_matches(conn: sqlite3.Connection, set_code: str | None, mode: str | None) -> list[dict]:
     where, params = _filters(set_code, mode)
     rows = conn.execute(
-        f"SELECT * FROM matches{where} ORDER BY played_at DESC, id DESC",
+        f"{_MATCH_FROM}{where} ORDER BY matches.played_at DESC, matches.id DESC",
         params,
     ).fetchall()
     return [_public_match(row) for row in rows]
 
 
 def get_match(conn: sqlite3.Connection, match_id: int) -> dict | None:
-    row = conn.execute("SELECT * FROM matches WHERE id = ?", (match_id,)).fetchone()
+    row = conn.execute(f"{_MATCH_FROM} WHERE matches.id = ?", (match_id,)).fetchone()
     if row is None:
         return None
     cards = conn.execute(
@@ -315,11 +350,10 @@ _MATCH_COLUMNS = {
     "opponent_deck": "opponent_deck_override",
     "mode": "mode_override",
     "prerelease_set": "prerelease_set",
-    "prerelease_deck": "prerelease_deck",
 }
 
 
-def update_match(conn: sqlite3.Connection, match_id: int, **changes: str | None) -> dict | None:
+def update_match(conn: sqlite3.Connection, match_id: int, **changes: str | int | None) -> dict | None:
     current = conn.execute("SELECT id FROM matches WHERE id = ?", (match_id,)).fetchone()
     if current is None:
         return None
@@ -332,8 +366,237 @@ def update_match(conn: sqlite3.Connection, match_id: int, **changes: str | None)
             f"UPDATE matches SET {column} = ? WHERE id = ?",
             (stored or None, match_id),
         )
+    if "run_id" in changes and changes["run_id"]:
+        _assign_run(conn, match_id, int(changes["run_id"]))
+    elif "run_id" in changes:
+        conn.execute("UPDATE matches SET run_id = NULL WHERE id = ?", (match_id,))
+    else:
+        _place_prerelease(conn, match_id)
     conn.commit()
     return get_match(conn, match_id)
+
+
+def create_manual_match(
+    conn: sqlite3.Connection,
+    *,
+    played_at: str,
+    result: str,
+    opponent: str,
+    mode: str,
+    set_code: str | None,
+    prerelease_set: str | None,
+    run_id: int | None,
+) -> dict:
+    cursor = conn.execute(
+        """
+        INSERT INTO matches (
+            source_file, played_at, opponent, result, reason, won_coin, went_first,
+            player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
+            mode, set_code, prerelease_set, battle_log, manual
+        ) VALUES (?, ?, ?, ?, 'unknown', 0, 0, 0, 0, 0, 0, 0, ?, ?, ?, '', 1)
+        """,
+        (
+            f"manual-{uuid.uuid4()}",
+            played_at,
+            opponent.strip() or "unknown",
+            result,
+            mode,
+            set_code,
+            prerelease_set,
+        ),
+    )
+    match_id = cursor.lastrowid
+    if run_id:
+        _assign_run(conn, match_id, run_id)
+    else:
+        _place_prerelease(conn, match_id)
+    conn.commit()
+    match = get_match(conn, match_id)
+    assert match is not None
+    return match
+
+
+def delete_match(conn: sqlite3.Connection, match_id: int) -> bool | None:
+    row = conn.execute("SELECT manual FROM matches WHERE id = ?", (match_id,)).fetchone()
+    if row is None:
+        return None
+    if not row["manual"]:
+        return False
+    conn.execute("DELETE FROM cards_seen WHERE match_id = ?", (match_id,))
+    conn.execute("DELETE FROM matches WHERE id = ?", (match_id,))
+    conn.commit()
+    return True
+
+
+def prerelease_available(conn: sqlite3.Connection, set_code: str) -> bool:
+    row = conn.execute(
+        "SELECT available FROM prerelease_settings WHERE set_code = ?",
+        (set_code,),
+    ).fetchone()
+    if row is None:
+        return True
+    return bool(row["available"])
+
+
+def prerelease_info(conn: sqlite3.Connection, set_code: str) -> dict:
+    return {
+        "available": prerelease_available(conn, set_code),
+        "decks": prerelease_decks(conn, set_code),
+    }
+
+
+def save_prerelease(
+    conn: sqlite3.Connection, set_code: str, names: list[str], available: bool
+) -> dict:
+    save_prerelease_decks(conn, set_code, names)
+    conn.execute(
+        """
+        INSERT INTO prerelease_settings (set_code, available)
+        VALUES (?, ?)
+        ON CONFLICT(set_code) DO UPDATE SET available = excluded.available
+        """,
+        (set_code, int(available)),
+    )
+    conn.commit()
+    return prerelease_info(conn, set_code)
+
+
+def create_run(conn: sqlite3.Connection, set_code: str, deck_name: str) -> dict:
+    if not prerelease_available(conn, set_code):
+        raise ValueError("this set has no prerelease")
+    _require_deck_name(conn, set_code, deck_name)
+    run_id = _insert_run(conn, set_code, deck_name.strip())
+    conn.commit()
+    found = next(item for item in list_runs(conn, set_code) if item["id"] == run_id)
+    return found
+
+
+def update_run(conn: sqlite3.Connection, run_id: int, deck_name: str) -> dict | None:
+    run = conn.execute("SELECT set_code FROM prerelease_runs WHERE id = ?", (run_id,)).fetchone()
+    if run is None:
+        return None
+    _require_deck_name(conn, run["set_code"], deck_name)
+    conn.execute(
+        "UPDATE prerelease_runs SET deck_name = ? WHERE id = ?",
+        (deck_name.strip(), run_id),
+    )
+    conn.commit()
+    return next(item for item in list_runs(conn, run["set_code"]) if item["id"] == run_id)
+
+
+def list_runs(conn: sqlite3.Connection, set_code: str | None) -> list[dict]:
+    params: list[str] = []
+    where = ""
+    if set_code:
+        where = "WHERE set_code = ?"
+        params.append(set_code)
+    runs = conn.execute(
+        f"SELECT * FROM prerelease_runs {where} ORDER BY started_at DESC, id DESC",
+        params,
+    ).fetchall()
+    listed = []
+    for run in runs:
+        rows = conn.execute(
+            f"{_MATCH_FROM} WHERE matches.run_id = ? ORDER BY matches.played_at, matches.id",
+            (run["id"],),
+        ).fetchall()
+        wins = sum(1 for row in rows if row["result"] == "win")
+        listed.append(
+            {
+                "id": run["id"],
+                "set_code": run["set_code"],
+                "deck_name": run["deck_name"],
+                "started_at": run["started_at"],
+                "games": len(rows),
+                "wins": wins,
+                "losses": len(rows) - wins,
+                "matches": [_public_match(row) for row in rows],
+            }
+        )
+    return listed
+
+
+def _insert_run(conn: sqlite3.Connection, set_code: str, deck_name: str) -> int:
+    cursor = conn.execute(
+        """
+        INSERT INTO prerelease_runs (set_code, deck_name, started_at)
+        VALUES (?, ?, ?)
+        """,
+        (set_code, deck_name, datetime.now(timezone.utc).isoformat()),
+    )
+    return int(cursor.lastrowid)
+
+
+def _open_run(conn: sqlite3.Connection, set_code: str) -> int | None:
+    row = conn.execute(
+        """
+        SELECT prerelease_runs.id
+        FROM prerelease_runs
+        LEFT JOIN matches ON matches.run_id = prerelease_runs.id
+        WHERE prerelease_runs.set_code = ?
+        GROUP BY prerelease_runs.id
+        HAVING COUNT(matches.id) < 5
+        ORDER BY prerelease_runs.started_at DESC, prerelease_runs.id DESC
+        LIMIT 1
+        """,
+        (set_code,),
+    ).fetchone()
+    return int(row["id"]) if row else None
+
+
+def _require_deck_name(conn: sqlite3.Connection, set_code: str, deck_name: str) -> None:
+    names = {item["name"] for item in prerelease_decks(conn, set_code) if item["name"]}
+    if deck_name.strip() not in names:
+        raise ValueError("deck is not one of the four prerelease decks")
+
+
+def _assign_run(conn: sqlite3.Connection, match_id: int, run_id: int) -> None:
+    run = conn.execute("SELECT set_code FROM prerelease_runs WHERE id = ?", (run_id,)).fetchone()
+    if run is None:
+        raise ValueError("run not found")
+    if not prerelease_available(conn, run["set_code"]):
+        raise ValueError("this set has no prerelease")
+    conn.execute(
+        "UPDATE matches SET run_id = ?, prerelease_set = ? WHERE id = ?",
+        (run_id, run["set_code"], match_id),
+    )
+
+
+def _place_prerelease(conn: sqlite3.Connection, match_id: int) -> None:
+    row = conn.execute("SELECT * FROM matches WHERE id = ?", (match_id,)).fetchone()
+    if effective_mode(row) != "prerelease":
+        conn.execute("UPDATE matches SET run_id = NULL WHERE id = ?", (match_id,))
+        return
+    set_code = row["prerelease_set"] or row["detected_set"] or row["set_code"]
+    if not set_code:
+        return
+    if not prerelease_available(conn, set_code):
+        raise ValueError("this set has no prerelease")
+    if not row["prerelease_set"]:
+        conn.execute("UPDATE matches SET prerelease_set = ? WHERE id = ?", (set_code, match_id))
+    if row["run_id"]:
+        run = conn.execute(
+            "SELECT set_code FROM prerelease_runs WHERE id = ?",
+            (row["run_id"],),
+        ).fetchone()
+        if run and run["set_code"] == set_code:
+            return
+    deck = _known_deck(conn, set_code, row["prerelease_deck"])
+    run_id = _open_run(conn, set_code)
+    if run_id is None:
+        run_id = _insert_run(conn, set_code, deck)
+    elif deck:
+        conn.execute(
+            "UPDATE prerelease_runs SET deck_name = ? WHERE id = ? AND deck_name = ''",
+            (deck, run_id),
+        )
+    conn.execute("UPDATE matches SET run_id = ? WHERE id = ?", (run_id, match_id))
+
+
+def _known_deck(conn: sqlite3.Connection, set_code: str, deck_name: str | None) -> str:
+    name = (deck_name or "").strip()
+    names = {item["name"] for item in prerelease_decks(conn, set_code) if item["name"]}
+    return name if name in names else ""
 
 
 def prerelease_decks(conn: sqlite3.Connection, set_code: str) -> list[dict]:
@@ -442,7 +705,7 @@ def opponent_stats(conn: sqlite3.Connection, set_code: str | None, mode: str | N
 def _rows(conn: sqlite3.Connection, set_code: str | None, mode: str | None) -> list[sqlite3.Row]:
     where, params = _filters(set_code, mode)
     return conn.execute(
-        f"SELECT * FROM matches{where} ORDER BY played_at DESC, id DESC",
+        f"{_MATCH_FROM}{where} ORDER BY matches.played_at DESC, matches.id DESC",
         params,
     ).fetchall()
 
@@ -503,7 +766,8 @@ def _public_match(row: sqlite3.Row, include_log: bool = False) -> dict:
         "set_code": row["set_code"],
         "detected_set": row["detected_set"],
         "prerelease_set": row["prerelease_set"],
-        "prerelease_deck": row["prerelease_deck"],
+        "run_id": row["run_id"],
+        "manual": bool(row["manual"]),
         "player_deck": effective_deck(row, "player"),
         "opponent_deck": effective_deck(row, "opponent"),
         "player_deck_override": row["player_deck_override"],

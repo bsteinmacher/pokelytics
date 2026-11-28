@@ -5,5 +5,7 @@
   "slot": "Deck {slot}",
   "save": "Save",
   "saved": "Saved",
-  "saveFailed": "Could not save"
+  "saveFailed": "Could not save",
+  "unavailable": "This set has no prerelease",
+  "unavailableHint": "It leaves the prerelease lists and cannot start a run."
 }

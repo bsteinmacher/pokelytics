@@ -20,5 +20,13 @@
   "client": "Log del cliente",
   "noDecks": "No hay mazos registrados para esta colección.",
   "register": "Registrar los cuatro mazos",
-  "automatic": "Automático"
+  "automatic": "Automático",
+  "run": "Bloque",
+  "newRun": "Bloque nuevo",
+  "runOption": "Bloque actual · {deck} · {games}/5",
+  "emptyRun": "Mazo sin elegir",
+  "noLog": "sin log",
+  "delete": "Borrar",
+  "deleted": "Partida borrada",
+  "deleteFailed": "No se pudo borrar"
 }

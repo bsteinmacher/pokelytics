@@ -2,25 +2,33 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from pokelytics.config import Config, load_config
 from pokelytics.db import (
     connect,
+    create_manual_match,
+    create_run,
     deck_stats,
+    delete_match,
     get_match,
     import_logs,
     list_matches,
+    list_runs,
     load_client_log,
     matchup_stats,
     opponent_stats,
-    prerelease_decks,
+    prerelease_available,
+    prerelease_info,
     refresh_archetypes,
-    save_prerelease_decks,
+    save_prerelease,
     summary,
     sync_sets,
     update_match,
+    update_run,
 )
 from pokelytics.sets import load_sets
 
@@ -32,11 +40,31 @@ class MatchUpdate(BaseModel):
     opponent_deck: str | None = None
     mode: str | None = None
     prerelease_set: str | None = None
-    prerelease_deck: str | None = None
+    run_id: int | None = None
+
+
+class ManualMatch(BaseModel):
+    played_at: str | None = None
+    result: str
+    opponent: str | None = None
+    mode: str = "ranked"
+    set_code: str | None = None
+    prerelease_set: str | None = None
+    run_id: int | None = None
 
 
 class PrereleaseDecksBody(BaseModel):
     names: list[str] = Field(min_length=4, max_length=4)
+    available: bool = True
+
+
+class RunCreate(BaseModel):
+    set_code: str
+    deck_name: str
+
+
+class RunUpdate(BaseModel):
+    deck_name: str
 
 
 def create_app(config: Config | None = None) -> FastAPI:
@@ -52,12 +80,15 @@ def create_app(config: Config | None = None) -> FastAPI:
         return {"imported": _prepare(settings)}
 
     @app.get("/api/sets")
-    def sets() -> list[dict]:
+    def sets(prerelease: int = 0) -> list[dict]:
         with connect(settings.database) as conn:
             rows = conn.execute(
                 "SELECT code, name, released_at, limitless_code FROM sets ORDER BY released_at DESC"
             ).fetchall()
-        return [dict(row) for row in rows]
+            found = [dict(row) for row in rows]
+            if prerelease:
+                found = [row for row in found if prerelease_available(conn, row["code"])]
+        return found
 
     @app.get("/api/archetypes")
     def archetypes(set: str | None = None) -> list[dict]:
@@ -111,6 +142,32 @@ def create_app(config: Config | None = None) -> FastAPI:
         with connect(settings.database) as conn:
             return opponent_stats(conn, set, mode)
 
+    @app.post("/api/matches")
+    def match_create(body: ManualMatch) -> dict:
+        if body.result not in {"win", "loss"}:
+            raise HTTPException(400, "result must be win or loss")
+        if body.mode not in MODES:
+            raise HTTPException(400, "mode must be ranked, prerelease, or casual")
+        played_at = body.played_at or datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+        try:
+            with connect(settings.database) as conn:
+                if body.set_code:
+                    _require_set(conn, body.set_code)
+                if body.prerelease_set:
+                    _require_prerelease_set(conn, body.prerelease_set)
+                return create_manual_match(
+                    conn,
+                    played_at=played_at,
+                    result=body.result,
+                    opponent=body.opponent or "",
+                    mode=body.mode,
+                    set_code=body.set_code,
+                    prerelease_set=body.prerelease_set,
+                    run_id=body.run_id,
+                )
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
     @app.get("/api/matches")
     def matches(set: str | None = None, mode: str | None = None) -> list[dict]:
         with connect(settings.database) as conn:
@@ -130,41 +187,63 @@ def create_app(config: Config | None = None) -> FastAPI:
         if body.mode is not None and body.mode not in MODES and body.mode != "":
             raise HTTPException(400, "mode must be ranked, prerelease, or casual")
         changes = body.model_dump(exclude_unset=True)
-        with connect(settings.database) as conn:
-            if changes.get("prerelease_set"):
-                _require_set(conn, changes["prerelease_set"])
-            deck_name = changes.get("prerelease_deck")
-            if deck_name:
-                set_code = changes.get("prerelease_set")
-                if not set_code:
-                    current = conn.execute(
-                        "SELECT prerelease_set FROM matches WHERE id = ?",
-                        (match_id,),
-                    ).fetchone()
-                    set_code = current["prerelease_set"] if current else None
-                names = {
-                    item["name"]
-                    for item in prerelease_decks(conn, set_code or "")
-                    if item["name"]
-                }
-                if deck_name not in names:
-                    raise HTTPException(400, "deck is not one of the four prerelease decks")
-            payload = update_match(conn, match_id, **changes)
+        try:
+            with connect(settings.database) as conn:
+                if changes.get("prerelease_set"):
+                    _require_prerelease_set(conn, changes["prerelease_set"])
+                payload = update_match(conn, match_id, **changes)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
         if payload is None:
             raise HTTPException(404, "match not found")
         return payload
 
+    @app.delete("/api/matches/{match_id}")
+    def match_delete(match_id: int) -> dict:
+        with connect(settings.database) as conn:
+            deleted = delete_match(conn, match_id)
+        if deleted is None:
+            raise HTTPException(404, "match not found")
+        if not deleted:
+            raise HTTPException(400, "only a match added by hand can be deleted")
+        return {"deleted": match_id}
+
+    @app.get("/api/prerelease/runs")
+    def runs(set: str | None = None) -> list[dict]:
+        with connect(settings.database) as conn:
+            return list_runs(conn, set)
+
+    @app.post("/api/prerelease/runs")
+    def run_create(body: RunCreate) -> dict:
+        try:
+            with connect(settings.database) as conn:
+                _require_set(conn, body.set_code)
+                return create_run(conn, body.set_code, body.deck_name)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.patch("/api/prerelease/runs/{run_id}")
+    def run_update(run_id: int, body: RunUpdate) -> dict:
+        try:
+            with connect(settings.database) as conn:
+                payload = update_run(conn, run_id, body.deck_name)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        if payload is None:
+            raise HTTPException(404, "run not found")
+        return payload
+
     @app.get("/api/prerelease/{set_code}/decks")
-    def prerelease_list(set_code: str) -> list[dict]:
+    def prerelease_list(set_code: str) -> dict:
         with connect(settings.database) as conn:
             _require_set(conn, set_code)
-            return prerelease_decks(conn, set_code)
+            return prerelease_info(conn, set_code)
 
     @app.put("/api/prerelease/{set_code}/decks")
-    def prerelease_save(set_code: str, body: PrereleaseDecksBody) -> list[dict]:
+    def prerelease_save(set_code: str, body: PrereleaseDecksBody) -> dict:
         with connect(settings.database) as conn:
             _require_set(conn, set_code)
-            return save_prerelease_decks(conn, set_code, body.names)
+            return save_prerelease(conn, set_code, body.names, body.available)
 
     return app
 
@@ -173,6 +252,12 @@ def _require_set(conn, set_code: str) -> None:
     row = conn.execute("SELECT 1 FROM sets WHERE code = ?", (set_code,)).fetchone()
     if row is None:
         raise HTTPException(404, "set not found")
+
+
+def _require_prerelease_set(conn, set_code: str) -> None:
+    _require_set(conn, set_code)
+    if not prerelease_available(conn, set_code):
+        raise HTTPException(400, "this set has no prerelease")
 
 
 def _prepare(settings: Config) -> int:
