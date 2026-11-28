@@ -1,0 +1,24 @@
+---
+description: Nova alteração em branch; commit, push, squash e merge só com autorização
+alwaysApply: true
+---
+
+# Branch, commit e merge
+
+Toda alteração de código começa num branch novo, a partir da `main` atualizada.
+
+- Nome: `cursor/` mais uma descrição curta, por exemplo `cursor/collapse-prerelease-runs`.
+- Criar e fazer checkout desse branch antes de editar.
+- Uma tarefa fica no mesmo branch. Não abrir outro no meio do trabalho.
+
+Não fazer commit, push nem merge por conta própria. Esperar o usuário dizer que está pronto e autorizar.
+
+Quando ele autorizar:
+
+1. Commit só dos arquivos dessa alteração.
+2. Push do branch.
+3. Abrir o pull request para a `main`.
+4. Squash and merge.
+5. Deixar a pasta local na `main` atualizada.
+
+Não usar force push. Não alterar a configuração do git.
