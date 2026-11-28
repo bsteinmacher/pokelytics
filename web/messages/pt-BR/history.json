@@ -55,5 +55,7 @@
   "avgPrizes": "Média de prêmios",
   "taken": "pegos",
   "given": "cedidos",
-  "lastMatches": "Últimas 10"
+  "lastMatches": "Últimas 10",
+  "expand": "Mostrar partidas",
+  "collapse": "Ocultar partidas"
 }

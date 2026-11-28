@@ -55,5 +55,7 @@
   "avgPrizes": "Average prizes",
   "taken": "taken",
   "given": "given",
-  "lastMatches": "Last 10"
+  "lastMatches": "Last 10",
+  "expand": "Show matches",
+  "collapse": "Hide matches"
 }

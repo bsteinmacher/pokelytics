@@ -1,21 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { AddMatchDialog } from "@/components/history/add-match-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { api, type Match, type Run, type Summary } from "@/lib/api";
 import { deckLabel, isReason, record, relativeTime } from "@/lib/format";
 import { hrefWithQuery, useFilters } from "@/lib/filters";
@@ -233,16 +226,6 @@ function RunList({
   locale: string;
 }) {
   const t = useTranslations("history");
-  const closed = runs.filter((run) => run.games >= 5);
-  const scores = ["5-0", "4-1", "3-2", "2-3", "1-4", "0-5"];
-  const counts = new Map(scores.map((score) => [score, 0]));
-  for (const run of closed) {
-    const score = `${run.wins}-${run.losses}`;
-    counts.set(score, (counts.get(score) ?? 0) + 1);
-  }
-  const average = closed.length
-    ? (closed.reduce((sum, run) => sum + run.wins, 0) / closed.length).toFixed(1)
-    : null;
 
   if (runs.length === 0 && loose.length === 0) {
     return <p className="text-sm text-muted-foreground">{t("noRuns")}</p>;
@@ -250,15 +233,6 @@ function RunList({
 
   return (
     <div className="flex flex-col gap-4">
-      {closed.length > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          <span className="text-foreground">{t("distribution")}</span>
-          {" · "}
-          {scores.map((score) => `${score} ${counts.get(score) ?? 0}`).join(" · ")}
-          {" · "}
-          {t("average")} {average}
-        </p>
-      ) : null}
       {runs.map((run) => (
         <RunCard
           key={run.id}
@@ -303,24 +277,10 @@ function RunCard({
   locale: string;
 }) {
   const t = useTranslations("history");
-  const client = useQueryClient();
-  const decks = useQuery({
-    queryKey: ["prerelease", run.set_code],
-    queryFn: () => api.prereleaseDecks(run.set_code),
-  });
-  const names = (decks.data?.decks ?? []).filter((item) => item.name).map((item) => item.name);
-  const options = names.includes(run.deck_name) || !run.deck_name ? names : [run.deck_name, ...names];
-  const changeDeck = useMutation({
-    mutationFn: (deckName: string) => api.updateRun(run.id, deckName),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["runs"] });
-      void client.invalidateQueries({ queryKey: ["matches"] });
-      void client.invalidateQueries({ queryKey: ["decks"] });
-      void client.invalidateQueries({ queryKey: ["summary"] });
-    },
-    onError: () => toast.error(t("addFailed")),
-  });
+  const [open, setOpen] = useState(false);
   const markers = Array.from({ length: 5 }, (_, index) => run.matches[index]?.result ?? "empty");
+  const listed = [...run.matches].reverse();
+  const Icon = open ? ChevronUpIcon : ChevronDownIcon;
 
   return (
     <Card>
@@ -345,32 +305,20 @@ function RunCard({
               }
             />
           ))}
-          {options.length > 0 ? (
-            <Select
-              value={run.deck_name || "none"}
-              onValueChange={(value) => {
-                if (value && value !== "none" && value !== run.deck_name) changeDeck.mutate(value);
-              }}
-            >
-              <SelectTrigger className="min-w-36">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {run.deck_name ? null : (
-                  <SelectItem value="none">{t("emptyRun")}</SelectItem>
-                )}
-                {options.map((name) => (
-                  <SelectItem key={name} value={name}>
-                    {name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : null}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-expanded={open}
+            aria-label={open ? t("collapse") : t("expand")}
+            onClick={() => setOpen((current) => !current)}
+          >
+            <Icon />
+          </Button>
         </div>
       </CardHeader>
+      {open ? (
       <CardContent className="flex flex-col gap-2">
-        {run.matches.map((match) => (
+        {listed.map((match) => (
           <MatchRow
             key={match.id}
             match={match}
@@ -382,6 +330,7 @@ function RunCard({
           />
         ))}
       </CardContent>
+      ) : null}
     </Card>
   );
 }
@@ -417,17 +366,6 @@ function MatchRow({
 }) {
   const common = useTranslations("common");
   const history = useTranslations("history");
-  const client = useQueryClient();
-  const remove = useMutation({
-    mutationFn: () => api.deleteMatch(match.id),
-    onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["matches"] });
-      void client.invalidateQueries({ queryKey: ["runs"] });
-      void client.invalidateQueries({ queryKey: ["summary"] });
-      toast.success(history("deleted"));
-    },
-    onError: () => toast.error(history("deleteFailed")),
-  });
   const [when, setWhen] = useState(match.played_at.replace("T", " ").slice(0, 16));
   useEffect(() => {
     setWhen(relativeTime(match.played_at, locale));
@@ -450,8 +388,7 @@ function MatchRow({
   ].filter((item): item is string => Boolean(item));
 
   return (
-    <div className="flex items-stretch gap-2">
-    <Link href={href} className="flex min-w-0 flex-1 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+    <Link href={href} className="flex min-w-0 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
       <div className={match.result === "win" ? "w-1.5 shrink-0 bg-win" : "w-1.5 shrink-0 bg-loss"} />
       <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-3">
         <div className="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)_auto] sm:items-center">
@@ -494,17 +431,5 @@ function MatchRow({
         ) : null}
       </div>
     </Link>
-    {match.manual ? (
-      <Button
-        variant="outline"
-        disabled={remove.isPending}
-        onClick={() => {
-          if (window.confirm(history("deleteConfirm"))) remove.mutate();
-        }}
-      >
-        {history("delete")}
-      </Button>
-    ) : null}
-    </div>
   );
 }
