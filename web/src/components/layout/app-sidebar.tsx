@@ -4,14 +4,17 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  Gamepad2,
   History,
   Languages,
   Layers,
   Moon,
   Package,
   RefreshCw,
+  Sparkles,
   Sun,
   Swords,
+  Trophy,
   Users,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -48,10 +51,15 @@ export function AppSidebar() {
   const common = useTranslations("common");
   const pathname = usePathname();
   const query = useQueryString();
-  const active = (href: string) => pathname === href || (href === "/" && pathname.startsWith("/matches"));
+  const mode = new URLSearchParams(query).get("mode") || "all";
+  const onMatches = pathname === "/" || pathname.startsWith("/matches");
+  const active = (href: string) => pathname === href;
 
   const items = [
-    { group: "matches" as const, href: "/", icon: History, label: nav("history") },
+    { group: "matches" as const, href: "/", mode: "all", icon: History, label: nav("all") },
+    { group: "matches" as const, href: "/", mode: "ranked", icon: Trophy, label: nav("ranked") },
+    { group: "matches" as const, href: "/", mode: "prerelease", icon: Sparkles, label: nav("prereleaseMode") },
+    { group: "matches" as const, href: "/", mode: "casual", icon: Gamepad2, label: nav("casual") },
     { group: "stats" as const, href: "/decks", icon: Layers, label: nav("decks") },
     { group: "stats" as const, href: "/matchups", icon: Swords, label: nav("matchups") },
     { group: "stats" as const, href: "/opponents", icon: Users, label: nav("opponents") },
@@ -79,10 +87,10 @@ export function AppSidebar() {
                   {items
                     .filter((item) => item.group === group)
                     .map((item) => (
-                      <SidebarMenuItem key={item.href}>
+                      <SidebarMenuItem key={item.mode ?? item.href}>
                         <SidebarMenuButton
-                          isActive={active(item.href)}
-                          render={<Link href={hrefWithQuery(item.href, query)} />}
+                          isActive={item.mode ? onMatches && mode === item.mode : active(item.href)}
+                          render={<Link href={item.mode ? hrefForMode(query, item.mode) : hrefWithQuery(item.href, query)} />}
                         >
                           <item.icon />
                           <span>{item.label}</span>
@@ -103,6 +111,13 @@ export function AppSidebar() {
       <SidebarRail />
     </Sidebar>
   );
+}
+
+function hrefForMode(query: string, mode: string) {
+  const params = new URLSearchParams(query);
+  params.set("mode", mode);
+  if (!params.get("set")) params.set("set", "all");
+  return `/?${params.toString()}`;
 }
 
 function LanguageMenu() {
