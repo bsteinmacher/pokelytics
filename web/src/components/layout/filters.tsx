@@ -10,7 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const MODES = ["ranked", "prerelease", "casual", "all"] as const;
+const MODES = ["all", "ranked", "prerelease", "casual"] as const;
 
 export function Filters() {
   const t = useTranslations("common");
