@@ -281,10 +281,13 @@ function RunCard({
   const markers = Array.from({ length: 5 }, (_, index) => run.matches[index]?.result ?? "empty");
   const listed = [...run.matches].reverse();
   const Icon = open ? ChevronUpIcon : ChevronDownIcon;
+  const stripe = run.wins >= 4 ? "bg-win" : run.wins >= 2 ? "bg-mid" : "bg-loss";
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+    <Card className="flex-row gap-0 py-0">
+      <div className={`w-1.5 shrink-0 ${stripe}`} />
+      <div className="flex min-w-0 flex-1 flex-col gap-4 py-4">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 py-0">
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle>
             {run.deck_name || t("emptyRun")}
@@ -331,6 +334,7 @@ function RunCard({
         ))}
       </CardContent>
       ) : null}
+      </div>
     </Card>
   );
 }
