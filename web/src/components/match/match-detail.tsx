@@ -1,13 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -16,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api, type Archetype } from "@/lib/api";
+import { api, type Archetype, type Match } from "@/lib/api";
 import { deckLabel, isReason } from "@/lib/format";
 import { hrefWithQuery, useFilters } from "@/lib/filters";
 
@@ -25,8 +33,11 @@ const MODES = ["ranked", "prerelease", "casual"] as const;
 export function MatchDetail({ id }: { id: number }) {
   const t = useTranslations("match");
   const common = useTranslations("common");
-  const { query } = useFilters();
+  const locale = useLocale();
+  const router = useRouter();
+  const { query, sets } = useFilters();
   const client = useQueryClient();
+  const [editing, setEditing] = useState(false);
   const matchQuery = useQuery({ queryKey: ["match", id], queryFn: () => api.match(id) });
   const match = matchQuery.data;
 
@@ -36,6 +47,9 @@ export function MatchDetail({ id }: { id: number }) {
   const [runChoice, setRunChoice] = useState("new");
   const [playerChoice, setPlayerChoice] = useState("auto");
   const [opponentChoice, setOpponentChoice] = useState("auto");
+  const [coinCall, setCoinCall] = useState("unset");
+  const [gotIt, setGotIt] = useState("unset");
+  const [started, setStarted] = useState("unset");
 
   useEffect(() => {
     if (!match) return;
@@ -45,6 +59,9 @@ export function MatchDetail({ id }: { id: number }) {
     setRunChoice(match.run_id ? String(match.run_id) : "new");
     setPlayerChoice(match.player_deck_override || "auto");
     setOpponentChoice(match.opponent_deck_override || "auto");
+    setCoinCall(match.coin_call || "unset");
+    setGotIt(match.won_coin == null ? "unset" : match.won_coin ? "yes" : "no");
+    setStarted(match.went_first == null ? "unset" : match.went_first ? "first" : "second");
   }, [match]);
 
   const archetypes = useQuery({
@@ -81,6 +98,13 @@ export function MatchDetail({ id }: { id: number }) {
         ...(mode === "prerelease"
           ? { prerelease_set: preSet, run_id: runId }
           : { player_deck: playerChoice === "auto" ? "" : playerChoice }),
+        ...(match?.manual
+          ? {
+              coin_call: coinCall === "unset" ? "" : coinCall,
+              won_coin: gotIt === "unset" ? null : gotIt === "yes",
+              went_first: started === "unset" ? null : started === "first",
+            }
+          : {}),
       });
     },
     onSuccess: (updated) => {
@@ -92,6 +116,7 @@ export function MatchDetail({ id }: { id: number }) {
       void client.invalidateQueries({ queryKey: ["matchups"] });
       void client.invalidateQueries({ queryKey: ["opponents"] });
       toast.success(t("saved"));
+      setEditing(false);
     },
     onError: () => toast.error(t("saveFailed")),
   });
@@ -102,6 +127,7 @@ export function MatchDetail({ id }: { id: number }) {
       void client.invalidateQueries({ queryKey: ["runs"] });
       void client.invalidateQueries({ queryKey: ["summary"] });
       toast.success(t("deleted"));
+      router.push(hrefWithQuery("/", query));
     },
     onError: () => toast.error(t("deleteFailed")),
   });
@@ -128,41 +154,108 @@ export function MatchDetail({ id }: { id: number }) {
     { value: "new", label: t("newRun") },
   ];
 
+  const sides = match.sides;
+  const counted = sides != null && sides.player.prizes != null && sides.opponent.prizes != null;
+  const setCode = match.mode === "prerelease" ? match.prerelease_set || match.detected_set : match.set_code;
+  const setLabel = sets.find((item) => item.code === setCode)?.name ?? setCode;
+  const when = new Date(match.played_at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+  const ending = match.reason
+    ? isReason(match.reason)
+      ? common(`reason.${match.reason}`)
+      : match.reason
+    : null;
+  const you = sides?.player.name || common("you");
+  const them = sides?.opponent.name || match.opponent;
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" render={<Link href={hrefWithQuery("/", query)} />}>
-          {t("back")}
-        </Button>
-        <h1 className={match.result === "win" ? "font-heading text-xl font-medium text-win" : "font-heading text-xl font-medium text-loss"}>
-          {common(`result.${match.result}`)} · {match.opponent}
-        </h1>
-        <Badge variant="secondary">{common(`modes.${match.mode as "ranked"}`)}</Badge>
-        {match.manual ? <Badge variant="outline">{t("noLog")}</Badge> : null}
-        {match.manual ? (
-          <Button variant="outline" disabled={remove.isPending} onClick={() => remove.mutate()}>
-            {t("delete")}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-2">
+          <Button variant="outline" className="w-fit" render={<Link href={hrefWithQuery("/", query)} />}>
+            {t("back")}
           </Button>
-        ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className={match.result === "win" ? "font-heading text-2xl font-medium text-win" : "font-heading text-2xl font-medium text-loss"}>
+              {common(`result.${match.result}`)}
+            </h1>
+            <Badge variant="secondary">{common(`modes.${match.mode as "ranked"}`)}</Badge>
+            {setLabel ? <Badge variant="outline">{setLabel}</Badge> : null}
+            {match.manual ? <Badge variant="outline">{t("noLog")}</Badge> : null}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {[when, match.turns ? t("turnCount", { count: match.turns }) : null, ending]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+        <Button variant="outline" onClick={() => setEditing(true)}>
+          {t("edit")}
+        </Button>
       </div>
 
-      {match.manual ? null : (
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Fact title={t("reason")} value={isReason(match.reason) ? common(`reason.${match.reason}`) : match.reason} />
-        <Fact title={t("coin")} value={match.won_coin ? common("coin.won") : common("coin.lost")} />
-        <Fact title={t("turn")} value={match.went_first ? common("turnOrder.first") : common("turnOrder.second")} />
-        <Fact title={t("prizes")} value={`${match.player_prizes} / ${match.opponent_prizes}`} />
-        <Fact title={t("mulligans")} value={`${match.player_mulligans} / ${match.opponent_mulligans}`} />
-        <Fact title={t("turns")} value={String(match.turns)} />
-        <Fact title={t("errors")} value={String(match.client_errors)} />
-      </div>
-      )}
+      <Highlights match={match} you={you} them={them} />
 
       <Card>
-        <CardHeader>
-          <CardTitle>{t("yourDeck")}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-end gap-3">
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
+            <PlayerHeading name={you} deck={label(sides?.player.deck ?? match.player_deck)} badge={common("you")} align="left" />
+            <span className="text-center text-xs font-medium tracking-wide text-muted-foreground uppercase">{common("vs")}</span>
+            <PlayerHeading name={them} deck={label(sides?.opponent.deck ?? match.opponent_deck)} align="right" />
+          </div>
+          {counted && sides ? (
+            <div className="flex flex-col gap-3">
+              <Compare label={t("prizes")} left={`${sides.player.prizes}/${match.prize_total}`} right={`${sides.opponent.prizes}/${match.prize_total}`} leftValue={sides.player.prizes ?? 0} rightValue={sides.opponent.prizes ?? 0} />
+              <Compare label={t("knockouts")} left={String(sides.player.knockouts)} right={String(sides.opponent.knockouts)} leftValue={sides.player.knockouts ?? 0} rightValue={sides.opponent.knockouts ?? 0} />
+              <Compare label={t("damage")} left={String(sides.player.damage)} right={String(sides.opponent.damage)} leftValue={sides.player.damage ?? 0} rightValue={sides.opponent.damage ?? 0} />
+              <Compare label={t("attacks")} left={String(sides.player.attacks)} right={String(sides.opponent.attacks)} leftValue={sides.player.attacks ?? 0} rightValue={sides.opponent.attacks ?? 0} />
+              <Compare label={t("trainers")} left={String(sides.player.trainers)} right={String(sides.opponent.trainers)} leftValue={sides.player.trainers ?? 0} rightValue={sides.opponent.trainers ?? 0} />
+              <Compare label={t("energies")} left={String(sides.player.energies)} right={String(sides.opponent.energies)} leftValue={sides.player.energies ?? 0} rightValue={sides.opponent.energies ?? 0} />
+              <Compare label={t("mulligans")} left={String(sides.player.mulligans)} right={String(sides.opponent.mulligans)} leftValue={sides.player.mulligans ?? 0} rightValue={sides.opponent.mulligans ?? 0} />
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      {counted && sides && (sides.player.pokemon.length > 0 || sides.opponent.pokemon.length > 0) ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <PokemonUsed name={you} pokemon={sides.player.pokemon} title={t("pokemonUsed")} />
+          <PokemonUsed name={them} pokemon={sides.opponent.pokemon} title={t("pokemonUsed")} />
+        </div>
+      ) : null}
+
+      {match.manual ? null : (
+        <details className="rounded-xl bg-card ring-1 ring-foreground/10">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">{t("logs")}</summary>
+          <div className="flex flex-col gap-3 px-4 pb-4">
+            {match.client_errors > 0 ? (
+              <p className="text-sm text-muted-foreground">{t("errorCount", { count: match.client_errors })}</p>
+            ) : null}
+            <Tabs defaultValue="battle">
+              <TabsList>
+                <TabsTrigger value="battle">{t("log")}</TabsTrigger>
+                <TabsTrigger value="client">{t("client")}</TabsTrigger>
+              </TabsList>
+              <TabsContent value="battle">
+                <LogView text={match.battle_log ?? ""} mark={(line) => line.endsWith("'s Turn")} tone="turn" />
+              </TabsContent>
+              <TabsContent value="client">
+                <LogView
+                  text={match.client_log ?? ""}
+                  mark={(line) => line.includes("NullReferenceException")}
+                  tone="error"
+                />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </details>
+      )}
+
+      <Dialog open={editing} onOpenChange={setEditing}>
+        <DialogContent className="overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("edit")}</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-wrap items-end gap-3">
           <Field label={t("mode")}>
             <Choice
               value={mode}
@@ -184,6 +277,7 @@ export function MatchDetail({ id }: { id: number }) {
                     setPreSet(value);
                     setPreDeck("");
                     setRunChoice("new");
+                    setOpponentChoice("auto");
                   }}
                   options={setOptions.map((item) => ({ value: item.code, label: item.name }))}
                 />
@@ -224,54 +318,194 @@ export function MatchDetail({ id }: { id: number }) {
               />
             </Field>
           )}
+          {match.manual ? (
+            <>
+              <Field label={t("coinCall")}>
+                <Choice
+                  value={coinCall}
+                  onChange={setCoinCall}
+                  options={[
+                    { value: "unset", label: "—" },
+                    { value: "heads", label: t("heads") },
+                    { value: "tails", label: t("tails") },
+                  ]}
+                />
+              </Field>
+              <Field label={t("gotItQuestion")}>
+                <Choice
+                  value={gotIt}
+                  onChange={setGotIt}
+                  options={[
+                    { value: "unset", label: "—" },
+                    { value: "yes", label: t("gotIt") },
+                    { value: "no", label: t("missedIt") },
+                  ]}
+                />
+              </Field>
+              <Field label={t("whoStarted")}>
+                <Choice
+                  value={started}
+                  onChange={setStarted}
+                  options={[
+                    { value: "unset", label: "—" },
+                    { value: "first", label: common("turnOrder.first") },
+                    { value: "second", label: common("turnOrder.second") },
+                  ]}
+                />
+              </Field>
+            </>
+          ) : null}
           <Field label={t("oppDeck")}>
-            <DeckChoice
-              value={opponentChoice}
-              onChange={setOpponentChoice}
-              archetypes={archetypes.data ?? []}
-              extra={match.opponent_deck_guess}
-              automatic={t("automatic")}
-              unknown={common("unknown")}
-            />
+            {mode === "prerelease" ? (
+              <Choice
+                value={registered.some((item) => item.name === opponentChoice) ? opponentChoice : "auto"}
+                onChange={setOpponentChoice}
+                options={[
+                  { value: "auto", label: t("automatic") },
+                  ...registered.map((item) => ({ value: item.name, label: item.name })),
+                ]}
+              />
+            ) : (
+              <DeckChoice
+                value={opponentChoice}
+                onChange={setOpponentChoice}
+                archetypes={archetypes.data ?? []}
+                extra={match.opponent_deck_guess}
+                automatic={t("automatic")}
+                unknown={common("unknown")}
+              />
+            )}
           </Field>
-          <Button disabled={save.isPending} onClick={() => save.mutate()}>
-            {t("save")}
-          </Button>
-          <p className="w-full text-sm text-muted-foreground">
-            {label(match.player_deck)} {common("vs")} {label(match.opponent_deck)}
-          </p>
-        </CardContent>
-      </Card>
-
-      {match.manual ? null : (
-      <Tabs defaultValue="battle">
-        <TabsList>
-          <TabsTrigger value="battle">{t("log")}</TabsTrigger>
-          <TabsTrigger value="client">{t("client")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="battle">
-          <LogView text={match.battle_log ?? ""} mark={(line) => line.endsWith("'s Turn")} tone="turn" />
-        </TabsContent>
-        <TabsContent value="client">
-          <LogView
-            text={match.client_log ?? ""}
-            mark={(line) => line.includes("NullReferenceException")}
-            tone="error"
-          />
-        </TabsContent>
-      </Tabs>
-      )}
+          </div>
+          <DialogFooter>
+            {match.manual ? (
+              <Button
+                variant="outline"
+                disabled={remove.isPending}
+                onClick={() => {
+                  if (window.confirm(t("deleteConfirm"))) remove.mutate();
+                }}
+              >
+                {t("delete")}
+              </Button>
+            ) : null}
+            <Button disabled={save.isPending} onClick={() => save.mutate()}>
+              {t("save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-function Fact({ title, value }: { title: string; value: string }) {
+function Highlights({ match, you, them }: { match: Match; you: string; them: string }) {
+  const t = useTranslations("match");
+  const sides = match.sides;
+  const hits = [sides?.player.biggest_hit, sides?.opponent.biggest_hit].filter((hit) => hit != null);
+  const biggest = hits.sort((left, right) => right.damage - left.damage)[0];
+  const yours = sides?.player.damage;
+  const theirs = sides?.opponent.damage;
+  const leader =
+    yours == null || theirs == null ? null : yours === theirs ? `${you} · ${them}` : yours > theirs ? you : them;
+  const knockout = sides?.first_knockout;
+  const call = sides?.coin_call || match.coin_call;
+  const coin = [
+    call === "heads" || call === "tails" ? t(call) : null,
+    match.won_coin == null ? null : t(match.won_coin ? "gotIt" : "missedIt"),
+    match.went_first == null ? null : t(match.went_first ? "youStarted" : "opponentStarted"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const cards = [
+    biggest ? { label: t("biggestHit"), value: `${biggest.pokemon} · ${biggest.attack} · ${biggest.damage}` } : null,
+    leader && yours != null ? { label: t("mostDamage"), value: `${leader} · ${Math.max(yours, theirs ?? 0)}` } : null,
+    knockout ? { label: t("firstKnockout"), value: `${knockout.pokemon} · ${knockout.by}` } : null,
+    coin ? { label: t("coin"), value: coin } : null,
+  ].filter((item) => item != null);
+  if (cards.length === 0) return null;
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {cards.map((item) => (
+        <Card key={item.label} size="sm">
+          <CardHeader>
+            <CardTitle className="text-muted-foreground">{item.label}</CardTitle>
+            <p>{item.value}</p>
+          </CardHeader>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function PlayerHeading({
+  name,
+  deck,
+  badge,
+  align,
+}: {
+  name: string;
+  deck: string;
+  badge?: string;
+  align: "left" | "right";
+}) {
+  return (
+    <div className={align === "right" ? "sm:text-right" : undefined}>
+      <div className={align === "right" ? "flex items-center gap-2 sm:justify-end" : "flex items-center gap-2"}>
+        <span className="font-medium">{name}</span>
+        {badge ? <Badge variant="secondary">{badge}</Badge> : null}
+      </div>
+      <p className="text-sm text-muted-foreground">{deck}</p>
+    </div>
+  );
+}
+
+function Compare({
+  label,
+  left,
+  right,
+  leftValue,
+  rightValue,
+}: {
+  label: string;
+  left: string;
+  right: string;
+  leftValue: number;
+  rightValue: number;
+}) {
+  const total = leftValue + rightValue;
+  const share = total === 0 ? 50 : (leftValue / total) * 100;
+  return (
+    <div className="grid gap-1">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-3 text-sm">
+        <span className="text-right font-medium tabular-nums">{left}</span>
+        <span className="text-xs text-muted-foreground">{label}</span>
+        <span className="font-medium tabular-nums">{right}</span>
+      </div>
+      <div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
+        <div className="bg-primary" style={{ width: `${share}%` }} />
+        <div className="bg-foreground/25" style={{ width: `${100 - share}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function PokemonUsed({ name, pokemon, title }: { name: string; pokemon: string[]; title: string }) {
+  if (pokemon.length === 0) return null;
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle className="text-muted-foreground">{title}</CardTitle>
-        <p className="tabular-nums">{value}</p>
+        <CardTitle className="text-muted-foreground">
+          {name} · {title}
+        </CardTitle>
       </CardHeader>
+      <CardContent className="flex flex-wrap gap-1.5">
+        {pokemon.map((item) => (
+          <Badge key={item} variant="outline">
+            {item}
+          </Badge>
+        ))}
+      </CardContent>
     </Card>
   );
 }
@@ -362,9 +596,7 @@ function LogView({
       {lines.map((line, index) => (
         <div
           key={index}
-          className={
-            mark(line) ? (tone === "error" ? "bg-destructive/15" : "bg-primary/10") : undefined
-          }
+          className={mark(line) ? (tone === "error" ? "bg-muted" : "bg-primary/10") : undefined}
         >
           {line || " "}
         </div>

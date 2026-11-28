@@ -10,6 +10,7 @@ from pathlib import Path
 from pokelytics.classify import classify
 from pokelytics.limitless import Archetype, fetch_archetypes
 from pokelytics.parser import ParsedMatch, parse_battle_file
+from pokelytics.stats import prize_total, side_stats
 from pokelytics.sets import CardSet, load_sets, set_for_match
 
 SCHEMA = """
@@ -36,8 +37,9 @@ CREATE TABLE IF NOT EXISTS matches (
     opponent TEXT NOT NULL,
     result TEXT NOT NULL,
     reason TEXT NOT NULL,
-    won_coin INTEGER NOT NULL,
-    went_first INTEGER NOT NULL,
+    won_coin INTEGER,
+    went_first INTEGER,
+    coin_call TEXT,
     player_mulligans INTEGER NOT NULL,
     opponent_mulligans INTEGER NOT NULL,
     turns INTEGER NOT NULL,
@@ -116,7 +118,90 @@ def _migrate(conn: sqlite3.Connection) -> None:
         ).fetchall()
         for row in pending:
             _place_prerelease(conn, row["id"])
+    _relax_match_flags(conn)
+    _retarget_cards(conn)
     conn.commit()
+
+
+def _relax_match_flags(conn: sqlite3.Connection) -> None:
+    info = list(conn.execute("PRAGMA table_info(matches)"))
+    names = [row["name"] for row in info]
+    won = next(row for row in info if row["name"] == "won_coin")
+    if "coin_call" in names and not won["notnull"]:
+        return
+    target = [
+        "id", "source_file", "played_at", "opponent", "result", "reason",
+        "won_coin", "went_first", "coin_call", "player_mulligans", "opponent_mulligans",
+        "turns", "player_prizes", "opponent_prizes", "mode", "set_code", "detected_set",
+        "prerelease_set", "prerelease_deck", "run_id", "manual", "player_deck",
+        "opponent_deck", "player_deck_override", "opponent_deck_override", "mode_override",
+        "battle_log", "client_errors", "client_log",
+    ]
+    previous = set(names)
+    select = []
+    for name in target:
+        if name not in previous:
+            select.append("NULL")
+        elif name in {"won_coin", "went_first"}:
+            select.append(f"CASE WHEN manual = 1 THEN NULL ELSE {name} END")
+        else:
+            select.append(name)
+    create = SCHEMA.split("CREATE TABLE IF NOT EXISTS prerelease_runs", 1)[0].replace(
+        "CREATE TABLE IF NOT EXISTS matches", "CREATE TABLE matches", 1
+    )
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.executescript(
+        f"""
+        ALTER TABLE matches RENAME TO matches_previous;
+        {create}
+        INSERT INTO matches ({", ".join(target)})
+        SELECT {", ".join(select)} FROM matches_previous;
+        DROP TABLE matches_previous;
+        """
+    )
+    conn.execute("PRAGMA foreign_keys = ON")
+
+
+def _retarget_cards(conn: sqlite3.Connection) -> None:
+    row = conn.execute("SELECT sql FROM sqlite_master WHERE name = 'cards_seen'").fetchone()
+    if row is None or "matches_previous" not in row["sql"]:
+        return
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.executescript(
+        """
+        CREATE TABLE cards_seen_new (
+            match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+            owner TEXT NOT NULL,
+            set_code TEXT NOT NULL,
+            number TEXT NOT NULL,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL
+        );
+        INSERT INTO cards_seen_new SELECT match_id, owner, set_code, number, name, kind FROM cards_seen;
+        DROP TABLE cards_seen;
+        ALTER TABLE cards_seen_new RENAME TO cards_seen;
+        """
+    )
+    conn.execute("PRAGMA foreign_keys = ON")
+
+
+def _coin_call(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip().lower()
+    if not cleaned:
+        return None
+    if cleaned not in {"heads", "tails"}:
+        raise ValueError("coin call must be heads or tails")
+    return cleaned
+
+
+def _set_manual_flag(conn: sqlite3.Connection, match_id: int, key: str, value: str | bool | None) -> None:
+    if key == "coin_call":
+        stored: str | int | None = _coin_call(value if isinstance(value, str) else None)
+    else:
+        stored = None if value is None else int(bool(value))
+    conn.execute(f"UPDATE matches SET {key} = ? WHERE id = ?", (stored, match_id))
 
 
 def sync_sets(conn: sqlite3.Connection, sets: list[CardSet]) -> None:
@@ -323,16 +408,18 @@ LEFT JOIN prerelease_runs ON prerelease_runs.id = matches.run_id
 """
 
 
-def list_matches(conn: sqlite3.Connection, set_code: str | None, mode: str | None) -> list[dict]:
+def list_matches(
+    conn: sqlite3.Connection, set_code: str | None, mode: str | None, player_name: str = ""
+) -> list[dict]:
     where, params = _filters(set_code, mode)
     rows = conn.execute(
         f"{_MATCH_FROM}{where} ORDER BY matches.played_at DESC, matches.id DESC",
         params,
     ).fetchall()
-    return [_public_match(row) for row in rows]
+    return [_public_match(row, player_name=player_name) for row in rows]
 
 
-def get_match(conn: sqlite3.Connection, match_id: int) -> dict | None:
+def get_match(conn: sqlite3.Connection, match_id: int, player_name: str = "") -> dict | None:
     row = conn.execute(f"{_MATCH_FROM} WHERE matches.id = ?", (match_id,)).fetchone()
     if row is None:
         return None
@@ -340,8 +427,9 @@ def get_match(conn: sqlite3.Connection, match_id: int) -> dict | None:
         "SELECT owner, set_code, number, name, kind FROM cards_seen WHERE match_id = ? ORDER BY rowid",
         (match_id,),
     ).fetchall()
-    payload = _public_match(row, include_log=True)
+    payload = _public_match(row, include_log=True, player_name=player_name)
     payload["cards"] = [dict(card) for card in cards]
+    payload["sides"] = _sides(row, player_name)
     return payload
 
 
@@ -353,11 +441,20 @@ _MATCH_COLUMNS = {
 }
 
 
-def update_match(conn: sqlite3.Connection, match_id: int, **changes: str | int | None) -> dict | None:
-    current = conn.execute("SELECT id FROM matches WHERE id = ?", (match_id,)).fetchone()
+_FLAG_COLUMNS = {"won_coin": "won_coin", "went_first": "went_first", "coin_call": "coin_call"}
+
+
+def update_match(conn: sqlite3.Connection, match_id: int, **changes: str | int | bool | None) -> dict | None:
+    player_name = str(changes.pop("player_name", "") or "")
+    current = conn.execute("SELECT id, manual FROM matches WHERE id = ?", (match_id,)).fetchone()
     if current is None:
         return None
     for key, value in changes.items():
+        if key in _FLAG_COLUMNS:
+            if not current["manual"]:
+                continue
+            _set_manual_flag(conn, match_id, key, value)
+            continue
         column = _MATCH_COLUMNS.get(key)
         if column is None:
             continue
@@ -373,7 +470,7 @@ def update_match(conn: sqlite3.Connection, match_id: int, **changes: str | int |
     else:
         _place_prerelease(conn, match_id)
     conn.commit()
-    return get_match(conn, match_id)
+    return get_match(conn, match_id, player_name)
 
 
 def create_manual_match(
@@ -386,20 +483,26 @@ def create_manual_match(
     set_code: str | None,
     prerelease_set: str | None,
     run_id: int | None,
+    won_coin: bool | None = None,
+    went_first: bool | None = None,
+    coin_call: str | None = None,
 ) -> dict:
     cursor = conn.execute(
         """
         INSERT INTO matches (
-            source_file, played_at, opponent, result, reason, won_coin, went_first,
+            source_file, played_at, opponent, result, reason, won_coin, went_first, coin_call,
             player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
             mode, set_code, prerelease_set, battle_log, manual
-        ) VALUES (?, ?, ?, ?, 'unknown', 0, 0, 0, 0, 0, 0, 0, ?, ?, ?, '', 1)
+        ) VALUES (?, ?, ?, ?, 'unknown', ?, ?, ?, 0, 0, 0, 0, 0, ?, ?, ?, '', 1)
         """,
         (
             f"manual-{uuid.uuid4()}",
             played_at,
             opponent.strip() or "unknown",
             result,
+            None if won_coin is None else int(won_coin),
+            None if went_first is None else int(went_first),
+            _coin_call(coin_call),
             mode,
             set_code,
             prerelease_set,
@@ -484,7 +587,7 @@ def update_run(conn: sqlite3.Connection, run_id: int, deck_name: str) -> dict | 
     return next(item for item in list_runs(conn, run["set_code"]) if item["id"] == run_id)
 
 
-def list_runs(conn: sqlite3.Connection, set_code: str | None) -> list[dict]:
+def list_runs(conn: sqlite3.Connection, set_code: str | None, player_name: str = "") -> list[dict]:
     params: list[str] = []
     where = ""
     if set_code:
@@ -510,7 +613,7 @@ def list_runs(conn: sqlite3.Connection, set_code: str | None) -> list[dict]:
                 "games": len(rows),
                 "wins": wins,
                 "losses": len(rows) - wins,
-                "matches": [_public_match(row) for row in rows],
+                "matches": [_public_match(row, player_name=player_name) for row in rows],
             }
         )
     return listed
@@ -637,8 +740,8 @@ def summary(
         rows = rows[:limit]
     wins = sum(1 for row in rows if row["result"] == "win")
     losses = sum(1 for row in rows if row["result"] == "loss")
-    first = [row for row in rows if row["went_first"]]
-    second = [row for row in rows if not row["went_first"]]
+    first = [row for row in rows if row["went_first"] == 1]
+    second = [row for row in rows if row["went_first"] == 0]
     first_wins = sum(1 for row in first if row["result"] == "win")
     second_wins = sum(1 for row in second if row["result"] == "win")
     return {
@@ -656,6 +759,17 @@ def summary(
         "went_second_win_rate": _rate(second_wins, len(second)),
         "streak": _streak(rows),
         "top_decks": _group(rows, lambda row: effective_deck(row, "player") or "unknown")[:3],
+        "avg_prizes_taken": _average(row["player_prizes"] for row in rows if not row["manual"]),
+        "avg_prizes_given": _average(row["opponent_prizes"] for row in rows if not row["manual"]),
+        "results": [row["result"] for row in rows],
+        "recent": [
+            {
+                "id": row["id"],
+                "result": row["result"],
+                "opponent_deck": effective_deck(row, "opponent"),
+            }
+            for row in rows[:10]
+        ],
     }
 
 
@@ -730,6 +844,13 @@ def _group(rows: list[sqlite3.Row], key) -> list[dict]:
     return stats
 
 
+def _average(values) -> float | None:
+    numbers = [value for value in values if value is not None]
+    if not numbers:
+        return None
+    return round(sum(numbers) / len(numbers), 1)
+
+
 def _rate(wins: int, games: int) -> float | None:
     if games == 0:
         return None
@@ -748,15 +869,83 @@ def _streak(rows: list[sqlite3.Row]) -> dict:
     return {"result": current, "count": count}
 
 
-def _public_match(row: sqlite3.Row, include_log: bool = False) -> dict:
+def _player_from_log(battle_log: str, opponent: str) -> str:
+    for raw in (battle_log or "").replace("\u2019", "'").splitlines():
+        line = raw.strip()
+        if line.endswith("'s Turn") and not line.startswith(opponent):
+            return line[: -len("'s Turn")]
+    return ""
+
+
+def _blank_side(name: str, deck: str | None = None) -> dict:
+    return {
+        "name": name,
+        "deck": deck,
+        "prizes": None,
+        "knockouts": None,
+        "damage": None,
+        "biggest_hit": None,
+        "attacks": None,
+        "trainers": None,
+        "energies": None,
+        "mulligans": None,
+        "turns": None,
+        "pokemon": [],
+    }
+
+
+def _named(row: sqlite3.Row, player_name: str) -> tuple[str, str]:
+    opponent = row["opponent"] or ""
+    player = player_name or _player_from_log(row["battle_log"] or "", opponent)
+    return player, opponent
+
+
+def _brief(row: sqlite3.Row, player_name: str) -> dict:
+    player, opponent = _named(row, player_name)
+    brief = {
+        "player": {"name": player, "prizes": None, "knockouts": None, "damage": None},
+        "opponent": {"name": opponent, "prizes": None, "knockouts": None, "damage": None},
+    }
+    log = (row["battle_log"] or "").strip()
+    if not log or row["manual"] or not player:
+        return brief
+    stats = side_stats(log, player, opponent)
+    for side in ("player", "opponent"):
+        brief[side]["prizes"] = stats[side]["prizes"]
+        brief[side]["knockouts"] = stats[side]["knockouts"]
+        brief[side]["damage"] = stats[side]["damage"]
+    return brief
+
+
+def _sides(row: sqlite3.Row, player_name: str) -> dict:
+    player, opponent = _named(row, player_name)
+    empty = {
+        "player": _blank_side(player, effective_deck(row, "player")),
+        "opponent": _blank_side(opponent, effective_deck(row, "opponent")),
+        "first_knockout": None,
+        "coin_call": row["coin_call"],
+    }
+    log = (row["battle_log"] or "").strip()
+    if not log or row["manual"] or not player:
+        return empty
+    stats = side_stats(log, player, opponent)
+    stats["player"]["deck"] = effective_deck(row, "player")
+    stats["opponent"]["deck"] = effective_deck(row, "opponent")
+    if stats["coin_call"] is None:
+        stats["coin_call"] = row["coin_call"]
+    return stats
+
+
+def _public_match(row: sqlite3.Row, include_log: bool = False, player_name: str = "") -> dict:
     payload = {
         "id": row["id"],
         "played_at": row["played_at"],
         "opponent": row["opponent"],
         "result": row["result"],
         "reason": row["reason"],
-        "won_coin": bool(row["won_coin"]),
-        "went_first": bool(row["went_first"]),
+        "won_coin": None if row["won_coin"] is None else bool(row["won_coin"]),
+        "went_first": None if row["went_first"] is None else bool(row["went_first"]),
+        "coin_call": row["coin_call"],
         "player_mulligans": row["player_mulligans"],
         "opponent_mulligans": row["opponent_mulligans"],
         "turns": row["turns"],
@@ -776,6 +965,10 @@ def _public_match(row: sqlite3.Row, include_log: bool = False) -> dict:
         "opponent_deck_guess": row["opponent_deck"],
         "client_errors": row["client_errors"],
         "source_file": row["source_file"],
+        "prize_total": prize_total(
+            effective_mode(row), max(row["player_prizes"] or 0, row["opponent_prizes"] or 0)
+        ),
+        "brief": _brief(row, player_name),
     }
     if include_log:
         payload["battle_log"] = row["battle_log"]

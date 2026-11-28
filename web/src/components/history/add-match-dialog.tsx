@@ -51,6 +51,9 @@ export function AddMatchDialog({
   const [runChoice, setRunChoice] = useState("new");
   const [runTouched, setRunTouched] = useState(false);
   const [deck, setDeck] = useState("");
+  const [coinCall, setCoinCall] = useState("unset");
+  const [gotIt, setGotIt] = useState("unset");
+  const [started, setStarted] = useState("unset");
 
   const allSets = useQuery({ queryKey: ["sets"], queryFn: () => api.sets() });
   const prereleaseSets = useQuery({
@@ -92,6 +95,9 @@ export function AddMatchDialog({
         result,
         opponent,
         mode,
+        coin_call: coinCall === "unset" ? null : coinCall,
+        won_coin: gotIt === "unset" ? null : gotIt === "yes",
+        went_first: started === "unset" ? null : started === "first",
         set_code: chosenSet || undefined,
         prerelease_set: mode === "prerelease" ? chosenSet : undefined,
         run_id: runId,
@@ -130,6 +136,9 @@ export function AddMatchDialog({
           setRunChoice("new");
           setRunTouched(false);
           setDeck("");
+          setCoinCall("unset");
+          setGotIt("unset");
+          setStarted("unset");
         }
       }}
     >
@@ -169,6 +178,42 @@ export function AddMatchDialog({
               value={opponent}
               placeholder={t("opponentOptional")}
               onChange={(event) => setOpponent(event.target.value)}
+            />
+          </label>
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            {t("coinCall")}
+            <Choice
+              value={coinCall}
+              onChange={setCoinCall}
+              options={[
+                { value: "unset", label: "—" },
+                { value: "heads", label: t("heads") },
+                { value: "tails", label: t("tails") },
+              ]}
+            />
+          </label>
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            {t("gotItQuestion")}
+            <Choice
+              value={gotIt}
+              onChange={setGotIt}
+              options={[
+                { value: "unset", label: "—" },
+                { value: "yes", label: t("gotIt") },
+                { value: "no", label: t("missedIt") },
+              ]}
+            />
+          </label>
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            {t("whoStarted")}
+            <Choice
+              value={started}
+              onChange={setStarted}
+              options={[
+                { value: "unset", label: "—" },
+                { value: "first", label: common("turnOrder.first") },
+                { value: "second", label: common("turnOrder.second") },
+              ]}
             />
           </label>
           <label className="grid gap-1 text-xs text-muted-foreground">

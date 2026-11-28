@@ -41,6 +41,9 @@ class MatchUpdate(BaseModel):
     mode: str | None = None
     prerelease_set: str | None = None
     run_id: int | None = None
+    won_coin: bool | None = None
+    went_first: bool | None = None
+    coin_call: str | None = None
 
 
 class ManualMatch(BaseModel):
@@ -51,6 +54,9 @@ class ManualMatch(BaseModel):
     set_code: str | None = None
     prerelease_set: str | None = None
     run_id: int | None = None
+    won_coin: bool | None = None
+    went_first: bool | None = None
+    coin_call: str | None = None
 
 
 class PrereleaseDecksBody(BaseModel):
@@ -148,6 +154,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             raise HTTPException(400, "result must be win or loss")
         if body.mode not in MODES:
             raise HTTPException(400, "mode must be ranked, prerelease, or casual")
+        if body.coin_call not in {None, "", "heads", "tails"}:
+            raise HTTPException(400, "coin call must be heads or tails")
         played_at = body.played_at or datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
         try:
             with connect(settings.database) as conn:
@@ -164,6 +172,9 @@ def create_app(config: Config | None = None) -> FastAPI:
                     set_code=body.set_code,
                     prerelease_set=body.prerelease_set,
                     run_id=body.run_id,
+                    won_coin=body.won_coin,
+                    went_first=body.went_first,
+                    coin_call=body.coin_call,
                 )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
@@ -171,12 +182,12 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.get("/api/matches")
     def matches(set: str | None = None, mode: str | None = None) -> list[dict]:
         with connect(settings.database) as conn:
-            return list_matches(conn, set, mode)
+            return list_matches(conn, set, mode, settings.player_name)
 
     @app.get("/api/matches/{match_id}")
     def match_detail(match_id: int) -> dict:
         with connect(settings.database) as conn:
-            payload = get_match(conn, match_id)
+            payload = get_match(conn, match_id, settings.player_name)
         if payload is None:
             raise HTTPException(404, "match not found")
         payload["client_log"] = load_client_log(settings.logs_dir, payload["source_file"])
@@ -191,7 +202,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             with connect(settings.database) as conn:
                 if changes.get("prerelease_set"):
                     _require_prerelease_set(conn, changes["prerelease_set"])
-                payload = update_match(conn, match_id, **changes)
+                payload = update_match(conn, match_id, player_name=settings.player_name, **changes)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         if payload is None:
@@ -211,7 +222,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.get("/api/prerelease/runs")
     def runs(set: str | None = None) -> list[dict]:
         with connect(settings.database) as conn:
-            return list_runs(conn, set)
+            return list_runs(conn, set, settings.player_name)
 
     @app.post("/api/prerelease/runs")
     def run_create(body: RunCreate) -> dict:

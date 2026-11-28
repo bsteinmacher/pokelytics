@@ -155,12 +155,117 @@ def test_manual_match_joins_a_run_and_only_manual_matches_can_be_deleted(tmp_pat
     assert added["manual"] is True
     assert added["run_id"] == run["id"]
     assert added["result"] == "loss"
+    assert added["won_coin"] is None
+    assert added["went_first"] is None
+    assert added["coin_call"] is None
+    edited = update_match(
+        conn,
+        added["id"],
+        coin_call="heads",
+        won_coin=True,
+        went_first=False,
+    )
+    assert edited is not None
+    assert edited["coin_call"] == "heads"
+    assert edited["won_coin"] is True
+    assert edited["went_first"] is False
+    cleared = update_match(conn, added["id"], coin_call="", won_coin=None, went_first=None)
+    assert cleared is not None
+    assert cleared["coin_call"] is None
+    assert cleared["won_coin"] is None
+    assert cleared["went_first"] is None
     assert import_logs(conn, tmp_path, "DIDIZADA", []) == 0
     assert delete_match(conn, added["id"]) is True
     _seed_match(conn, "logged.txt")
     conn.commit()
     logged = conn.execute("SELECT id FROM matches WHERE source_file = 'logged.txt'").fetchone()
     assert delete_match(conn, logged["id"]) is False
+
+
+def test_an_old_database_keeps_logged_coin_results_and_clears_manual_placeholders(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.sqlite"
+    raw = sqlite3.connect(path)
+    raw.execute(
+        """
+        CREATE TABLE matches (
+            id INTEGER PRIMARY KEY,
+            source_file TEXT NOT NULL UNIQUE,
+            played_at TEXT NOT NULL,
+            opponent TEXT NOT NULL,
+            result TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            won_coin INTEGER NOT NULL,
+            went_first INTEGER NOT NULL,
+            player_mulligans INTEGER NOT NULL,
+            opponent_mulligans INTEGER NOT NULL,
+            turns INTEGER NOT NULL,
+            player_prizes INTEGER NOT NULL,
+            opponent_prizes INTEGER NOT NULL,
+            mode TEXT NOT NULL DEFAULT 'ranked',
+            set_code TEXT,
+            detected_set TEXT,
+            prerelease_set TEXT,
+            prerelease_deck TEXT,
+            run_id INTEGER,
+            player_deck TEXT,
+            opponent_deck TEXT,
+            player_deck_override TEXT,
+            opponent_deck_override TEXT,
+            mode_override TEXT,
+            battle_log TEXT NOT NULL,
+            client_errors INTEGER NOT NULL DEFAULT 0,
+            client_log TEXT NOT NULL DEFAULT '',
+            manual INTEGER NOT NULL DEFAULT 0
+        )
+        """
+    )
+    raw.execute(
+        """
+        INSERT INTO matches (
+            source_file, played_at, opponent, result, reason, won_coin, went_first,
+            player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
+            battle_log, manual
+        ) VALUES ('logged.txt', '2026-11-28T01:00:00', 'A', 'win', 'concede', 1, 0, 0, 0, 1, 6, 0, 'log', 0)
+        """
+    )
+    raw.execute(
+        """
+        INSERT INTO matches (
+            source_file, played_at, opponent, result, reason, won_coin, went_first,
+            player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
+            battle_log, manual
+        ) VALUES ('manual-old', '2026-11-28T02:00:00', 'B', 'loss', 'unknown', 0, 0, 0, 0, 0, 0, 0, '', 1)
+        """
+    )
+    raw.execute(
+        """
+        CREATE TABLE cards_seen (
+            match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+            owner TEXT NOT NULL,
+            set_code TEXT NOT NULL,
+            number TEXT NOT NULL,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL
+        )
+        """
+    )
+    raw.execute(
+        "INSERT INTO cards_seen (match_id, owner, set_code, number, name, kind) VALUES (1, 'player', 'me2', '1', 'Flygon', 'pokemon')"
+    )
+    raw.commit()
+    raw.close()
+    conn = connect(path)
+    logged = conn.execute("SELECT won_coin, went_first FROM matches WHERE source_file = 'logged.txt'").fetchone()
+    manual = conn.execute("SELECT won_coin, went_first, coin_call FROM matches WHERE manual = 1").fetchone()
+    assert logged["won_coin"] == 1
+    assert logged["went_first"] == 0
+    assert manual["won_coin"] is None
+    assert manual["went_first"] is None
+    assert manual["coin_call"] is None
+    assert "matches_previous" not in conn.execute("SELECT sql FROM sqlite_master WHERE name = 'cards_seen'").fetchone()["sql"]
+    assert conn.execute("SELECT name FROM cards_seen").fetchone()["name"] == "Flygon"
 
 
 def test_a_set_without_prerelease_rejects_a_new_run(tmp_path):

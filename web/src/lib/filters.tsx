@@ -38,12 +38,12 @@ export function useFilters() {
   const mode = params.get("mode") ?? "";
 
   useEffect(() => {
-    if (!sets.length || (setCode && mode)) return;
+    if (setCode && mode) return;
     const next = new URLSearchParams(params.toString());
-    if (!setCode) next.set("set", sets[0].code);
-    if (!mode) next.set("mode", "ranked");
+    if (!setCode) next.set("set", "all");
+    if (!mode) next.set("mode", "all");
     router.replace(`${pathname}?${next.toString()}`);
-  }, [sets, setCode, mode, params, pathname, router]);
+  }, [setCode, mode, params, pathname, router]);
 
   function setFilter(key: "set" | "mode", value: string) {
     const next = new URLSearchParams(params.toString());

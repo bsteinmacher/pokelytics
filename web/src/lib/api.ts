@@ -37,6 +37,28 @@ export type Summary = {
   went_second_win_rate: number | null;
   streak: { result: "win" | "loss" | null; count: number };
   top_decks: DeckStat[];
+  avg_prizes_taken: number | null;
+  avg_prizes_given: number | null;
+  results: ("win" | "loss")[];
+  recent: { id: number; result: "win" | "loss"; opponent_deck: string | null }[];
+};
+
+export type SideBrief = {
+  name: string;
+  prizes: number | null;
+  knockouts: number | null;
+  damage: number | null;
+};
+
+export type Side = SideBrief & {
+  deck: string | null;
+  biggest_hit: { pokemon: string; attack: string; damage: number } | null;
+  attacks: number | null;
+  trainers: number | null;
+  energies: number | null;
+  mulligans: number | null;
+  turns: number | null;
+  pokemon: string[];
 };
 
 export type Matchup = {
@@ -54,8 +76,9 @@ export type Match = {
   opponent: string;
   result: "win" | "loss";
   reason: string;
-  won_coin: boolean;
-  went_first: boolean;
+  won_coin: boolean | null;
+  went_first: boolean | null;
+  coin_call: "heads" | "tails" | null;
   player_mulligans: number;
   opponent_mulligans: number;
   turns: number;
@@ -74,6 +97,14 @@ export type Match = {
   player_deck_guess: string | null;
   opponent_deck_guess: string | null;
   client_errors: number;
+  prize_total: number;
+  brief: { player: SideBrief; opponent: SideBrief };
+  sides?: {
+    player: Side;
+    opponent: Side;
+    first_knockout: { by: string; pokemon: string } | null;
+    coin_call: "heads" | "tails" | null;
+  };
   battle_log?: string;
   client_log?: string;
 };
@@ -89,6 +120,9 @@ export type MatchUpdate = {
   mode?: string;
   prerelease_set?: string;
   run_id?: number | null;
+  won_coin?: boolean | null;
+  went_first?: boolean | null;
+  coin_call?: string | null;
 };
 
 export type ManualMatchInput = {
@@ -99,6 +133,9 @@ export type ManualMatchInput = {
   set_code?: string;
   prerelease_set?: string;
   run_id?: number;
+  won_coin?: boolean | null;
+  went_first?: boolean | null;
+  coin_call?: string | null;
 };
 
 export type PrereleaseInfo = {

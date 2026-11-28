@@ -1,0 +1,146 @@
+Setup
+DIDIZADA chose heads for the opening coin flip.
+DIDIZADA won the coin toss.
+DIDIZADA decided to go first.
+DIDIZADA drew 7 cards for the opening hand.
+- 7 drawn cards.
+   • (me2_51) Trapinch, (me2_49) Gligar, (me1_125) Rare Candy, (mee_6) Basic Fighting Energy, (sv8_175) Dusk Ball, (me2_50) Gliscor, (mee_6) Basic Fighting Energy
+Benlouis14 drew 7 cards for the opening hand.
+- 7 drawn cards.
+DIDIZADA played (me2_49) Gligar to the Active Spot.
+DIDIZADA played (me2_51) Trapinch to the Bench.
+Benlouis14 played (me2_43) Milcery to the Active Spot.
+
+DIDIZADA's Turn
+DIDIZADA drew (me1_116) Fighting Gong.
+DIDIZADA played (sv8_175) Dusk Ball.
+- DIDIZADA drew (me2_49) Gligar.
+- DIDIZADA shuffled their deck.
+DIDIZADA played (me1_116) Fighting Gong.
+- DIDIZADA drew (mee_6) Basic Fighting Energy.
+- DIDIZADA shuffled their deck.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_49) Gligar in the Active Spot.
+DIDIZADA played (me2_49) Gligar to the Bench.
+DIDIZADA ended their turn.
+
+Benlouis14's Turn
+Benlouis14 drew a card.
+Benlouis14 attached (mee_5) Basic Psychic Energy to (me2_43) Milcery in the Active Spot.
+Benlouis14 played (sv9_146) Brock's Scouting.
+- Benlouis14 drew 2 cards.
+   • (me2_43) Milcery, (me2_45) Zacian
+- Benlouis14 shuffled their deck.
+Benlouis14 played (me2_45) Zacian to the Bench.
+Benlouis14 played (me2_43) Milcery to the Bench.
+Benlouis14's (me2_43) Milcery used Draining Kiss on DIDIZADA’s (me2_49) Gligar for 10 damage.
+
+DIDIZADA's Turn
+DIDIZADA drew (me2_52) Vibrava.
+DIDIZADA evolved (me2_51) Trapinch to (me2_52) Vibrava on the Bench.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_52) Vibrava on the Bench.
+DIDIZADA evolved (me2_49) Gligar to (me2_50) Gliscor in the Active Spot.
+DIDIZADA's (me2_50) Gliscor used Poison Ring on Benlouis14’s (me2_43) Milcery for 50 damage.
+- Benlouis14's (me2_43) Milcery is now Poisoned.
+Benlouis14's (me2_43) Milcery was Knocked Out!
+(mee_5) Basic Psychic Energy was discarded from Benlouis14's (me2_43) Milcery.
+DIDIZADA took a Prize card.
+(rsv10-5_84) Hilda was added to DIDIZADA's hand.
+Benlouis14's (me2_43) Milcery is now in the Active Spot.
+
+Benlouis14's Turn
+Benlouis14 drew a card.
+Benlouis14 played (me2_94) Wondrous Patch.
+- Benlouis14 attached (mee_5) Basic Psychic Energy to (me2_45) Zacian on the Bench.
+Benlouis14 evolved (me2_43) Milcery to (me2_44) Alcremie in the Active Spot.
+Benlouis14 attached (mee_5) Basic Psychic Energy to (me2_45) Zacian on the Bench.
+Benlouis14 ended their turn.
+
+DIDIZADA's Turn
+DIDIZADA drew (me2_50) Gliscor.
+DIDIZADA evolved (me2_49) Gligar to (me2_50) Gliscor on the Bench.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_52) Vibrava on the Bench.
+DIDIZADA played (rsv10-5_84) Hilda.
+- DIDIZADA drew 2 cards.
+   • (mebsp_16) Flygon, (mee_6) Basic Fighting Energy
+- DIDIZADA shuffled their deck.
+DIDIZADA evolved (me2_52) Vibrava to (mebsp_16) Flygon on the Bench.
+DIDIZADA's (mebsp_16) Flygon used Sandy Flapping.
+- Benlouis14 discarded 2 cards.
+   • (me1_119) Lillie's Determination, (mee_5) Basic Psychic Energy
+DIDIZADA's (me2_50) Gliscor used Poison Ring on Benlouis14’s (me2_44) Alcremie for 50 damage.
+- Benlouis14's (me2_44) Alcremie is now Poisoned.
+
+Pokémon Checkup
+1 damage counter was placed on Benlouis14's (me2_44) Alcremie for the Special Condition Poisoned.
+
+Benlouis14's Turn
+Benlouis14 drew a card.
+Benlouis14 played (me1_131) Ultra Ball.
+- Benlouis14 discarded 2 cards.
+   • (rsv10-5_84) Hilda, (me2_44) Alcremie
+- Benlouis14 drew (mebsp_15) Zacian.
+- Benlouis14 shuffled their deck.
+Benlouis14 played (mebsp_15) Zacian to the Bench.
+Benlouis14 attached (mee_5) Basic Psychic Energy to (mebsp_15) Zacian on the Bench.
+Benlouis14 ended their turn.
+
+Pokémon Checkup
+1 damage counter was placed on Benlouis14's (me2_44) Alcremie for the Special Condition Poisoned.
+
+DIDIZADA's Turn
+DIDIZADA drew (mee_6) Basic Fighting Energy.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_50) Gliscor on the Bench.
+DIDIZADA ended their turn.
+
+Pokémon Checkup
+1 damage counter was placed on Benlouis14's (me2_44) Alcremie for the Special Condition Poisoned.
+
+Benlouis14's Turn
+Benlouis14 drew a card.
+Benlouis14 played (me2_94) Wondrous Patch.
+- Benlouis14 attached (mee_5) Basic Psychic Energy to (mebsp_15) Zacian on the Bench.
+Benlouis14 ended their turn.
+
+Pokémon Checkup
+1 damage counter was placed on Benlouis14's (me2_44) Alcremie for the Special Condition Poisoned.
+Benlouis14's (me2_44) Alcremie was Knocked Out!
+(me2_43) Milcery was discarded from Benlouis14's (me2_44) Alcremie.
+DIDIZADA took a Prize card.
+(me2_76) Jigglypuff was added to DIDIZADA's hand.
+Benlouis14's (mebsp_15) Zacian is now in the Active Spot.
+
+DIDIZADA's Turn
+DIDIZADA drew (mee_6) Basic Fighting Energy.
+DIDIZADA played (me2_76) Jigglypuff to the Bench.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_76) Jigglypuff on the Bench.
+DIDIZADA retreated (me2_50) Gliscor to the Bench.
+- (mee_6) Basic Fighting Energy was discarded from DIDIZADA's (me2_50) Gliscor.
+DIDIZADA's (mebsp_16) Flygon is now in the Active Spot.
+DIDIZADA's (mebsp_16) Flygon used Cutting Wind on Benlouis14’s (mebsp_15) Zacian for 130 damage.
+Benlouis14's (mebsp_15) Zacian was Knocked Out!
+- 2 cards were discarded from Benlouis14's (mebsp_15) Zacian.
+   • (mee_5) Basic Psychic Energy, (mee_5) Basic Psychic Energy
+DIDIZADA took a Prize card.
+(mee_6) Basic Fighting Energy was added to DIDIZADA's hand.
+Benlouis14's (me2_45) Zacian is now in the Active Spot.
+
+Benlouis14's Turn
+Benlouis14 drew a card.
+Benlouis14's (me2_45) Zacian used Limit Break on DIDIZADA’s (mebsp_16) Flygon for 140 damage.
+- Damage breakdown:
+   • Base damage: 50 damage
+   • 1 Prize card: 90 damage
+   • Total damage: 140 damage
+
+
+DIDIZADA's Turn
+DIDIZADA drew (mee_6) Basic Fighting Energy.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_50) Gliscor on the Bench.
+DIDIZADA's (mebsp_16) Flygon used Cutting Wind on Benlouis14’s (me2_45) Zacian for 130 damage.
+Benlouis14's (me2_45) Zacian was Knocked Out!
+- 2 cards were discarded from Benlouis14's (me2_45) Zacian.
+   • (mee_5) Basic Psychic Energy, (mee_5) Basic Psychic Energy
+DIDIZADA took a Prize card.
+(me2_53) Flygon was added to DIDIZADA's hand.
+Knocked Out all your opponent's Pokémon in play and took all your Prize cards. DIDIZADA wins.
+
