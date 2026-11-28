@@ -2,12 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from pokelytics.config import Config, load_config
 from pokelytics.db import (
@@ -19,7 +15,9 @@ from pokelytics.db import (
     load_client_log,
     matchup_stats,
     opponent_stats,
+    prerelease_decks,
     refresh_archetypes,
+    save_prerelease_decks,
     summary,
     sync_sets,
     update_match,
@@ -27,24 +25,23 @@ from pokelytics.db import (
 from pokelytics.sets import load_sets
 
 MODES = {"ranked", "prerelease", "casual"}
-ROOT = Path(__file__).resolve().parents[2]
 
 
 class MatchUpdate(BaseModel):
     player_deck: str | None = None
     opponent_deck: str | None = None
     mode: str | None = None
+    prerelease_set: str | None = None
+    prerelease_deck: str | None = None
+
+
+class PrereleaseDecksBody(BaseModel):
+    names: list[str] = Field(min_length=4, max_length=4)
 
 
 def create_app(config: Config | None = None) -> FastAPI:
     settings = config or load_config()
     app = FastAPI(title="Pokelytics")
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
 
     @app.on_event("startup")
     def startup() -> None:
@@ -95,9 +92,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         return {"count": count}
 
     @app.get("/api/summary")
-    def summary_route(set: str | None = None, mode: str | None = None) -> dict:
+    def summary_route(set: str | None = None, mode: str | None = None, limit: int | None = None) -> dict:
         with connect(settings.database) as conn:
-            return summary(conn, set, mode)
+            return summary(conn, set, mode, limit)
 
     @app.get("/api/decks")
     def decks(set: str | None = None, mode: str | None = None) -> list[dict]:
@@ -132,22 +129,50 @@ def create_app(config: Config | None = None) -> FastAPI:
     def match_update(match_id: int, body: MatchUpdate) -> dict:
         if body.mode is not None and body.mode not in MODES and body.mode != "":
             raise HTTPException(400, "mode must be ranked, prerelease, or casual")
+        changes = body.model_dump(exclude_unset=True)
         with connect(settings.database) as conn:
-            payload = update_match(
-                conn,
-                match_id,
-                body.player_deck,
-                body.opponent_deck,
-                body.mode,
-            )
+            if changes.get("prerelease_set"):
+                _require_set(conn, changes["prerelease_set"])
+            deck_name = changes.get("prerelease_deck")
+            if deck_name:
+                set_code = changes.get("prerelease_set")
+                if not set_code:
+                    current = conn.execute(
+                        "SELECT prerelease_set FROM matches WHERE id = ?",
+                        (match_id,),
+                    ).fetchone()
+                    set_code = current["prerelease_set"] if current else None
+                names = {
+                    item["name"]
+                    for item in prerelease_decks(conn, set_code or "")
+                    if item["name"]
+                }
+                if deck_name not in names:
+                    raise HTTPException(400, "deck is not one of the four prerelease decks")
+            payload = update_match(conn, match_id, **changes)
         if payload is None:
             raise HTTPException(404, "match not found")
         return payload
 
-    dist = ROOT / "web" / "dist"
-    if dist.is_dir():
-        app.mount("/", StaticFiles(directory=dist, html=True), name="web")
+    @app.get("/api/prerelease/{set_code}/decks")
+    def prerelease_list(set_code: str) -> list[dict]:
+        with connect(settings.database) as conn:
+            _require_set(conn, set_code)
+            return prerelease_decks(conn, set_code)
+
+    @app.put("/api/prerelease/{set_code}/decks")
+    def prerelease_save(set_code: str, body: PrereleaseDecksBody) -> list[dict]:
+        with connect(settings.database) as conn:
+            _require_set(conn, set_code)
+            return save_prerelease_decks(conn, set_code, body.names)
+
     return app
+
+
+def _require_set(conn, set_code: str) -> None:
+    row = conn.execute("SELECT 1 FROM sets WHERE code = ?", (set_code,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "set not found")
 
 
 def _prepare(settings: Config) -> int:

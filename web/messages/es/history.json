@@ -1,0 +1,14 @@
+{
+  "title": "Historial",
+  "recent": "{count, plural, one {Última # partida} other {Últimas # partidas}}",
+  "wentFirst": "Empezando",
+  "wentSecond": "En segundo",
+  "streak": "Racha",
+  "streakValue": "{count} {result}",
+  "topDecks": "Más jugados",
+  "empty": "Todavía no hay partidas con este filtro.",
+  "prizes": "Premios",
+  "mulligans": "Mulligans",
+  "turns": "Turnos",
+  "clientErrors": "Errores del cliente en esta partida"
+}

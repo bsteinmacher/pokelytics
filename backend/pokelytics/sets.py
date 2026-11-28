@@ -34,6 +34,8 @@ def load_sets(cache_dir: Path) -> list[CardSet]:
         if not match:
             continue
         code = match.group(1)
+        if not _is_expansion(cache_dir, code):
+            continue
         text = path.read_text(encoding="utf-8", errors="replace")
         dates = DATE_RE.findall(text)
         if not dates:
@@ -49,6 +51,11 @@ def load_sets(cache_dir: Path) -> list[CardSet]:
         )
     found.sort(key=lambda item: item.released_at)
     return found
+
+
+def _is_expansion(cache_dir: Path, code: str) -> bool:
+    """Main sets of the Mega Evolution block. Side lists have no booster file."""
+    return code.startswith("me") and (cache_dir / f"booster-{code}_0.0.json").is_file()
 
 
 def set_for_match(sets: list[CardSet], played_at: datetime) -> CardSet | None:

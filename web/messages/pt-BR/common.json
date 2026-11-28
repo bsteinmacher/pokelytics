@@ -1,0 +1,51 @@
+{
+  "metaTitle": "Pokelytics",
+  "metaDescription": "Histórico de partidas do Pokémon TCG Live.",
+  "skipToContent": "Ir para o conteúdo",
+  "unknown": "Desconhecido",
+  "you": "Você",
+  "import": "Importar logs",
+  "importing": "Importando…",
+  "loading": "Carregando…",
+  "imported": "{count, plural, one {# partida importada} other {# partidas importadas}}",
+  "importFailed": "Não foi possível importar os logs",
+  "set": "Coleção",
+  "mode": "Modo",
+  "allSets": "Todas as coleções",
+  "allModes": "Todos os modos",
+  "modes": {
+    "ranked": "Ranqueada",
+    "prerelease": "Pré-lançamento",
+    "casual": "Casual"
+  },
+  "theme": "Tema",
+  "themes": {
+    "light": "Claro",
+    "dark": "Escuro",
+    "system": "Sistema"
+  },
+  "language": "Idioma",
+  "result": {
+    "win": "Vitória",
+    "loss": "Derrota"
+  },
+  "reason": {
+    "concede": "Desistência",
+    "no_bench": "Sem banco",
+    "timeout": "Tempo do turno",
+    "deck_out": "Deck acabou",
+    "prize_out": "Prêmios",
+    "unknown": "Desconhecido"
+  },
+  "coin": {
+    "won": "Ganhou a moeda",
+    "lost": "Perdeu a moeda"
+  },
+  "turnOrder": {
+    "first": "Começou",
+    "second": "Foi no segundo"
+  },
+  "few": "poucas partidas",
+  "winRate": "Aproveitamento",
+  "vs": "contra"
+}

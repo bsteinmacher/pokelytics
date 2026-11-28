@@ -1,0 +1,18 @@
+{
+  "decksTitle": "Meus decks",
+  "decksHint": "Partidas jogadas é o quanto você conhece o deck. Aproveitamento é como ele tem ido.",
+  "matchupsTitle": "Confrontos",
+  "matchupsHint": "O seu deck contra o deck do oponente.",
+  "opponentsTitle": "Oponentes",
+  "opponentsHint": "Decks que você enfrenta, ao lado de quão comuns eles são no Limitless.",
+  "deck": "Deck",
+  "yourDeck": "Seu deck",
+  "opponentDeck": "Deck do oponente",
+  "games": "Partidas",
+  "winRate": "Aproveitamento",
+  "sample": "Amostra",
+  "meta": "Fatia no Limitless",
+  "empty": "Nada nesse filtro ainda.",
+  "unknown": "Desconhecido",
+  "chart": "Aproveitamento por deck"
+}

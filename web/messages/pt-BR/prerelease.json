@@ -1,0 +1,9 @@
+{
+  "title": "Decks de pré-lançamento",
+  "hint": "Cada coleção tem quatro decks. Digite os nomes uma vez e depois escolha na partida.",
+  "pickSet": "Escolha uma coleção no filtro acima.",
+  "slot": "Deck {slot}",
+  "save": "Salvar",
+  "saved": "Salvo",
+  "saveFailed": "Não foi possível salvar"
+}

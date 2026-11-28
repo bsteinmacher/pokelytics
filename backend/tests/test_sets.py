@@ -12,6 +12,7 @@ def test_set_for_match_uses_the_latest_released_set(tmp_path):
         '{"date": {"from": "2026-11-05T17:00:00Z"}}',
         encoding="utf-8",
     )
+    (tmp_path / "booster-me5_0.0.json").write_text("{}", encoding="utf-8")
     (tmp_path / "booster-me6_0.0.json").write_text(
         '{\\"displayName\\": \\"Delta Reign Booster Pack\\"}',
         encoding="utf-8",
@@ -24,3 +25,22 @@ def test_set_for_match_uses_the_latest_released_set(tmp_path):
     assert set_for_match(sets, played).code == "me6"
     before = datetime(2026, 9, 1, tzinfo=timezone.utc)
     assert set_for_match(sets, before).code == "me5"
+
+
+def test_load_sets_keeps_mega_evolution_boosters_only(tmp_path):
+    samples = {
+        "sv10": "2025-05-15T17:00:00Z",
+        "mee": "2025-09-25T17:00:00Z",
+        "deck-customization": "2026-09-15T17:00:00Z",
+        "me5-5c": "2026-09-15T17:00:00Z",
+        "me6": "2026-11-05T17:00:00Z",
+    }
+    for code, released in samples.items():
+        (tmp_path / f"item-set-database-{code}_0.0.json").write_text(
+            f'{{"date": {{"from": "{released}"}}}}',
+            encoding="utf-8",
+        )
+    (tmp_path / "booster-me6_0.0.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "booster-sv10_0.0.json").write_text("{}", encoding="utf-8")
+    sets = load_sets(tmp_path)
+    assert [item.code for item in sets] == ["me6"]

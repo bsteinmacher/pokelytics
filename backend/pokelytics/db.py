@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS matches (
     opponent_prizes INTEGER NOT NULL,
     mode TEXT NOT NULL DEFAULT 'ranked',
     set_code TEXT,
+    detected_set TEXT,
+    prerelease_set TEXT,
+    prerelease_deck TEXT,
     player_deck TEXT,
     opponent_deck TEXT,
     player_deck_override TEXT,
@@ -52,6 +55,12 @@ CREATE TABLE IF NOT EXISTS matches (
     battle_log TEXT NOT NULL,
     client_errors INTEGER NOT NULL DEFAULT 0,
     client_log TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS prerelease_decks (
+    set_code TEXT NOT NULL,
+    slot INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    PRIMARY KEY (set_code, slot)
 );
 CREATE TABLE IF NOT EXISTS cards_seen (
     match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
@@ -70,7 +79,16 @@ def connect(database: Path) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(matches)")}
+    for column in ("detected_set", "prerelease_set", "prerelease_deck"):
+        if column not in columns:
+            conn.execute(f"ALTER TABLE matches ADD COLUMN {column} TEXT")
+    conn.commit()
 
 
 def sync_sets(conn: sqlite3.Connection, sets: list[CardSet]) -> None:
@@ -85,6 +103,21 @@ def sync_sets(conn: sqlite3.Connection, sets: list[CardSet]) -> None:
                 limitless_code = excluded.limitless_code
             """,
             (item.code, item.name, item.released_at.isoformat(), item.limitless_code),
+        )
+    codes = [item.code for item in sets]
+    if codes:
+        marks = ",".join("?" for _ in codes)
+        conn.execute(f"DELETE FROM sets WHERE code NOT IN ({marks})", codes)
+    else:
+        conn.execute("DELETE FROM sets")
+    for row in conn.execute("SELECT id, played_at FROM matches"):
+        played = datetime.fromisoformat(row["played_at"])
+        if played.tzinfo is None:
+            played = played.replace(tzinfo=timezone.utc)
+        chosen = set_for_match(sets, played)
+        conn.execute(
+            "UPDATE matches SET set_code = ? WHERE id = ?",
+            (chosen.code if chosen else None, row["id"]),
         )
     conn.commit()
 
@@ -171,6 +204,7 @@ def _upsert(conn: sqlite3.Connection, parsed: ParsedMatch, sets: list[CardSet]) 
         parsed.player_prizes,
         parsed.opponent_prizes,
         set_code,
+        parsed.detected_set,
         player_deck.slug if player_deck else None,
         opponent_deck.slug if opponent_deck else None,
         parsed.battle_text,
@@ -184,7 +218,7 @@ def _upsert(conn: sqlite3.Connection, parsed: ParsedMatch, sets: list[CardSet]) 
             UPDATE matches SET
                 played_at=?, opponent=?, result=?, reason=?, won_coin=?, went_first=?,
                 player_mulligans=?, opponent_mulligans=?, turns=?, player_prizes=?,
-                opponent_prizes=?, set_code=?, player_deck=?, opponent_deck=?,
+                opponent_prizes=?, set_code=?, detected_set=?, player_deck=?, opponent_deck=?,
                 battle_log=?, client_errors=?, client_log=?
             WHERE source_file=?
             """,
@@ -199,9 +233,9 @@ def _upsert(conn: sqlite3.Connection, parsed: ParsedMatch, sets: list[CardSet]) 
             INSERT INTO matches (
                 played_at, opponent, result, reason, won_coin, went_first,
                 player_mulligans, opponent_mulligans, turns, player_prizes,
-                opponent_prizes, set_code, player_deck, opponent_deck,
+                opponent_prizes, set_code, detected_set, player_deck, opponent_deck,
                 battle_log, client_errors, client_log, source_file
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             values,
         )
@@ -221,6 +255,10 @@ def _upsert(conn: sqlite3.Connection, parsed: ParsedMatch, sets: list[CardSet]) 
 
 
 def effective_deck(row: sqlite3.Row, side: str) -> str | None:
+    if side == "player" and effective_mode(row) == "prerelease":
+        named = (row["prerelease_deck"] or "").strip()
+        if named:
+            return named
     override = row[f"{side}_deck_override"]
     return override if override else row[f"{side}_deck"]
 
@@ -233,7 +271,15 @@ def _filters(set_code: str | None, mode: str | None) -> tuple[str, list[str]]:
     clauses = []
     params: list[str] = []
     if set_code:
-        clauses.append("set_code = ?")
+        clauses.append(
+            """
+            CASE
+                WHEN COALESCE(mode_override, mode) = 'prerelease'
+                THEN COALESCE(NULLIF(prerelease_set, ''), NULLIF(detected_set, ''), set_code)
+                ELSE set_code
+            END = ?
+            """
+        )
         params.append(set_code)
     if mode and mode != "all":
         clauses.append("COALESCE(mode_override, mode) = ?")
@@ -264,51 +310,89 @@ def get_match(conn: sqlite3.Connection, match_id: int) -> dict | None:
     return payload
 
 
-def update_match(
-    conn: sqlite3.Connection,
-    match_id: int,
-    player_deck: str | None,
-    opponent_deck: str | None,
-    mode: str | None,
-) -> dict | None:
+_MATCH_COLUMNS = {
+    "player_deck": "player_deck_override",
+    "opponent_deck": "opponent_deck_override",
+    "mode": "mode_override",
+    "prerelease_set": "prerelease_set",
+    "prerelease_deck": "prerelease_deck",
+}
+
+
+def update_match(conn: sqlite3.Connection, match_id: int, **changes: str | None) -> dict | None:
     current = conn.execute("SELECT id FROM matches WHERE id = ?", (match_id,)).fetchone()
     if current is None:
         return None
-    if player_deck is not None:
+    for key, value in changes.items():
+        column = _MATCH_COLUMNS.get(key)
+        if column is None:
+            continue
+        stored = value.strip() if isinstance(value, str) else value
         conn.execute(
-            "UPDATE matches SET player_deck_override = ? WHERE id = ?",
-            (player_deck or None, match_id),
-        )
-    if opponent_deck is not None:
-        conn.execute(
-            "UPDATE matches SET opponent_deck_override = ? WHERE id = ?",
-            (opponent_deck or None, match_id),
-        )
-    if mode is not None:
-        conn.execute(
-            "UPDATE matches SET mode_override = ? WHERE id = ?",
-            (mode or None, match_id),
+            f"UPDATE matches SET {column} = ? WHERE id = ?",
+            (stored or None, match_id),
         )
     conn.commit()
     return get_match(conn, match_id)
 
 
-def summary(conn: sqlite3.Connection, set_code: str | None, mode: str | None) -> dict:
+def prerelease_decks(conn: sqlite3.Connection, set_code: str) -> list[dict]:
+    rows = {
+        row["slot"]: row["name"]
+        for row in conn.execute(
+            "SELECT slot, name FROM prerelease_decks WHERE set_code = ? ORDER BY slot",
+            (set_code,),
+        )
+    }
+    return [{"slot": slot, "name": rows.get(slot, "")} for slot in range(1, 5)]
+
+
+def save_prerelease_decks(conn: sqlite3.Connection, set_code: str, names: list[str]) -> list[dict]:
+    if len(names) != 4:
+        raise ValueError("a prerelease has exactly 4 decks")
+    for slot, name in enumerate(names, start=1):
+        conn.execute(
+            """
+            INSERT INTO prerelease_decks (set_code, slot, name)
+            VALUES (?, ?, ?)
+            ON CONFLICT(set_code, slot) DO UPDATE SET name = excluded.name
+            """,
+            (set_code, slot, name.strip()),
+        )
+    conn.commit()
+    return prerelease_decks(conn, set_code)
+
+
+def summary(
+    conn: sqlite3.Connection,
+    set_code: str | None,
+    mode: str | None,
+    limit: int | None = None,
+) -> dict:
     rows = _rows(conn, set_code, mode)
+    if limit is not None and limit > 0:
+        rows = rows[:limit]
     wins = sum(1 for row in rows if row["result"] == "win")
     losses = sum(1 for row in rows if row["result"] == "loss")
     first = [row for row in rows if row["went_first"]]
     second = [row for row in rows if not row["went_first"]]
+    first_wins = sum(1 for row in first if row["result"] == "win")
+    second_wins = sum(1 for row in second if row["result"] == "win")
     return {
         "games": len(rows),
         "wins": wins,
         "losses": losses,
         "win_rate": _rate(wins, len(rows)),
         "went_first_games": len(first),
-        "went_first_win_rate": _rate(sum(1 for row in first if row["result"] == "win"), len(first)),
+        "went_first_wins": first_wins,
+        "went_first_losses": len(first) - first_wins,
+        "went_first_win_rate": _rate(first_wins, len(first)),
         "went_second_games": len(second),
-        "went_second_win_rate": _rate(sum(1 for row in second if row["result"] == "win"), len(second)),
+        "went_second_wins": second_wins,
+        "went_second_losses": len(second) - second_wins,
+        "went_second_win_rate": _rate(second_wins, len(second)),
         "streak": _streak(rows),
+        "top_decks": _group(rows, lambda row: effective_deck(row, "player") or "unknown")[:3],
     }
 
 
@@ -335,6 +419,7 @@ def matchup_stats(conn: sqlite3.Connection, set_code: str | None, mode: str | No
                 "opponent_deck": opponent_deck,
                 "games": len(group),
                 "wins": wins,
+                "losses": len(group) - wins,
                 "win_rate": _rate(wins, len(group)),
             }
         )
@@ -416,8 +501,13 @@ def _public_match(row: sqlite3.Row, include_log: bool = False) -> dict:
         "opponent_prizes": row["opponent_prizes"],
         "mode": effective_mode(row),
         "set_code": row["set_code"],
+        "detected_set": row["detected_set"],
+        "prerelease_set": row["prerelease_set"],
+        "prerelease_deck": row["prerelease_deck"],
         "player_deck": effective_deck(row, "player"),
         "opponent_deck": effective_deck(row, "opponent"),
+        "player_deck_override": row["player_deck_override"],
+        "opponent_deck_override": row["opponent_deck_override"],
         "player_deck_guess": row["player_deck"],
         "opponent_deck_guess": row["opponent_deck"],
         "client_errors": row["client_errors"],

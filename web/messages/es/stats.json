@@ -1,0 +1,18 @@
+{
+  "decksTitle": "Mis mazos",
+  "decksHint": "Las partidas jugadas miden lo familiar que te resulta el mazo. El porcentaje es cómo te ha ido.",
+  "matchupsTitle": "Enfrentamientos",
+  "matchupsHint": "Tu mazo contra el mazo del rival.",
+  "opponentsTitle": "Rivales",
+  "opponentsHint": "Mazos que enfrentas, junto a lo comunes que son en Limitless.",
+  "deck": "Mazo",
+  "yourDeck": "Tu mazo",
+  "opponentDeck": "Mazo del rival",
+  "games": "Partidas",
+  "winRate": "Porcentaje",
+  "sample": "Muestra",
+  "meta": "Cuota en Limitless",
+  "empty": "Nada con este filtro todavía.",
+  "unknown": "Desconocido",
+  "chart": "Porcentaje por mazo"
+}

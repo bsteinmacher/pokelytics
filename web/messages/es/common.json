@@ -1,0 +1,51 @@
+{
+  "metaTitle": "Pokelytics",
+  "metaDescription": "Historial de partidas de Pokémon TCG Live.",
+  "skipToContent": "Saltar al contenido",
+  "unknown": "Desconocido",
+  "you": "Tú",
+  "import": "Importar logs",
+  "importing": "Importando…",
+  "loading": "Cargando…",
+  "imported": "{count, plural, one {# partida importada} other {# partidas importadas}}",
+  "importFailed": "No se pudieron importar los logs",
+  "set": "Colección",
+  "mode": "Modo",
+  "allSets": "Todas las colecciones",
+  "allModes": "Todos los modos",
+  "modes": {
+    "ranked": "Clasificatoria",
+    "prerelease": "Prelanzamiento",
+    "casual": "Casual"
+  },
+  "theme": "Tema",
+  "themes": {
+    "light": "Claro",
+    "dark": "Oscuro",
+    "system": "Sistema"
+  },
+  "language": "Idioma",
+  "result": {
+    "win": "Victoria",
+    "loss": "Derrota"
+  },
+  "reason": {
+    "concede": "Rendición",
+    "no_bench": "Sin banca",
+    "timeout": "Tiempo de turno",
+    "deck_out": "Mazo vacío",
+    "prize_out": "Premios",
+    "unknown": "Desconocido"
+  },
+  "coin": {
+    "won": "Ganó el volado",
+    "lost": "Perdió el volado"
+  },
+  "turnOrder": {
+    "first": "Empezó",
+    "second": "Fue segundo"
+  },
+  "few": "pocas partidas",
+  "winRate": "Porcentaje",
+  "vs": "contra"
+}

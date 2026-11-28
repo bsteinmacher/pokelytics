@@ -1,0 +1,9 @@
+{
+  "title": "Prerelease decks",
+  "hint": "Each set has four decks. Type the names once, then pick one on the match.",
+  "pickSet": "Pick a set in the filter above.",
+  "slot": "Deck {slot}",
+  "save": "Save",
+  "saved": "Saved",
+  "saveFailed": "Could not save"
+}

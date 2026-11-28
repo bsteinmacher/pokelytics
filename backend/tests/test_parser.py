@@ -19,6 +19,7 @@ def test_win_against_zoroark_player():
     assert any(name == "Iron Thorns ex" for owner, name in match.pokemon_plays if owner == "player")
     assert any(name == "N's Zoroark ex" for owner, name in match.pokemon_plays if owner == "opponent")
     assert "to the Active Spot" not in match.pokemon_plays[0][1]
+    assert match.detected_set not in (None, "mee")
 
 
 def test_loss_with_no_bench():

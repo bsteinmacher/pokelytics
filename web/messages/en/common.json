@@ -1,0 +1,51 @@
+{
+  "metaTitle": "Pokelytics",
+  "metaDescription": "Match history for Pokémon TCG Live.",
+  "skipToContent": "Skip to content",
+  "unknown": "Unknown",
+  "you": "You",
+  "import": "Import logs",
+  "importing": "Importing…",
+  "loading": "Loading…",
+  "imported": "Imported {count, plural, one {# match} other {# matches}}",
+  "importFailed": "Could not import logs",
+  "set": "Set",
+  "mode": "Mode",
+  "allSets": "All sets",
+  "allModes": "All modes",
+  "modes": {
+    "ranked": "Ranked",
+    "prerelease": "Prerelease",
+    "casual": "Casual"
+  },
+  "theme": "Theme",
+  "themes": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "language": "Language",
+  "result": {
+    "win": "Win",
+    "loss": "Loss"
+  },
+  "reason": {
+    "concede": "Concede",
+    "no_bench": "No bench",
+    "timeout": "Turn timer",
+    "deck_out": "Deck out",
+    "prize_out": "Prizes",
+    "unknown": "Unknown"
+  },
+  "coin": {
+    "won": "Won the flip",
+    "lost": "Lost the flip"
+  },
+  "turnOrder": {
+    "first": "Went first",
+    "second": "Went second"
+  },
+  "few": "few games",
+  "winRate": "Win rate",
+  "vs": "vs"
+}

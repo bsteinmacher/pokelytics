@@ -44,6 +44,7 @@ class ParsedMatch:
     battle_text: str = ""
     client_errors: int = 0
     source_file: str = ""
+    detected_set: str | None = None
 
 
 def clean_battle_text(raw: bytes | str) -> str:
@@ -120,7 +121,28 @@ def parse_battle_text(text: str, player_name: str) -> ParsedMatch:
         opponent_prizes=opponent_prizes,
         cards=cards,
         pokemon_plays=pokemon_plays,
+        detected_set=detected_set(cards),
     )
+
+
+def detected_set(cards: list[SeenCard]) -> str | None:
+    """Set code that shows up most often on the local player's cards.
+
+    Basic energy (the mee list, and any card named like basic energy) does
+    not count: it appears in every deck.
+    """
+    counts: dict[str, int] = {}
+    for card in cards:
+        if card.owner != "player":
+            continue
+        if card.set_code == "mee":
+            continue
+        if card.kind == "energy" and "Basic" in card.name and "Energy" in card.name:
+            continue
+        counts[card.set_code] = counts.get(card.set_code, 0) + 1
+    if not counts:
+        return None
+    return max(counts, key=lambda code: (counts[code], code))
 
 
 def _player_names(lines: list[str], player_name: str) -> set[str]:

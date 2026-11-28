@@ -1,0 +1,18 @@
+{
+  "decksTitle": "My decks",
+  "decksHint": "Games played is how familiar you are with a deck. Win rate is how it has gone.",
+  "matchupsTitle": "Matchups",
+  "matchupsHint": "Your deck against the opponent's deck.",
+  "opponentsTitle": "Opponents",
+  "opponentsHint": "Decks you face, next to how common they are on Limitless.",
+  "deck": "Deck",
+  "yourDeck": "Your deck",
+  "opponentDeck": "Opponent deck",
+  "games": "Games",
+  "winRate": "Win rate",
+  "sample": "Sample",
+  "meta": "Limitless share",
+  "empty": "Nothing for this filter yet.",
+  "unknown": "Unknown",
+  "chart": "Win rate by deck"
+}

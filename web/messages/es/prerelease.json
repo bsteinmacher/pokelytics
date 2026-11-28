@@ -1,0 +1,9 @@
+{
+  "title": "Mazos de prelanzamiento",
+  "hint": "Cada colección tiene cuatro mazos. Escribe los nombres una vez y luego elige en la partida.",
+  "pickSet": "Elige una colección en el filtro de arriba.",
+  "slot": "Mazo {slot}",
+  "save": "Guardar",
+  "saved": "Guardado",
+  "saveFailed": "No se pudo guardar"
+}

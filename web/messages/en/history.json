@@ -1,0 +1,14 @@
+{
+  "title": "History",
+  "recent": "Last {count, plural, one {# match} other {# matches}}",
+  "wentFirst": "Going first",
+  "wentSecond": "Going second",
+  "streak": "Streak",
+  "streakValue": "{count} {result}",
+  "topDecks": "Most played",
+  "empty": "No matches for this filter yet.",
+  "prizes": "Prizes",
+  "mulligans": "Mulligans",
+  "turns": "Turns",
+  "clientErrors": "Client errors in this match"
+}

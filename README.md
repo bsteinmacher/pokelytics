@@ -1,19 +1,30 @@
 # Pokelytics
 
-Local match history for Pokémon TCG Live. It reads the battle logs saved by `ptcgl-logkeeper` and shows win rate, decks, and matchups in the browser.
+Local match history for Pokémon TCG Live. It reads the battle logs saved by `ptcgl-logkeeper` and shows them in the browser, with win rate, decks, and matchups.
 
 The game log does not name your deck or the mode. Pokelytics guesses the deck from the Pokémon that reached the board, using archetype names from [Limitless](https://play.limitlesstcg.com/decks?game=PTCG). You can correct the deck and the mode on a match. A match is ranked until you mark it as prerelease or casual.
+
+Prerelease rotates a set every two weeks and always uses four decks. Register those four names once per set, then pick the set and the deck on the match. The set is preselected from the cards in the log when that is possible.
+
+The set list is the Mega Evolution block only: a set is included when the game cache has a booster file for it. Older blocks, basic energy, and cosmetic lists stay out.
 
 ## Run
 
 ```bash
 python -m venv .venv
-.venv/bin/pip install -e .
-cd web && npm install && npm run build && cd ..
+.venv/bin/pip install -e ".[dev]"
+cd web && npm install && cd ..
 .venv/bin/pokelytics serve
 ```
 
-Open http://127.0.0.1:8787 . The server stays on this computer.
+Open http://127.0.0.1:3000 . The API stays on http://127.0.0.1:8787 and is not opened directly. `pokelytics serve` builds the web app the first time, then starts both. If either one stops, both stop.
+
+For development, run the two processes yourself:
+
+```bash
+.venv/bin/uvicorn pokelytics.api:create_app --factory --reload --host 127.0.0.1 --port 8787
+cd web && npm run dev
+```
 
 `config.toml` sets your screen name, the log folder, and the game's config cache (used for set names and release dates).
 
