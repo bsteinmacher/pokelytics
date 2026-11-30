@@ -290,10 +290,40 @@ def import_logs(
     paths = sorted([*folder.glob("*_win.txt"), *folder.glob("*_loss.txt")])
     for path in paths:
         parsed = parse_battle_file(path, player_name)
+        if _same_log_already_kept(conn, parsed):
+            continue
         if _upsert(conn, parsed, sets, catalog, decks_by_set):
             added += 1
     conn.commit()
     return added
+
+
+def _same_log_already_kept(conn: sqlite3.Connection, parsed: ParsedMatch) -> bool:
+    """A second export of the same battle is the same text under a later file name."""
+    text = parsed.battle_text.strip()
+    if not text:
+        return False
+    others = conn.execute(
+        """
+        SELECT id, source_file FROM matches
+        WHERE manual = 0 AND source_file != ? AND battle_log = ?
+        """,
+        (parsed.source_file, parsed.battle_text),
+    ).fetchall()
+    earlier = [row for row in others if row["source_file"] < parsed.source_file]
+    if earlier:
+        own = conn.execute(
+            "SELECT id FROM matches WHERE source_file = ?",
+            (parsed.source_file,),
+        ).fetchone()
+        if own is not None:
+            conn.execute("DELETE FROM cards_seen WHERE match_id = ?", (own["id"],))
+            conn.execute("DELETE FROM matches WHERE id = ?", (own["id"],))
+        return True
+    for row in others:
+        conn.execute("DELETE FROM cards_seen WHERE match_id = ?", (row["id"],))
+        conn.execute("DELETE FROM matches WHERE id = ?", (row["id"],))
+    return False
 
 
 def _registered_decks(conn: sqlite3.Connection) -> dict[str, list[str]]:
