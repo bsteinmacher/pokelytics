@@ -5,10 +5,10 @@
   "history": "History",
   "all": "All",
   "ranked": "Ranked",
-  "prereleaseMode": "Prerelease",
+  "prereleaseMode": "Build & Battle",
   "casual": "Casual",
   "decks": "My decks",
   "matchups": "Matchups",
   "opponents": "Opponents",
-  "prerelease": "Prerelease decks"
+  "prerelease": "Build & Battle decks"
 }

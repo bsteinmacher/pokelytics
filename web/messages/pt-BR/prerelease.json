@@ -1,11 +1,11 @@
 {
-  "title": "Decks de pré-lançamento",
+  "title": "Decks de Desafio Estratégico",
   "hint": "Cada coleção tem quatro decks. Digite os nomes uma vez e depois escolha na partida.",
   "pickSet": "Escolha uma coleção no filtro acima.",
   "slot": "Deck {slot}",
   "save": "Salvar",
   "saved": "Salvo",
   "saveFailed": "Não foi possível salvar",
-  "unavailable": "Essa coleção não tem pré-lançamento",
-  "unavailableHint": "Ela some dos seletores de pré-lançamento e não aceita bloco."
+  "unavailable": "Essa coleção não tem Desafio Estratégico",
+  "unavailableHint": "Ela some dos seletores de Desafio Estratégico e não aceita bloco."
 }
