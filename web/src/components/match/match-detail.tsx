@@ -32,6 +32,7 @@ const MODES = ["ranked", "prerelease", "casual"] as const;
 
 export function MatchDetail({ id }: { id: number }) {
   const t = useTranslations("match");
+  const history = useTranslations("history");
   const common = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
@@ -47,8 +48,9 @@ export function MatchDetail({ id }: { id: number }) {
   const [runChoice, setRunChoice] = useState("new");
   const [playerChoice, setPlayerChoice] = useState("auto");
   const [opponentChoice, setOpponentChoice] = useState("auto");
+  const [coinCaller, setCoinCaller] = useState("unset");
   const [coinCall, setCoinCall] = useState("unset");
-  const [gotIt, setGotIt] = useState("unset");
+  const [coinResult, setCoinResult] = useState("unset");
   const [started, setStarted] = useState("unset");
 
   useEffect(() => {
@@ -59,8 +61,9 @@ export function MatchDetail({ id }: { id: number }) {
     setRunChoice(match.run_id ? String(match.run_id) : "new");
     setPlayerChoice(match.player_deck_override || "auto");
     setOpponentChoice(match.opponent_deck_override || "auto");
-    setCoinCall(match.coin_call || "unset");
-    setGotIt(match.won_coin == null ? "unset" : match.won_coin ? "yes" : "no");
+    setCoinCaller(match.coin_choice?.side || "unset");
+    setCoinCall(match.coin_choice?.call || match.coin_call || "unset");
+    setCoinResult(match.won_coin == null ? "unset" : match.won_coin ? "won" : "lost");
     setStarted(match.went_first == null ? "unset" : match.went_first ? "first" : "second");
   }, [match]);
 
@@ -100,8 +103,9 @@ export function MatchDetail({ id }: { id: number }) {
           : { player_deck: playerChoice === "auto" ? "" : playerChoice }),
         ...(match?.manual
           ? {
+              coin_caller: coinCaller === "unset" ? "" : coinCaller,
               coin_call: coinCall === "unset" ? "" : coinCall,
-              won_coin: gotIt === "unset" ? null : gotIt === "yes",
+              won_coin: coinResult === "unset" ? null : coinResult === "won",
               went_first: started === "unset" ? null : started === "first",
             }
           : {}),
@@ -154,6 +158,7 @@ export function MatchDetail({ id }: { id: number }) {
     { value: "new", label: t("newRun") },
   ];
 
+  const callerName = named(match.opponent, t("opponent"));
   const sides = match.sides;
   const counted = sides != null && sides.player.prizes != null && sides.opponent.prizes != null;
   const setCode = match.mode === "prerelease" ? match.prerelease_set || match.detected_set : match.set_code;
@@ -320,7 +325,18 @@ export function MatchDetail({ id }: { id: number }) {
           )}
           {match.manual ? (
             <>
-              <Field label={t("coinCall")}>
+              <Field label={t("whoCalled")}>
+                <Choice
+                  value={coinCaller}
+                  onChange={setCoinCaller}
+                  options={[
+                    { value: "unset", label: "—" },
+                    { value: "player", label: common("you") },
+                    { value: "opponent", label: callerName },
+                  ]}
+                />
+              </Field>
+              <Field label={t("choice")}>
                 <Choice
                   value={coinCall}
                   onChange={setCoinCall}
@@ -331,14 +347,14 @@ export function MatchDetail({ id }: { id: number }) {
                   ]}
                 />
               </Field>
-              <Field label={t("gotItQuestion")}>
+              <Field label={t("coinResult")}>
                 <Choice
-                  value={gotIt}
-                  onChange={setGotIt}
+                  value={coinResult}
+                  onChange={setCoinResult}
                   options={[
                     { value: "unset", label: "—" },
-                    { value: "yes", label: t("gotIt") },
-                    { value: "no", label: t("missedIt") },
+                    { value: "won", label: history("wonCoinBadge") },
+                    { value: "lost", label: history("lostCoinBadge") },
                   ]}
                 />
               </Field>
@@ -348,8 +364,8 @@ export function MatchDetail({ id }: { id: number }) {
                   onChange={setStarted}
                   options={[
                     { value: "unset", label: "—" },
-                    { value: "first", label: common("turnOrder.first") },
-                    { value: "second", label: common("turnOrder.second") },
+                    { value: "first", label: t("youWentFirst") },
+                    { value: "second", label: t("opponentWentFirst") },
                   ]}
                 />
               </Field>
@@ -399,8 +415,16 @@ export function MatchDetail({ id }: { id: number }) {
   );
 }
 
+function named(value: string | null | undefined, fallback: string) {
+  const cleaned = (value || "").trim();
+  if (!cleaned || cleaned === "unknown") return fallback;
+  return cleaned;
+}
+
 function Highlights({ match, you, them }: { match: Match; you: string; them: string }) {
   const t = useTranslations("match");
+  const history = useTranslations("history");
+  const common = useTranslations("common");
   const sides = match.sides;
   const hits = [sides?.player.biggest_hit, sides?.opponent.biggest_hit].filter((hit) => hit != null);
   const biggest = hits.sort((left, right) => right.damage - left.damage)[0];
@@ -409,10 +433,15 @@ function Highlights({ match, you, them }: { match: Match; you: string; them: str
   const leader =
     yours == null || theirs == null ? null : yours === theirs ? `${you} · ${them}` : yours > theirs ? you : them;
   const knockout = sides?.first_knockout;
-  const call = sides?.coin_call || match.coin_call;
+  const choice = match.coin_choice;
+  const caller = choice
+    ? choice.side === "player"
+      ? common("you")
+      : named(them, t("opponent"))
+    : null;
   const coin = [
-    call === "heads" || call === "tails" ? t(call) : null,
-    match.won_coin == null ? null : t(match.won_coin ? "gotIt" : "missedIt"),
+    caller && choice ? `${caller} · ${history(choice.call)}` : null,
+    match.won_coin == null ? null : history(match.won_coin ? "wonCoinBadge" : "lostCoinBadge"),
     match.went_first == null ? null : t(match.went_first ? "youStarted" : "opponentStarted"),
   ]
     .filter(Boolean)

@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+import pytest
+
 from pokelytics.db import (
     connect,
     create_manual_match,
@@ -180,6 +182,52 @@ def test_manual_match_joins_a_run_and_only_manual_matches_can_be_deleted(tmp_pat
     conn.commit()
     logged = conn.execute("SELECT id FROM matches WHERE source_file = 'logged.txt'").fetchone()
     assert delete_match(conn, logged["id"]) is False
+
+
+def test_a_manual_match_records_who_called_and_both_decks(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    conn.execute(
+        "INSERT INTO sets (code, name, released_at) VALUES ('me2', 'Phantasmal Flames', '2025-11-13T17:00:00+00:00')"
+    )
+    conn.commit()
+    added = create_manual_match(
+        conn,
+        played_at="2026-11-30T01:00:00",
+        result="loss",
+        opponent="YaBoi75",
+        mode="ranked",
+        set_code="me2",
+        prerelease_set=None,
+        run_id=None,
+        coin_call="tails",
+        coin_caller="opponent",
+        won_coin=True,
+        player_deck="iron-thorns",
+        opponent_deck="dragapult",
+    )
+    assert added["coin_choice"] == {"side": "opponent", "call": "tails"}
+    assert added["player_deck"] == "iron-thorns"
+    assert added["opponent_deck"] == "dragapult"
+    assert added["player_deck_override"] == "iron-thorns"
+    assert added["opponent_deck_override"] == "dragapult"
+    legacy = create_manual_match(
+        conn,
+        played_at="2026-11-30T01:05:00",
+        result="win",
+        opponent="",
+        mode="casual",
+        set_code="me2",
+        prerelease_set=None,
+        run_id=None,
+        coin_call="heads",
+    )
+    assert legacy["coin_choice"] == {"side": "player", "call": "heads"}
+    assert legacy["player_deck"] is None
+    edited = update_match(conn, added["id"], coin_caller="player", coin_call="heads")
+    assert edited is not None
+    assert edited["coin_choice"] == {"side": "player", "call": "heads"}
+    with pytest.raises(ValueError):
+        update_match(conn, added["id"], coin_caller="nobody")
 
 
 def test_an_old_database_keeps_logged_coin_results_and_clears_manual_placeholders(tmp_path):
