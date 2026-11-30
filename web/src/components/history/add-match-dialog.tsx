@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,15 +44,17 @@ export function AddMatchDialog({
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [playedAt, setPlayedAt] = useState(nowLocal);
-  const [result, setResult] = useState<"win" | "loss">("win");
-  const [opponent, setOpponent] = useState("");
   const [mode, setMode] = useState(defaultMode === "all" ? "ranked" : defaultMode);
   const [setCode, setSetCode] = useState(defaultSet === "all" ? "" : defaultSet);
   const [runChoice, setRunChoice] = useState("new");
   const [runTouched, setRunTouched] = useState(false);
   const [deck, setDeck] = useState("");
+  const [opponentDeck, setOpponentDeck] = useState("");
+  const [result, setResult] = useState<"win" | "loss">("win");
+  const [opponent, setOpponent] = useState("");
+  const [coinCaller, setCoinCaller] = useState("unset");
   const [coinCall, setCoinCall] = useState("unset");
-  const [gotIt, setGotIt] = useState("unset");
+  const [coinResult, setCoinResult] = useState("unset");
   const [started, setStarted] = useState("unset");
 
   const allSets = useQuery({ queryKey: ["sets"], queryFn: () => api.sets() });
@@ -73,8 +75,15 @@ export function AddMatchDialog({
     queryFn: () => api.runs(chosenSet),
     enabled: open && mode === "prerelease" && Boolean(chosenSet),
   });
+  const archetypes = useQuery({
+    queryKey: ["archetypes", chosenSet],
+    queryFn: () => api.archetypes(chosenSet),
+    enabled: open && mode !== "prerelease" && Boolean(chosenSet),
+  });
   const registered = (decks.data?.decks ?? []).filter((item) => item.name);
   const openRun = (runs.data ?? []).find((run) => run.games < 5);
+  const chosenRun = (runs.data ?? []).find((run) => String(run.id) === runChoice);
+  const callerName = opponent.trim() || t("opponent");
 
   useEffect(() => {
     if (!open || mode !== "prerelease" || runTouched || !openRun) return;
@@ -95,12 +104,15 @@ export function AddMatchDialog({
         result,
         opponent,
         mode,
+        coin_caller: coinCaller === "unset" ? null : coinCaller,
         coin_call: coinCall === "unset" ? null : coinCall,
-        won_coin: gotIt === "unset" ? null : gotIt === "yes",
+        won_coin: coinResult === "unset" ? null : coinResult === "won",
         went_first: started === "unset" ? null : started === "first",
         set_code: chosenSet || undefined,
         prerelease_set: mode === "prerelease" ? chosenSet : undefined,
         run_id: runId,
+        player_deck: mode === "prerelease" ? undefined : deck || undefined,
+        opponent_deck: opponentDeck || undefined,
       });
     },
     onSuccess: () => {
@@ -123,6 +135,29 @@ export function AddMatchDialog({
     })),
     { value: "new", label: t("newRun") },
   ];
+  const blank = { value: "none", label: "—" };
+  const archetypeOptions = [
+    blank,
+    ...(archetypes.data ?? []).map((item) => ({ value: item.slug, label: item.name })),
+  ];
+  const prereleaseDeckOptions = [blank, ...registered.map((item) => ({ value: item.name, label: item.name }))];
+
+  function changeMode(value: string) {
+    setMode(value);
+    setSetCode("");
+    setRunChoice("new");
+    setRunTouched(false);
+    setDeck("");
+    setOpponentDeck("");
+  }
+
+  function changeSet(value: string) {
+    setSetCode(value);
+    setRunChoice("new");
+    setRunTouched(false);
+    setDeck("");
+    setOpponentDeck("");
+  }
 
   return (
     <Dialog
@@ -136,8 +171,12 @@ export function AddMatchDialog({
           setRunChoice("new");
           setRunTouched(false);
           setDeck("");
+          setOpponentDeck("");
+          setResult("win");
+          setOpponent("");
+          setCoinCaller("unset");
           setCoinCall("unset");
-          setGotIt("unset");
+          setCoinResult("unset");
           setStarted("unset");
         }
       }}
@@ -146,7 +185,7 @@ export function AddMatchDialog({
         <Plus />
         {t("add")}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("addTitle")}</DialogTitle>
         </DialogHeader>
@@ -157,12 +196,57 @@ export function AddMatchDialog({
             save.mutate();
           }}
         >
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            {t("playedAt")}
+          <Field label={t("playedAt")}>
             <Input type="datetime-local" value={playedAt} onChange={(event) => setPlayedAt(event.target.value)} required />
-          </label>
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            {t("result")}
+          </Field>
+          <Field label={t("mode")}>
+            <Choice
+              value={mode}
+              onChange={changeMode}
+              options={MODES.map((item) => ({ value: item, label: common(`modes.${item}`) }))}
+            />
+          </Field>
+          <Field label={t("set")}>
+            <Choice
+              value={chosenSet}
+              onChange={changeSet}
+              options={sets.map((item) => ({ value: item.code, label: item.name }))}
+            />
+          </Field>
+          {mode === "prerelease" ? (
+            <Field label={t("run")}>
+              <Choice
+                value={runChoice}
+                onChange={(value) => {
+                  setRunTouched(true);
+                  setRunChoice(value);
+                  setDeck("");
+                }}
+                options={runOptions}
+              />
+            </Field>
+          ) : null}
+          {mode === "prerelease" && runChoice !== "new" ? (
+            <Field label={t("deck")}>
+              <Input value={chosenRun?.deck_name || t("emptyRun")} disabled readOnly />
+            </Field>
+          ) : (
+            <Field label={t("deck")}>
+              <Choice
+                value={deck || "none"}
+                onChange={(value) => setDeck(value === "none" ? "" : value)}
+                options={mode === "prerelease" ? prereleaseDeckOptions : archetypeOptions}
+              />
+            </Field>
+          )}
+          <Field label={t("opponentDeck")}>
+            <Choice
+              value={opponentDeck || "none"}
+              onChange={(value) => setOpponentDeck(value === "none" ? "" : value)}
+              options={mode === "prerelease" ? prereleaseDeckOptions : archetypeOptions}
+            />
+          </Field>
+          <Field label={t("result")}>
             <Choice
               value={result}
               onChange={(value) => setResult(value as "win" | "loss")}
@@ -171,17 +255,26 @@ export function AddMatchDialog({
                 { value: "loss", label: common("result.loss") },
               ]}
             />
-          </label>
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            {t("opponent")}
+          </Field>
+          <Field label={t("opponent")}>
             <Input
               value={opponent}
               placeholder={t("opponentOptional")}
               onChange={(event) => setOpponent(event.target.value)}
             />
-          </label>
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            {t("coinCall")}
+          </Field>
+          <Field label={t("whoCalled")}>
+            <Choice
+              value={coinCaller}
+              onChange={setCoinCaller}
+              options={[
+                { value: "unset", label: "—" },
+                { value: "player", label: common("you") },
+                { value: "opponent", label: callerName },
+              ]}
+            />
+          </Field>
+          <Field label={t("choice")}>
             <Choice
               value={coinCall}
               onChange={setCoinCall}
@@ -191,79 +284,29 @@ export function AddMatchDialog({
                 { value: "tails", label: t("tails") },
               ]}
             />
-          </label>
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            {t("gotItQuestion")}
+          </Field>
+          <Field label={t("coinResult")}>
             <Choice
-              value={gotIt}
-              onChange={setGotIt}
+              value={coinResult}
+              onChange={setCoinResult}
               options={[
                 { value: "unset", label: "—" },
-                { value: "yes", label: t("gotIt") },
-                { value: "no", label: t("missedIt") },
+                { value: "won", label: t("wonCoinBadge") },
+                { value: "lost", label: t("lostCoinBadge") },
               ]}
             />
-          </label>
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            {t("whoStarted")}
+          </Field>
+          <Field label={t("whoStarted")}>
             <Choice
               value={started}
               onChange={setStarted}
               options={[
                 { value: "unset", label: "—" },
-                { value: "first", label: common("turnOrder.first") },
-                { value: "second", label: common("turnOrder.second") },
+                { value: "first", label: t("youWentFirst") },
+                { value: "second", label: t("opponentWentFirst") },
               ]}
             />
-          </label>
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            {t("mode")}
-            <Choice
-              value={mode}
-              onChange={setMode}
-              options={MODES.map((item) => ({ value: item, label: common(`modes.${item}`) }))}
-            />
-          </label>
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            {t("set")}
-            <Choice
-              value={chosenSet}
-              onChange={(value) => {
-                setSetCode(value);
-                setRunChoice("new");
-                setDeck("");
-              }}
-              options={sets.map((item) => ({ value: item.code, label: item.name }))}
-            />
-          </label>
-          {mode === "prerelease" ? (
-            <>
-              <label className="grid gap-1 text-xs text-muted-foreground">
-                {t("run")}
-                <Choice
-                  value={runChoice}
-                  onChange={(value) => {
-                    setRunTouched(true);
-                    setRunChoice(value);
-                  }}
-                  options={runOptions}
-                />
-              </label>
-              {runChoice === "new" ? (
-                <label className="grid gap-1 text-xs text-muted-foreground">
-                  {t("deck")}
-                  <Choice
-                    value={deck || "none"}
-                    onChange={(value) => setDeck(value === "none" ? "" : value)}
-                    options={[
-                      { value: "none", label: "—" },
-                      ...registered.map((item) => ({ value: item.name, label: item.name })),
-                    ]}
-                  />
-                </label>
-              ) : null}
-            </>
-          ) : null}
+          </Field>
           <DialogFooter className="mt-2">
             <Button type="submit" disabled={save.isPending || !chosenSet || (mode === "prerelease" && runChoice === "new" && !deck)}>
               {t("add")}
@@ -272,6 +315,15 @@ export function AddMatchDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="grid gap-1 text-xs text-muted-foreground">
+      {label}
+      {children}
+    </label>
   );
 }
 

@@ -124,6 +124,7 @@ export type MatchUpdate = {
   won_coin?: boolean | null;
   went_first?: boolean | null;
   coin_call?: string | null;
+  coin_caller?: string | null;
 };
 
 export type ManualMatchInput = {
@@ -137,6 +138,9 @@ export type ManualMatchInput = {
   won_coin?: boolean | null;
   went_first?: boolean | null;
   coin_call?: string | null;
+  coin_caller?: string | null;
+  player_deck?: string;
+  opponent_deck?: string;
 };
 
 export type PrereleaseInfo = {

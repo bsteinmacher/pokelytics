@@ -14,6 +14,12 @@ import { deckLabel, isReason, record, relativeTime } from "@/lib/format";
 import { hrefWithQuery, useFilters } from "@/lib/filters";
 import { useArchetypeNames } from "@/lib/names";
 
+function named(value: string | null | undefined, fallback: string) {
+  const cleaned = (value || "").trim();
+  if (!cleaned || cleaned === "unknown") return fallback;
+  return cleaned;
+}
+
 export function HistoryPage() {
   const t = useTranslations("history");
   const common = useTranslations("common");
@@ -380,9 +386,15 @@ function SideSummary({
 function ManualFacts({ match }: { match: Match }) {
   const history = useTranslations("history");
   const common = useTranslations("common");
+  const choice = match.coin_choice;
+  const caller = choice
+    ? choice.side === "player"
+      ? common("you")
+      : named(match.opponent, history("opponent"))
+    : null;
   const parts = [
-    match.coin_call ? history(match.coin_call) : null,
-    match.won_coin == null ? null : history(match.won_coin ? "gotIt" : "missedIt"),
+    caller && choice ? `${caller} · ${history(choice.call)}` : null,
+    match.won_coin == null ? null : history(match.won_coin ? "wonCoinBadge" : "lostCoinBadge"),
     match.went_first == null
       ? null
       : common(match.went_first ? "turnOrder.first" : "turnOrder.second"),
@@ -422,16 +434,14 @@ function MatchRow({
       : isReason(match.reason)
         ? common(`reason.${match.reason}`)
         : match.reason;
-  const called = match.coin_choice?.call || (match.coin_choice ? null : match.coin_call);
-  const caller = match.coin_choice
-    ? match.coin_choice.side === "player"
+  const choice = match.coin_choice;
+  const caller = choice
+    ? choice.side === "player"
       ? common("you")
-      : them?.name || match.opponent
-    : called
-      ? common("you")
-      : null;
+      : named(them?.name || match.opponent, history("opponent"))
+    : null;
   const seals = [
-    caller && called ? `${caller} · ${history(called)}` : null,
+    caller && choice ? `${caller} · ${history(choice.call)}` : null,
     match.won_coin == null ? null : history(match.won_coin ? "wonCoinBadge" : "lostCoinBadge"),
     match.went_first == null ? null : history(match.went_first ? "wentFirstBadge" : "wentSecondBadge"),
     match.player_mulligans > 0 ? history("mulliganCount", { count: match.player_mulligans }) : null,

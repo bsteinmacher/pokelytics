@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS matches (
     won_coin INTEGER,
     went_first INTEGER,
     coin_call TEXT,
+    coin_caller TEXT,
     player_mulligans INTEGER NOT NULL,
     opponent_mulligans INTEGER NOT NULL,
     turns INTEGER NOT NULL,
@@ -110,6 +111,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE matches ADD COLUMN run_id INTEGER")
     if "manual" not in columns:
         conn.execute("ALTER TABLE matches ADD COLUMN manual INTEGER NOT NULL DEFAULT 0")
+    if "coin_caller" not in columns:
+        conn.execute("ALTER TABLE matches ADD COLUMN coin_caller TEXT")
     if added_run:
         pending = conn.execute(
             """
@@ -133,7 +136,7 @@ def _relax_match_flags(conn: sqlite3.Connection) -> None:
         return
     target = [
         "id", "source_file", "played_at", "opponent", "result", "reason",
-        "won_coin", "went_first", "coin_call", "player_mulligans", "opponent_mulligans",
+        "won_coin", "went_first", "coin_call", "coin_caller", "player_mulligans", "opponent_mulligans",
         "turns", "player_prizes", "opponent_prizes", "mode", "set_code", "detected_set",
         "prerelease_set", "prerelease_deck", "run_id", "manual", "player_deck",
         "opponent_deck", "player_deck_override", "opponent_deck_override", "mode_override",
@@ -198,9 +201,29 @@ def _coin_call(value: str | None) -> str | None:
     return cleaned
 
 
+def _blank(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
+def _coin_caller(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip().lower()
+    if not cleaned:
+        return None
+    if cleaned not in {"player", "opponent"}:
+        raise ValueError("coin caller must be player or opponent")
+    return cleaned
+
+
 def _set_manual_flag(conn: sqlite3.Connection, match_id: int, key: str, value: str | bool | None) -> None:
     if key == "coin_call":
         stored: str | int | None = _coin_call(value if isinstance(value, str) else None)
+    elif key == "coin_caller":
+        stored = _coin_caller(value if isinstance(value, str) else None)
     else:
         stored = None if value is None else int(bool(value))
     conn.execute(f"UPDATE matches SET {key} = ? WHERE id = ?", (stored, match_id))
@@ -533,7 +556,12 @@ _MATCH_COLUMNS = {
 }
 
 
-_FLAG_COLUMNS = {"won_coin": "won_coin", "went_first": "went_first", "coin_call": "coin_call"}
+_FLAG_COLUMNS = {
+    "won_coin": "won_coin",
+    "went_first": "went_first",
+    "coin_call": "coin_call",
+    "coin_caller": "coin_caller",
+}
 
 
 def update_match(conn: sqlite3.Connection, match_id: int, **changes: str | int | bool | None) -> dict | None:
@@ -578,14 +606,18 @@ def create_manual_match(
     won_coin: bool | None = None,
     went_first: bool | None = None,
     coin_call: str | None = None,
+    coin_caller: str | None = None,
+    player_deck: str | None = None,
+    opponent_deck: str | None = None,
 ) -> dict:
     cursor = conn.execute(
         """
         INSERT INTO matches (
             source_file, played_at, opponent, result, reason, won_coin, went_first, coin_call,
-            player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
-            mode, set_code, prerelease_set, battle_log, manual
-        ) VALUES (?, ?, ?, ?, 'unknown', ?, ?, ?, 0, 0, 0, 0, 0, ?, ?, ?, '', 1)
+            coin_caller, player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
+            mode, set_code, prerelease_set, player_deck_override, opponent_deck_override,
+            battle_log, manual
+        ) VALUES (?, ?, ?, ?, 'unknown', ?, ?, ?, ?, 0, 0, 0, 0, 0, ?, ?, ?, ?, ?, '', 1)
         """,
         (
             f"manual-{uuid.uuid4()}",
@@ -595,9 +627,12 @@ def create_manual_match(
             None if won_coin is None else int(won_coin),
             None if went_first is None else int(went_first),
             _coin_call(coin_call),
+            _coin_caller(coin_caller),
             mode,
             set_code,
             prerelease_set,
+            _blank(player_deck),
+            _blank(opponent_deck),
         ),
     )
     match_id = cursor.lastrowid
@@ -1028,6 +1063,16 @@ def _sides(row: sqlite3.Row, player_name: str) -> dict:
     return stats
 
 
+def _coin_choice(row: sqlite3.Row, player_name: str) -> dict | None:
+    if row["manual"]:
+        call = row["coin_call"]
+        if call not in {"heads", "tails"}:
+            return None
+        caller = row["coin_caller"]
+        return {"side": caller if caller in {"player", "opponent"} else "player", "call": call}
+    return opening_coin(row["battle_log"] or "", player_name)
+
+
 def _public_match(row: sqlite3.Row, include_log: bool = False, player_name: str = "") -> dict:
     payload = {
         "id": row["id"],
@@ -1038,9 +1083,7 @@ def _public_match(row: sqlite3.Row, include_log: bool = False, player_name: str 
         "won_coin": None if row["won_coin"] is None else bool(row["won_coin"]),
         "went_first": None if row["went_first"] is None else bool(row["went_first"]),
         "coin_call": row["coin_call"],
-        "coin_choice": None
-        if row["manual"]
-        else opening_coin(row["battle_log"] or "", player_name),
+        "coin_choice": _coin_choice(row, player_name),
         "player_mulligans": row["player_mulligans"],
         "opponent_mulligans": row["opponent_mulligans"],
         "turns": row["turns"],

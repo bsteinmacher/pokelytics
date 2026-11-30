@@ -45,6 +45,7 @@ class MatchUpdate(BaseModel):
     won_coin: bool | None = None
     went_first: bool | None = None
     coin_call: str | None = None
+    coin_caller: str | None = None
 
 
 class ManualMatch(BaseModel):
@@ -58,6 +59,9 @@ class ManualMatch(BaseModel):
     won_coin: bool | None = None
     went_first: bool | None = None
     coin_call: str | None = None
+    coin_caller: str | None = None
+    player_deck: str | None = None
+    opponent_deck: str | None = None
 
 
 class PrereleaseDecksBody(BaseModel):
@@ -159,6 +163,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             raise HTTPException(400, "mode must be ranked, prerelease, or casual")
         if body.coin_call not in {None, "", "heads", "tails"}:
             raise HTTPException(400, "coin call must be heads or tails")
+        if body.coin_caller not in {None, "", "player", "opponent"}:
+            raise HTTPException(400, "coin caller must be player or opponent")
         played_at = body.played_at or datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
         try:
             with connect(settings.database) as conn:
@@ -178,6 +184,9 @@ def create_app(config: Config | None = None) -> FastAPI:
                     won_coin=body.won_coin,
                     went_first=body.went_first,
                     coin_call=body.coin_call,
+                    coin_caller=body.coin_caller,
+                    player_deck=body.player_deck,
+                    opponent_deck=body.opponent_deck,
                 )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
@@ -200,6 +209,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     def match_update(match_id: int, body: MatchUpdate) -> dict:
         if body.mode is not None and body.mode not in MODES and body.mode != "":
             raise HTTPException(400, "mode must be ranked, prerelease, or casual")
+        if body.coin_caller not in {None, "", "player", "opponent"}:
+            raise HTTPException(400, "coin caller must be player or opponent")
         changes = body.model_dump(exclude_unset=True)
         try:
             with connect(settings.database) as conn:
