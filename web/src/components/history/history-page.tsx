@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AddMatchDialog } from "@/components/history/add-match-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -341,6 +341,41 @@ function RunCard({
   );
 }
 
+function SideSummary({
+  name,
+  deck,
+  knockouts,
+  damage,
+  prizes,
+  muted = false,
+  extra = null,
+}: {
+  name: string;
+  deck: string;
+  knockouts: number | null | undefined;
+  damage: number | null | undefined;
+  prizes: number | null;
+  muted?: boolean;
+  extra?: ReactNode;
+}) {
+  const history = useTranslations("history");
+  const combat =
+    knockouts != null && damage != null
+      ? `${history("knockouts", { count: knockouts })} · ${history("damageDealt", { count: damage })}`
+      : null;
+  return (
+    <div className={muted ? "min-w-0 text-muted-foreground" : "min-w-0"}>
+      <div className={muted ? "truncate font-medium" : "truncate font-medium text-foreground"}>
+        {[name, deck].filter(Boolean).join(" · ")}
+      </div>
+      {combat ? <div className="text-sm text-muted-foreground">{combat}</div> : extra}
+      {prizes != null ? (
+        <div className="text-sm text-muted-foreground">{history("prizeCount", { count: prizes })}</div>
+      ) : null}
+    </div>
+  );
+}
+
 function ManualFacts({ match }: { match: Match }) {
   const history = useTranslations("history");
   const common = useTranslations("common");
@@ -380,10 +415,6 @@ function MatchRow({
 
   const you = match.brief?.player;
   const them = match.brief?.opponent;
-  const center =
-    you?.knockouts != null && you.damage != null
-      ? `${history("knockouts", { count: you.knockouts })} · ${history("damageDealt", { count: you.damage })}`
-      : null;
   const seals = [
     match.went_first ? history("wentFirstBadge") : null,
     match.won_coin ? history("wonCoinBadge") : null,
@@ -397,7 +428,7 @@ function MatchRow({
     <Link href={href} className="flex min-w-0 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
       <div className={match.result === "win" ? "w-1.5 shrink-0 bg-win" : "w-1.5 shrink-0 bg-loss"} />
       <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-3">
-        <div className="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)_auto] sm:items-center">
+        <div className="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
           <div>
             <div className={match.result === "win" ? "font-medium text-win" : "font-medium text-loss"}>
               {common(`result.${match.result}`)}
@@ -413,27 +444,33 @@ function MatchRow({
               {setLabel ? <Badge variant="outline">{setLabel}</Badge> : null}
               {match.manual ? <Badge variant="outline">{history("noLog")}</Badge> : null}
             </div>
+            {seals.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1">
+                {seals.map((seal) => (
+                  <Badge key={seal} variant="secondary">
+                    {seal}
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
           </div>
-          <div className="min-w-0">
-            <div className="truncate text-lg font-medium">{yourDeck}</div>
-            {center ? <div className="text-sm text-muted-foreground">{center}</div> : <ManualFacts match={match} />}
-          </div>
-          <div className="text-sm sm:text-right">
-            <div>{[you?.name || common("you"), yourDeck, you?.prizes != null ? history("prizeCount", { count: you.prizes }) : null].filter(Boolean).join(" · ")}</div>
-            <div className="text-muted-foreground">
-              {[them?.name || match.opponent, oppDeck, them?.prizes != null ? history("prizeCount", { count: them.prizes }) : null].filter(Boolean).join(" · ")}
-            </div>
-          </div>
+          <SideSummary
+            name={you?.name || common("you")}
+            deck={yourDeck}
+            knockouts={you?.knockouts}
+            damage={you?.damage}
+            prizes={you?.prizes ?? match.player_prizes}
+            extra={<ManualFacts match={match} />}
+          />
+          <SideSummary
+            name={them?.name || match.opponent || history("opponent")}
+            deck={oppDeck}
+            knockouts={them?.knockouts}
+            damage={them?.damage}
+            prizes={them?.prizes ?? match.opponent_prizes}
+            muted
+          />
         </div>
-        {seals.length > 0 ? (
-          <div className="flex flex-wrap gap-1">
-            {seals.map((seal) => (
-              <Badge key={seal} variant="secondary">
-                {seal}
-              </Badge>
-            ))}
-          </div>
-        ) : null}
       </div>
     </Link>
   );
