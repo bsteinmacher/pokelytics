@@ -7,9 +7,11 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from pokelytics.build_battle import detect
 from pokelytics.classify import classify
 from pokelytics.limitless import Archetype, fetch_archetypes
 from pokelytics.parser import ParsedMatch, parse_battle_file
+from pokelytics.promos import Catalog
 from pokelytics.stats import prize_total, side_stats
 from pokelytics.sets import CardSet, load_sets, set_for_match
 
@@ -272,20 +274,45 @@ def refresh_archetypes(conn: sqlite3.Connection, limitless_code: str, html: str 
     return len(found)
 
 
-def import_logs(conn: sqlite3.Connection, logs_dir: Path, player_name: str, sets: list[CardSet]) -> int:
+def import_logs(
+    conn: sqlite3.Connection,
+    logs_dir: Path,
+    player_name: str,
+    sets: list[CardSet],
+    catalog: Catalog | None = None,
+) -> int:
     folder = logs_dir / "matches"
     if not folder.is_dir():
         return 0
+    catalog = catalog or Catalog(families={}, promos=[])
+    decks_by_set = _registered_decks(conn)
     added = 0
-    for path in sorted(folder.glob("*_win.txt")) + sorted(folder.glob("*_loss.txt")):
+    paths = sorted([*folder.glob("*_win.txt"), *folder.glob("*_loss.txt")])
+    for path in paths:
         parsed = parse_battle_file(path, player_name)
-        if _upsert(conn, parsed, sets):
+        if _upsert(conn, parsed, sets, catalog, decks_by_set):
             added += 1
     conn.commit()
     return added
 
 
-def _upsert(conn: sqlite3.Connection, parsed: ParsedMatch, sets: list[CardSet]) -> bool:
+def _registered_decks(conn: sqlite3.Connection) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {}
+    rows = conn.execute(
+        "SELECT set_code, name FROM prerelease_decks ORDER BY set_code, slot"
+    ).fetchall()
+    for row in rows:
+        found.setdefault(row["set_code"], []).append(row["name"])
+    return found
+
+
+def _upsert(
+    conn: sqlite3.Connection,
+    parsed: ParsedMatch,
+    sets: list[CardSet],
+    catalog: Catalog,
+    decks_by_set: dict[str, list[str]],
+) -> bool:
     played = datetime.fromisoformat(parsed.played_at).replace(tzinfo=timezone.utc)
     chosen = set_for_match(sets, played)
     set_code = chosen.code if chosen else None
@@ -364,7 +391,42 @@ def _upsert(conn: sqlite3.Connection, parsed: ParsedMatch, sets: list[CardSet]) 
             for card in parsed.cards
         ],
     )
+    found = detect(
+        parsed.cards,
+        parsed.player_prizes,
+        parsed.opponent_prizes,
+        catalog,
+        decks_by_set,
+        sets,
+    )
+    if found and prerelease_available(conn, found["set_code"]):
+        _apply_build_battle(conn, match_id, found)
     return created
+
+
+def _apply_build_battle(conn: sqlite3.Connection, match_id: int, found: dict) -> None:
+    row = conn.execute(
+        "SELECT prerelease_set, prerelease_deck, mode_override FROM matches WHERE id = ?",
+        (match_id,),
+    ).fetchone()
+    conn.execute("UPDATE matches SET mode = 'prerelease' WHERE id = ?", (match_id,))
+    if not (row["prerelease_set"] or "").strip():
+        conn.execute(
+            "UPDATE matches SET prerelease_set = ? WHERE id = ?",
+            (found["set_code"], match_id),
+        )
+    if found["player_deck"] and not (row["prerelease_deck"] or "").strip():
+        conn.execute(
+            "UPDATE matches SET prerelease_deck = ? WHERE id = ?",
+            (found["player_deck"], match_id),
+        )
+    conn.execute(
+        "UPDATE matches SET opponent_deck = ? WHERE id = ?",
+        (found["opponent_deck"], match_id),
+    )
+    override = (row["mode_override"] or "").strip()
+    if override in ("", "prerelease"):
+        _place_prerelease(conn, match_id)
 
 
 def effective_deck(row: sqlite3.Row, side: str) -> str | None:

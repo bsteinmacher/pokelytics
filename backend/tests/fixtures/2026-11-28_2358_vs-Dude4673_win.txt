@@ -1,0 +1,259 @@
+Setup
+DIDIZADA chose tails for the opening coin flip.
+DIDIZADA won the coin toss.
+DIDIZADA decided to go first.
+DIDIZADA drew 7 cards for the opening hand.
+- 7 drawn cards.
+   • (me2_53) Flygon, (me2_68) Toxtricity, (me2_90) Grimsley's Move, (me1_119) Lillie's Determination, (mee_7) Basic Darkness Energy, (me2_67) Toxel, (me1_125) Rare Candy
+Dude4673 drew 7 cards for the opening hand.
+- 7 drawn cards.
+Dude4673 took a mulligan.
+- Cards revealed from Mulligan 1
+   • (me1_119) Lillie's Determination, (me2_52) Vibrava, (sv8_175) Dusk Ball, (me2_53) Flygon, (mee_6) Basic Fighting Energy, (rsv10-5_84) Hilda, (me1_125) Rare Candy
+DIDIZADA drew 1 more card because Dude4673 took at least 1 mulligan.
+- DIDIZADA drew (sv8_175) Dusk Ball.
+DIDIZADA played (me2_67) Toxel to the Active Spot.
+Dude4673 played (me2_49_ph) Gligar to the Active Spot.
+
+DIDIZADA's Turn
+DIDIZADA drew (mee_7) Basic Darkness Energy.
+DIDIZADA played (sv8_175) Dusk Ball.
+- DIDIZADA drew (me2_51) Trapinch.
+- DIDIZADA shuffled their deck.
+DIDIZADA played (me2_51) Trapinch to the Bench.
+DIDIZADA attached (mee_7) Basic Darkness Energy to (me2_67) Toxel in the Active Spot.
+DIDIZADA ended their turn.
+
+Dude4673's Turn
+Dude4673 drew a card.
+Dude4673 played (me2_87) Dawn.
+- Dude4673 drew 3 cards.
+   • (me2_51) Trapinch, (me2_50) Gliscor, (me2_53) Flygon
+- Dude4673 shuffled their deck.
+Dude4673 played (me2_51) Trapinch to the Bench.
+Dude4673 played (me1_116) Fighting Gong.
+- Dude4673 drew (me2_51) Trapinch.
+- Dude4673 shuffled their deck.
+Dude4673 played (me2_51) Trapinch to the Bench.
+Dude4673 attached (mee_6) Basic Fighting Energy to (me2_49_ph) Gligar in the Active Spot.
+Dude4673's (me2_49_ph) Gligar used Poison Jab on DIDIZADA’s (me2_67) Toxel for 20 damage. DIDIZADA's (me2_67) Toxel took 10 more damage because of Fighting Weakness.
+- Damage breakdown:
+   • Base damage: 10 damage
+   • Weakness to Fighting: 10 damage
+   • Total damage: 20 damage
+
+- DIDIZADA's (me2_67) Toxel is now Poisoned.
+
+Pokémon Checkup
+1 damage counter was placed on DIDIZADA's (me2_67) Toxel for the Special Condition Poisoned.
+
+DIDIZADA's Turn
+DIDIZADA drew (me1_125) Rare Candy.
+DIDIZADA played (me1_125) Rare Candy.
+- DIDIZADA evolved (me2_51) Trapinch to (me2_53) Flygon on the Bench.
+DIDIZADA's (me2_53) Flygon used Sandy Flapping.
+- Dude4673 discarded 2 cards.
+   • (me2_52) Vibrava, (me1_125) Rare Candy
+DIDIZADA played (me2_90) Grimsley's Move.
+- DIDIZADA shuffled their cards.
+DIDIZADA's (me2_67) Toxel used Call for Family.
+- DIDIZADA drew 2 cards and played them to the Bench.
+   • (me2_62_ph) Seviper, (me2_49) Gligar
+- DIDIZADA shuffled their deck.
+
+Pokémon Checkup
+1 damage counter was placed on DIDIZADA's (me2_67) Toxel for the Special Condition Poisoned.
+
+Dude4673's Turn
+Dude4673 drew a card.
+Dude4673 evolved (me2_49_ph) Gligar to (me2_50) Gliscor in the Active Spot.
+Dude4673 played (me2_87) Dawn.
+- Dude4673 drew 3 cards.
+   • (me2_63) Absol, (me2_50) Gliscor, (me2_53) Flygon
+- Dude4673 shuffled their deck.
+Dude4673 played (me2_63) Absol to the Bench.
+Dude4673 attached (mee_6) Basic Fighting Energy to (me2_63) Absol on the Bench.
+Dude4673's (me2_50) Gliscor used Poison Ring on DIDIZADA’s (me2_67) Toxel for 100 damage. DIDIZADA's (me2_67) Toxel took 50 more damage because of Fighting Weakness.
+- Damage breakdown:
+   • Base damage: 50 damage
+   • Weakness to Fighting: 50 damage
+   • Total damage: 100 damage
+
+- DIDIZADA's (me2_67) Toxel is no longer Poisoned.
+- DIDIZADA's (me2_67) Toxel is now Poisoned.
+DIDIZADA's (me2_67) Toxel was Knocked Out!
+(mee_7) Basic Darkness Energy was discarded from DIDIZADA's (me2_67) Toxel.
+Dude4673 took a Prize card.
+A card was added to Dude4673's hand.
+DIDIZADA's (me2_49) Gligar is now in the Active Spot.
+
+DIDIZADA's Turn
+DIDIZADA drew (sv8_175) Dusk Ball.
+DIDIZADA played (sv8_175) Dusk Ball.
+- DIDIZADA shuffled their deck.
+DIDIZADA played (me1_119) Lillie's Determination.
+- DIDIZADA shuffled 3 cards into their deck.
+   • (me2_68) Toxtricity, (mee_7) Basic Darkness Energy, (me1_125) Rare Candy
+- DIDIZADA drew 6 cards.
+   • (me1_124) Premium Power Pro, (me2_51) Trapinch, (mee_7) Basic Darkness Energy, (mee_7) Basic Darkness Energy, (mee_6) Basic Fighting Energy, (rsv10-5_84) Hilda
+DIDIZADA played (me2_51) Trapinch to the Bench.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_53) Flygon on the Bench.
+DIDIZADA ended their turn.
+
+Dude4673's Turn
+Dude4673 drew a card.
+Dude4673 played (me2_49) Gligar to the Bench.
+Dude4673 attached (mee_6) Basic Fighting Energy to (me2_51) Trapinch on the Bench.
+Dude4673's (me2_50) Gliscor used Poison Ring on DIDIZADA’s (me2_49) Gligar for 50 damage.
+- DIDIZADA's (me2_49) Gligar is now Poisoned.
+
+Pokémon Checkup
+1 damage counter was placed on DIDIZADA's (me2_49) Gligar for the Special Condition Poisoned.
+
+DIDIZADA's Turn
+DIDIZADA drew (me1_116) Fighting Gong.
+DIDIZADA played (rsv10-5_84) Hilda.
+- DIDIZADA drew 2 cards.
+   • (me2_50) Gliscor, (mee_6) Basic Fighting Energy
+- DIDIZADA shuffled their deck.
+DIDIZADA evolved (me2_49) Gligar to (me2_50) Gliscor in the Active Spot.
+- DIDIZADA's (me2_50) Gliscor is no longer Poisoned.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_50) Gliscor in the Active Spot.
+DIDIZADA played (me1_124) Premium Power Pro.
+DIDIZADA's (me2_50) Gliscor used Poison Ring on Dude4673’s (me2_50) Gliscor for 80 damage.
+- Damage breakdown:
+   • Base damage: 50 damage
+   • (Item) (me1_124) Premium Power Pro: 30 damage
+   • Total damage: 80 damage
+
+- Dude4673's (me2_50) Gliscor is now Poisoned.
+
+Pokémon Checkup
+1 damage counter was placed on Dude4673's (me2_50) Gliscor for the Special Condition Poisoned.
+
+Dude4673's Turn
+Dude4673 drew a card.
+Dude4673 evolved (me2_49) Gligar to (me2_50) Gliscor on the Bench.
+Dude4673 played (me2_51) Trapinch to the Bench.
+Dude4673 attached (mee_6) Basic Fighting Energy to (me2_50) Gliscor on the Bench.
+Dude4673's (me2_50) Gliscor used Poison Ring on DIDIZADA’s (me2_50) Gliscor for 50 damage.
+- DIDIZADA's (me2_50) Gliscor is now Poisoned.
+
+Pokémon Checkup
+1 damage counter was placed on Dude4673's (me2_50) Gliscor for the Special Condition Poisoned.
+1 damage counter was placed on DIDIZADA's (me2_50) Gliscor for the Special Condition Poisoned.
+DIDIZADA's (me2_50) Gliscor was Knocked Out!
+- 2 cards were discarded from DIDIZADA's (me2_50) Gliscor.
+   • (mee_6) Basic Fighting Energy, (me2_49) Gligar
+Dude4673 took a Prize card.
+A card was added to Dude4673's hand.
+DIDIZADA's (me2_53) Flygon is now in the Active Spot.
+
+DIDIZADA's Turn
+DIDIZADA drew (mee_7) Basic Darkness Energy.
+DIDIZADA played (me1_116) Fighting Gong.
+- DIDIZADA drew (mee_6) Basic Fighting Energy.
+- DIDIZADA shuffled their deck.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_53) Flygon in the Active Spot.
+DIDIZADA's (me2_53) Flygon used Cutting Wind on Dude4673’s (me2_50) Gliscor for 130 damage.
+Dude4673's (me2_50) Gliscor was Knocked Out!
+- 2 cards were discarded from Dude4673's (me2_50) Gliscor.
+   • (mee_6) Basic Fighting Energy, (me2_49_ph) Gligar
+DIDIZADA took a Prize card.
+(me1_116) Fighting Gong was added to DIDIZADA's hand.
+Dude4673's (me2_63) Absol is now in the Active Spot.
+
+Dude4673's Turn
+Dude4673 drew a card.
+Dude4673's (me2_63) Absol used Allure.
+- Dude4673 drew 2 cards.
+
+DIDIZADA's Turn
+DIDIZADA drew (mee_7) Basic Darkness Energy.
+DIDIZADA attached (mee_7) Basic Darkness Energy to (me2_62_ph) Seviper on the Bench.
+DIDIZADA's (me2_53) Flygon used Cutting Wind on Dude4673’s (me2_63) Absol for 130 damage.
+Dude4673's (me2_63) Absol was Knocked Out!
+(mee_6) Basic Fighting Energy was discarded from Dude4673's (me2_63) Absol.
+DIDIZADA took a Prize card.
+(mee_7) Basic Darkness Energy was added to DIDIZADA's hand.
+Dude4673's (me2_50) Gliscor is now in the Active Spot.
+
+Dude4673's Turn
+Dude4673 drew a card.
+Dude4673 played (sv8_175) Dusk Ball.
+- Dude4673 drew (me2_51) Trapinch.
+- Dude4673 shuffled their deck.
+Dude4673 played (me2_49) Gligar to the Bench.
+Dude4673 played (me2_51) Trapinch to the Bench.
+Dude4673 played (rsv10-5_84) Hilda.
+- Dude4673 drew (mee_6) Basic Fighting Energy.
+- Dude4673 shuffled their deck.
+Dude4673 attached (mee_6) Basic Fighting Energy to (me2_51) Trapinch on the Bench.
+Dude4673's (me2_50) Gliscor used Poison Ring on DIDIZADA’s (me2_53) Flygon for 50 damage.
+- DIDIZADA's (me2_53) Flygon is now Poisoned.
+
+Pokémon Checkup
+1 damage counter was placed on DIDIZADA's (me2_53) Flygon for the Special Condition Poisoned.
+
+DIDIZADA's Turn
+DIDIZADA drew (rsv10-5_84) Hilda.
+DIDIZADA attached (mee_7) Basic Darkness Energy to (me2_62_ph) Seviper on the Bench.
+DIDIZADA played (rsv10-5_84) Hilda.
+- DIDIZADA drew 2 cards.
+   • (me2_68) Toxtricity, (mee_6) Basic Fighting Energy
+- DIDIZADA shuffled their deck.
+DIDIZADA's (me2_53) Flygon used Cutting Wind on Dude4673’s (me2_50) Gliscor for 130 damage.
+Dude4673's (me2_50) Gliscor was Knocked Out!
+- 2 cards were discarded from Dude4673's (me2_50) Gliscor.
+   • (mee_6) Basic Fighting Energy, (me2_49) Gligar
+DIDIZADA took a Prize card.
+(me2_53) Flygon was added to DIDIZADA's hand.
+Dude4673's (me2_51) Trapinch is now in the Active Spot.
+
+Pokémon Checkup
+1 damage counter was placed on DIDIZADA's (me2_53) Flygon for the Special Condition Poisoned.
+
+Dude4673's Turn
+Dude4673 drew a card.
+Dude4673 played (me1_124) Premium Power Pro.
+Dude4673 attached (mee_6) Basic Fighting Energy to (me2_49) Gligar on the Bench.
+Dude4673 played (me1_119) Lillie's Determination.
+- Dude4673 shuffled 4 cards into their deck.
+- Dude4673 drew 6 cards.
+Dude4673 played (sv8_175) Dusk Ball.
+- Dude4673 drew (me2_53) Flygon.
+- Dude4673 shuffled their deck.
+Dude4673 played (me1_124) Premium Power Pro.
+Dude4673 retreated (me2_51) Trapinch to the Bench.
+- (mee_6) Basic Fighting Energy was discarded from Dude4673's (me2_51) Trapinch.
+Dude4673's (me2_49) Gligar is now in the Active Spot.
+Dude4673's (me2_49) Gligar used Poison Jab on DIDIZADA’s (me2_53) Flygon for 70 damage.
+- Damage breakdown:
+   • Base damage: 10 damage
+   • (Item) (me1_124) Premium Power Pro: 30 damage
+   • (Item) (me1_124) Premium Power Pro: 30 damage
+   • Total damage: 70 damage
+
+- DIDIZADA's (me2_53) Flygon is no longer Poisoned.
+- DIDIZADA's (me2_53) Flygon is now Poisoned.
+
+Pokémon Checkup
+1 damage counter was placed on DIDIZADA's (me2_53) Flygon for the Special Condition Poisoned.
+DIDIZADA's (me2_53) Flygon was Knocked Out!
+- 3 cards were discarded from DIDIZADA's (me2_53) Flygon.
+   • (mee_6) Basic Fighting Energy, (mee_6) Basic Fighting Energy, (me2_51) Trapinch
+Dude4673 took a Prize card.
+A card was added to Dude4673's hand.
+DIDIZADA's (me2_62_ph) Seviper is now in the Active Spot.
+
+DIDIZADA's Turn
+DIDIZADA drew (me2_49) Gligar.
+DIDIZADA played (me2_49) Gligar to the Bench.
+DIDIZADA attached (mee_7) Basic Darkness Energy to (me2_62_ph) Seviper in the Active Spot.
+DIDIZADA's (me2_62_ph) Seviper used Pitch-Black Fangs on Dude4673’s (me2_49) Gligar for 120 damage.
+Dude4673's (me2_49) Gligar was Knocked Out!
+(mee_6) Basic Fighting Energy was discarded from Dude4673's (me2_49) Gligar.
+DIDIZADA took a Prize card.
+(me2_50) Gliscor was added to DIDIZADA's hand.
+All Prize cards taken. DIDIZADA wins.
+
