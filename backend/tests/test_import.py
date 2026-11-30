@@ -15,6 +15,73 @@ AlvaroARdz wins.
 OTHER = LOG.replace("AlvaroARdz wins.", "DIDIZADA wins.")
 
 
+def test_a_cardless_unknown_log_joins_the_open_run_around_it(tmp_path):
+    folder = tmp_path / "matches"
+    folder.mkdir()
+    (folder / "2026-11-30_1446_vs-reny_unknown.txt").write_text(
+        "Opponent conceded. DIDIZADA wins.\n",
+        encoding="utf-8",
+    )
+    (folder / "2026-11-30_1418_vs-Other_unknown.txt").write_text(
+        "Other chose heads for the opening coin flip.\nOpponent conceded. DIDIZADA wins.\n",
+        encoding="utf-8",
+    )
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    conn.execute(
+        "INSERT INTO prerelease_runs (set_code, deck_name, started_at) VALUES ('me2', 'Flygon', '2026-11-30T14:31:00')"
+    )
+    run_id = conn.execute("SELECT id FROM prerelease_runs").fetchone()["id"]
+    for played_at, source in (
+        ("2026-11-30T14:31:00", "2026-11-30_1431_vs-WhiteTiger_win.txt"),
+        ("2026-11-30T14:49:00", "2026-11-30_1449_vs-Serial_win.txt"),
+    ):
+        conn.execute(
+            """
+            INSERT INTO matches (
+                source_file, played_at, opponent, result, reason, player_mulligans,
+                opponent_mulligans, turns, player_prizes, opponent_prizes, mode,
+                prerelease_set, run_id, battle_log
+            ) VALUES (?, ?, 'x', 'win', 'concede', 0, 0, 1, 0, 0, 'prerelease', 'me2', ?, 'log')
+            """,
+            (source, played_at, run_id),
+        )
+    conn.commit()
+
+    assert import_logs(conn, tmp_path, "DIDIZADA", []) == 2
+    reny = conn.execute(
+        "SELECT result, mode, run_id FROM matches WHERE source_file LIKE '%reny%'"
+    ).fetchone()
+    other = conn.execute(
+        "SELECT mode, run_id FROM matches WHERE source_file LIKE '%Other%'"
+    ).fetchone()
+    assert reny["result"] == "win"
+    assert reny["mode"] == "prerelease"
+    assert reny["run_id"] == run_id
+    assert other["mode"] == "ranked"
+    assert other["run_id"] is None
+
+
+def test_an_unknown_file_uses_the_winner_in_the_log(tmp_path):
+    folder = tmp_path / "matches"
+    folder.mkdir()
+    finished = folder / "2026-11-30_1446_vs-reny_unknown.txt"
+    finished.write_text(
+        "reny chose tails for the opening coin flip.\n"
+        "DIDIZADA won the coin toss.\n"
+        "Opponent conceded. DIDIZADA wins.\n",
+        encoding="utf-8",
+    )
+    unfinished = folder / "2026-11-30_1447_vs-reny_unknown.txt"
+    unfinished.write_text("Setup\n", encoding="utf-8")
+    conn = connect(tmp_path / "pokelytics.sqlite")
+
+    assert import_logs(conn, tmp_path, "DIDIZADA", []) == 1
+    row = conn.execute("SELECT opponent, result, reason FROM matches").fetchone()
+    assert row["opponent"] == "reny"
+    assert row["result"] == "win"
+    assert row["reason"] == "concede"
+
+
 def test_a_second_export_of_the_same_log_is_not_stored(tmp_path):
     folder = tmp_path / "matches"
     folder.mkdir()

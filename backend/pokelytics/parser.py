@@ -13,8 +13,12 @@ CARD_RE = re.compile(
     re.MULTILINE,
 )
 FILENAME_RE = re.compile(
-    r"^(?P<day>\d{4}-\d{2}-\d{2})_(?P<clock>\d{4})_vs-(?P<rest>.+)_(?P<result>win|loss)\.txt$"
+    r"^(?P<day>\d{4}-\d{2}-\d{2})_(?P<clock>\d{4})_vs-(?P<rest>.+)_(?P<result>win|loss|unknown)\.txt$"
 )
+
+
+class UnfinishedLog(ValueError):
+    """The game saved a file before the battle had a winner."""
 
 
 @dataclass
@@ -78,7 +82,11 @@ def parse_battle_file(path: Path, player_name: str) -> ParsedMatch:
     played_at = f"{day}T{clock[:2]}:{clock[2:]}:00"
     parsed = parse_battle_text(text, player_name)
     parsed.played_at = played_at
-    parsed.result = match.group("result")
+    named = match.group("result")
+    if named in {"win", "loss"}:
+        parsed.result = named
+    elif " wins." not in text:
+        raise UnfinishedLog(path.name)
     parsed.opponent = match.group("rest")
     parsed.source_file = path.name
     parsed.battle_text = text
