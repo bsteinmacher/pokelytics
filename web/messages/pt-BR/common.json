@@ -31,10 +31,10 @@
   },
   "reason": {
     "concede": "Desistência",
-    "no_bench": "Sem banco",
-    "timeout": "Tempo do turno",
+    "no_bench": "Sem Pokémon no Banco",
+    "timeout": "Inativo por muito tempo",
     "deck_out": "Deck acabou",
-    "prize_out": "Prêmios",
+    "prize_out": "Levou todos os prêmios",
     "unknown": "Desconhecido"
   },
   "coin": {

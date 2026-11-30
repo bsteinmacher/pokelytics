@@ -31,10 +31,10 @@
   },
   "reason": {
     "concede": "Concede",
-    "no_bench": "No bench",
-    "timeout": "Turn timer",
+    "no_bench": "No Benched Pokémon",
+    "timeout": "Inactive for too long",
     "deck_out": "Deck out",
-    "prize_out": "Prizes",
+    "prize_out": "Took all prizes",
     "unknown": "Unknown"
   },
   "coin": {
