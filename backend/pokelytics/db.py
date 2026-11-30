@@ -12,7 +12,7 @@ from pokelytics.classify import classify
 from pokelytics.limitless import Archetype, fetch_archetypes
 from pokelytics.parser import ParsedMatch, parse_battle_file
 from pokelytics.promos import Catalog
-from pokelytics.stats import prize_total, side_stats
+from pokelytics.stats import opening_coin, prize_total, side_stats
 from pokelytics.sets import CardSet, load_sets, set_for_match
 
 SCHEMA = """
@@ -1038,6 +1038,9 @@ def _public_match(row: sqlite3.Row, include_log: bool = False, player_name: str 
         "won_coin": None if row["won_coin"] is None else bool(row["won_coin"]),
         "went_first": None if row["went_first"] is None else bool(row["went_first"]),
         "coin_call": row["coin_call"],
+        "coin_choice": None
+        if row["manual"]
+        else opening_coin(row["battle_log"] or "", player_name),
         "player_mulligans": row["player_mulligans"],
         "opponent_mulligans": row["opponent_mulligans"],
         "turns": row["turns"],

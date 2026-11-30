@@ -79,6 +79,7 @@ export type Match = {
   won_coin: boolean | null;
   went_first: boolean | null;
   coin_call: "heads" | "tails" | null;
+  coin_choice: { side: "player" | "opponent"; call: "heads" | "tails" } | null;
   player_mulligans: number;
   opponent_mulligans: number;
   turns: number;

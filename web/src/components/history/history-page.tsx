@@ -422,7 +422,16 @@ function MatchRow({
       : isReason(match.reason)
         ? common(`reason.${match.reason}`)
         : match.reason;
+  const called = match.coin_choice?.call || (match.coin_choice ? null : match.coin_call);
+  const caller = match.coin_choice
+    ? match.coin_choice.side === "player"
+      ? common("you")
+      : them?.name || match.opponent
+    : called
+      ? common("you")
+      : null;
   const seals = [
+    caller && called ? `${caller} · ${history(called)}` : null,
     match.won_coin == null ? null : history(match.won_coin ? "wonCoinBadge" : "lostCoinBadge"),
     match.went_first == null ? null : history(match.went_first ? "wentFirstBadge" : "wentSecondBadge"),
     match.player_mulligans > 0 ? history("mulliganCount", { count: match.player_mulligans }) : null,
