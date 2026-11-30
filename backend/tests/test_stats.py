@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pokelytics.stats import side_stats
+from pokelytics.stats import opening_coin, side_stats
 
 LOG = Path(__file__).parent / "fixtures" / "benlouis14.txt"
 
@@ -32,6 +32,15 @@ def test_benlouis14_log_splits_the_two_sides():
     assert you["pokemon"] == ["Gligar", "Trapinch", "Vibrava", "Gliscor", "Flygon", "Jigglypuff"]
     assert them["pokemon"] == ["Milcery", "Zacian", "Alcremie"]
     assert stats["coin_call"] == "heads"
+    assert opening_coin(LOG.read_text(encoding="utf-8"), "DIDIZADA") == {
+        "side": "player",
+        "call": "heads",
+    }
+
+
+def test_the_opponent_can_be_the_one_who_calls_the_coin():
+    log = "YaBoi75 chose tails for the opening coin flip.\nYaBoi75 won the coin toss.\n"
+    assert opening_coin(log, "DIDIZADA") == {"side": "opponent", "call": "tails"}
 
 
 def test_a_repeated_mulligan_line_is_counted_once():

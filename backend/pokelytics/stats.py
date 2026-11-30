@@ -14,6 +14,23 @@ _PRIZE = re.compile(r"^(.+?) took (?:a Prize card|(\d+) Prize cards)\.$")
 _COIN = re.compile(r"^(.+?) chose (heads|tails) for the opening coin flip\.$")
 
 
+def opening_coin(battle_log: str, player: str) -> dict | None:
+    """Who called the opening flip, and whether they called heads or tails."""
+    text = (battle_log or "").replace("\u2019", "'").replace("\u2018", "'")
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("- "):
+            line = line[2:].strip()
+        coin = _COIN.match(line)
+        if not coin:
+            continue
+        return {
+            "side": "player" if coin.group(1) == player else "opponent",
+            "call": coin.group(2),
+        }
+    return None
+
+
 def side_stats(battle_log: str, player: str, opponent: str) -> dict:
     """Numbers for each player. Damage counts the attack line, not the breakdown under it."""
     text = (battle_log or "").replace("\u2019", "'").replace("\u2018", "'")
