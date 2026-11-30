@@ -277,6 +277,7 @@ function RunCard({
   locale: string;
 }) {
   const t = useTranslations("history");
+  const common = useTranslations("common");
   const [open, setOpen] = useState(false);
   const markers = Array.from({ length: 5 }, (_, index) => run.matches[index]?.result ?? "empty");
   const listed = [...run.matches].reverse();
@@ -293,6 +294,7 @@ function RunCard({
             {run.deck_name || t("emptyRun")}
             <span className="ml-2 tabular-nums">{run.wins}-{run.losses}</span>
           </CardTitle>
+          <Badge variant="secondary">{common("modes.prerelease")}</Badge>
           {setName ? <Badge variant="outline">{setName}</Badge> : null}
         </div>
         <div className="flex items-center gap-2">
@@ -400,15 +402,14 @@ function MatchRow({
             <div className={match.result === "win" ? "font-medium text-win" : "font-medium text-loss"}>
               {common(`result.${match.result}`)}
             </div>
-            <div className="text-xs text-muted-foreground">
-              {common(`modes.${match.mode as "ranked" | "prerelease" | "casual"}`)}
-              {" · "}
-              {when}
-            </div>
+            <div className="text-xs text-muted-foreground">{when}</div>
             <div className="text-xs text-muted-foreground">
               {[match.turns ? history("turnCount", { count: match.turns }) : null, reason].filter(Boolean).join(" · ")}
             </div>
             <div className="mt-2 flex flex-wrap gap-1">
+              <Badge variant="secondary">
+                {common(`modes.${match.mode as "ranked" | "prerelease" | "casual"}`)}
+              </Badge>
               {setLabel ? <Badge variant="outline">{setLabel}</Badge> : null}
               {match.manual ? <Badge variant="outline">{history("noLog")}</Badge> : null}
             </div>
