@@ -204,21 +204,19 @@ def _ending(lines: list[str]) -> tuple[str, str | None]:
     reason = "unknown"
     winner = None
     for line in lines:
-        if line.startswith("Opponent conceded."):
+        if "conceded." in line:
             reason = "concede"
         elif "no Benched" in line:
             reason = "no_bench"
-        elif "didn't take an action in time" in line:
+        elif "inactive for too long" in line or "didn't take an action in time" in line:
             reason = "timeout"
         elif "no cards" in line and "deck" in line.lower():
             reason = "deck_out"
         win = re.search(r"([^.]+) wins\.$", line)
         if win:
             winner = win.group(1).strip()
-        if "took all" in line and "Prize" in line:
+        if "All Prize cards taken" in line or ("took all" in line and "Prize" in line):
             reason = "prize_out"
-    if winner and reason == "unknown" and any("Prize" in line for line in lines[-6:]):
-        reason = "prize_out"
     return reason, winner
 
 

@@ -411,17 +411,19 @@ function MatchRow({
   useEffect(() => {
     setWhen(relativeTime(match.played_at, locale));
   }, [match.played_at, locale]);
-  const reason = isReason(match.reason) ? common(`reason.${match.reason}`) : match.reason;
-
   const you = match.brief?.player;
   const them = match.brief?.opponent;
+  const ending =
+    match.reason === "concede"
+      ? history(match.result === "loss" ? "youConceded" : "conceded")
+      : isReason(match.reason)
+        ? common(`reason.${match.reason}`)
+        : match.reason;
   const seals = [
-    match.went_first ? history("wentFirstBadge") : null,
-    match.won_coin ? history("wonCoinBadge") : null,
-    match.result === "win" && them?.prizes === 0 ? history("shutout") : null,
-    match.result === "win" && match.turns > 0 && match.turns <= 4 ? history("quickWin") : null,
-    match.result === "win" && match.reason === "concede" ? history("conceded") : null,
+    match.won_coin == null ? null : history(match.won_coin ? "wonCoinBadge" : "lostCoinBadge"),
+    match.went_first == null ? null : history(match.went_first ? "wentFirstBadge" : "wentSecondBadge"),
     match.player_mulligans > 0 ? history("mulliganCount", { count: match.player_mulligans }) : null,
+    ending || null,
   ].filter((item): item is string => Boolean(item));
 
   return (
@@ -434,9 +436,9 @@ function MatchRow({
               {common(`result.${match.result}`)}
             </div>
             <div className="text-xs text-muted-foreground">{when}</div>
-            <div className="text-xs text-muted-foreground">
-              {[match.turns ? history("turnCount", { count: match.turns }) : null, reason].filter(Boolean).join(" · ")}
-            </div>
+            {match.turns ? (
+              <div className="text-xs text-muted-foreground">{history("turnCount", { count: match.turns })}</div>
+            ) : null}
             <div className="mt-2 flex flex-wrap gap-1">
               <Badge variant="secondary">
                 {common(`modes.${match.mode as "ranked" | "prerelease" | "casual"}`)}
@@ -444,15 +446,6 @@ function MatchRow({
               {setLabel ? <Badge variant="outline">{setLabel}</Badge> : null}
               {match.manual ? <Badge variant="outline">{history("noLog")}</Badge> : null}
             </div>
-            {seals.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-1">
-                {seals.map((seal) => (
-                  <Badge key={seal} variant="secondary">
-                    {seal}
-                  </Badge>
-                ))}
-              </div>
-            ) : null}
           </div>
           <SideSummary
             name={you?.name || common("you")}
@@ -471,6 +464,15 @@ function MatchRow({
             muted
           />
         </div>
+        {seals.length > 0 ? (
+          <div className="flex flex-wrap gap-1">
+            {seals.map((seal) => (
+              <Badge key={seal} variant="secondary">
+                {seal}
+              </Badge>
+            ))}
+          </div>
+        ) : null}
       </div>
     </Link>
   );

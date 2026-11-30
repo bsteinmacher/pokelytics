@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pokelytics.parser import parse_battle_file
+from pokelytics.parser import parse_battle_file, parse_battle_text
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -20,6 +20,30 @@ def test_win_against_zoroark_player():
     assert any(name == "N's Zoroark ex" for owner, name in match.pokemon_plays if owner == "opponent")
     assert "to the Active Spot" not in match.pokemon_plays[0][1]
     assert match.detected_set not in (None, "mee")
+
+
+def test_you_conceded_counts_as_a_concede():
+    match = parse_battle_text("You conceded. FogelHiii wins.\n", "DIDIZADA")
+    assert match.reason == "concede"
+    assert match.result == "loss"
+
+
+def test_taking_every_prize_is_not_the_same_as_taking_one():
+    match = parse_battle_text(
+        "DIDIZADA took a Prize card.\nAll Prize cards taken. DIDIZADA wins.\n",
+        "DIDIZADA",
+    )
+    assert match.reason == "prize_out"
+    assert match.result == "win"
+
+
+def test_inactivity_is_not_read_as_prizes():
+    match = parse_battle_text(
+        "DIDIZADA took 2 Prize cards.\nOpponent was inactive for too long. DIDIZADA wins.\n",
+        "DIDIZADA",
+    )
+    assert match.reason == "timeout"
+    assert match.result == "win"
 
 
 def test_loss_with_no_bench():

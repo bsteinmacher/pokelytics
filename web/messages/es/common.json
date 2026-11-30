@@ -31,10 +31,10 @@
   },
   "reason": {
     "concede": "Rendición",
-    "no_bench": "Sin banca",
-    "timeout": "Tiempo de turno",
+    "no_bench": "Sin Pokémon en la Banca",
+    "timeout": "Inactivo demasiado tiempo",
     "deck_out": "Mazo vacío",
-    "prize_out": "Premios",
+    "prize_out": "Se llevó todos los premios",
     "unknown": "Desconocido"
   },
   "coin": {
