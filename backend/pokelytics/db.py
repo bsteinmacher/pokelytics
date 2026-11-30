@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import sqlite3
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from pokelytics.build_battle import detect
 from pokelytics.classify import classify
 from pokelytics.limitless import Archetype, fetch_archetypes
-from pokelytics.parser import ParsedMatch, parse_battle_file
+from pokelytics.parser import ParsedMatch, UnfinishedLog, parse_battle_file
 from pokelytics.promos import Catalog
 from pokelytics.stats import opening_coin, prize_total, side_stats
 from pokelytics.sets import CardSet, load_sets, set_for_match
@@ -310,9 +310,14 @@ def import_logs(
     catalog = catalog or Catalog(families={}, promos=[])
     decks_by_set = _registered_decks(conn)
     added = 0
-    paths = sorted([*folder.glob("*_win.txt"), *folder.glob("*_loss.txt")])
+    paths = sorted(
+        [*folder.glob("*_win.txt"), *folder.glob("*_loss.txt"), *folder.glob("*_unknown.txt")]
+    )
     for path in paths:
-        parsed = parse_battle_file(path, player_name)
+        try:
+            parsed = parse_battle_file(path, player_name)
+        except UnfinishedLog:
+            continue
         if _same_log_already_kept(conn, parsed):
             continue
         if _upsert(conn, parsed, sets, catalog, decks_by_set):
@@ -454,7 +459,45 @@ def _upsert(
     )
     if found and prerelease_available(conn, found["set_code"]):
         _apply_build_battle(conn, match_id, found)
+    elif not parsed.cards and parsed.source_file.endswith("_unknown.txt"):
+        _attach_cardless_log(conn, match_id, parsed.played_at)
     return created
+
+
+def _attach_cardless_log(conn: sqlite3.Connection, match_id: int, played_at: str) -> None:
+    """A concede before any card still belongs to the Build & Battle run around it."""
+    played = datetime.fromisoformat(played_at)
+    runs = conn.execute(
+        """
+        SELECT prerelease_runs.id, prerelease_runs.set_code,
+               MIN(matches.played_at) AS first_at,
+               MAX(matches.played_at) AS last_at
+        FROM prerelease_runs
+        JOIN matches ON matches.run_id = prerelease_runs.id
+        GROUP BY prerelease_runs.id
+        HAVING COUNT(matches.id) < 5
+        ORDER BY MAX(matches.played_at) DESC
+        """
+    ).fetchall()
+    chosen = None
+    for run in runs:
+        if run["first_at"] < played_at < run["last_at"]:
+            chosen = run
+            break
+        gap = played - datetime.fromisoformat(run["last_at"])
+        if timedelta(0) <= gap <= timedelta(minutes=30):
+            chosen = run
+            break
+    if chosen is None:
+        return
+    conn.execute(
+        """
+        UPDATE matches
+        SET mode = 'prerelease', prerelease_set = ?, run_id = ?
+        WHERE id = ? AND mode_override IS NULL
+        """,
+        (chosen["set_code"], chosen["id"], match_id),
+    )
 
 
 def _apply_build_battle(conn: sqlite3.Connection, match_id: int, found: dict) -> None:
