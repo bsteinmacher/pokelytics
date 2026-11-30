@@ -1,11 +1,11 @@
 {
-  "title": "Prerelease decks",
+  "title": "Build & Battle decks",
   "hint": "Each set has four decks. Type the names once, then pick one on the match.",
   "pickSet": "Pick a set in the filter above.",
   "slot": "Deck {slot}",
   "save": "Save",
   "saved": "Saved",
   "saveFailed": "Could not save",
-  "unavailable": "This set has no prerelease",
-  "unavailableHint": "It leaves the prerelease lists and cannot start a run."
+  "unavailable": "This set has no Build & Battle",
+  "unavailableHint": "It leaves the Build & Battle lists and cannot start a run."
 }

@@ -1,11 +1,11 @@
 {
-  "title": "Mazos de prelanzamiento",
+  "title": "Mazos de Combina y combate",
   "hint": "Cada colección tiene cuatro mazos. Escribe los nombres una vez y luego elige en la partida.",
   "pickSet": "Elige una colección en el filtro de arriba.",
   "slot": "Mazo {slot}",
   "save": "Guardar",
   "saved": "Guardado",
   "saveFailed": "No se pudo guardar",
-  "unavailable": "Esta colección no tiene prelanzamiento",
-  "unavailableHint": "Desaparece de las listas de prelanzamiento y no acepta un bloque."
+  "unavailable": "Esta colección no tiene Combina y combate",
+  "unavailableHint": "Desaparece de las listas de Combina y combate y no acepta un bloque."
 }
