@@ -2,7 +2,7 @@
 
 Local match history for Pokémon TCG Live. It reads the battle logs saved by `ptcgl-logkeeper` and shows them in the browser, with win rate, decks, and matchups.
 
-The game log does not name your deck or the mode. Pokelytics guesses the deck from the Pokémon that reached the board, using archetype names from [Limitless](https://play.limitlesstcg.com/decks?game=PTCG). You can correct the deck and the mode on a match. A match is ranked until you mark it as prerelease or casual.
+The game log does not name your deck or the mode. Pokelytics guesses the deck from the Pokémon that reached the board, using archetype names from [Limitless](https://play.limitlesstcg.com/decks?game=PTCG). You can correct the deck and the mode on a match. Prerelease, called Build & Battle in the game, is detected from the cards and the promo. Casual stays manual.
 
 Prerelease rotates a set every two weeks and always uses four decks. Register those four names once per set, then pick the set and the deck on the match. The set is preselected from the cards in the log when that is possible.
 

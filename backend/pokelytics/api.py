@@ -30,6 +30,7 @@ from pokelytics.db import (
     update_match,
     update_run,
 )
+from pokelytics.promos import load_catalog
 from pokelytics.sets import load_sets
 
 MODES = {"ranked", "prerelease", "casual"}
@@ -125,7 +126,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             if row is None or not row["limitless_code"]:
                 raise HTTPException(404, "set has no Limitless code")
             count = refresh_archetypes(conn, row["limitless_code"])
-            import_logs(conn, settings.logs_dir, settings.player_name, load_sets(settings.game_cache_dir))
+            sets = load_sets(settings.game_cache_dir)
+            catalog = load_catalog(settings.game_cache_dir, sets)
+            import_logs(conn, settings.logs_dir, settings.player_name, sets, catalog)
         return {"count": count}
 
     @app.get("/api/summary")
@@ -273,6 +276,7 @@ def _require_prerelease_set(conn, set_code: str) -> None:
 
 def _prepare(settings: Config) -> int:
     sets = load_sets(settings.game_cache_dir)
+    catalog = load_catalog(settings.game_cache_dir, sets)
     with connect(settings.database) as conn:
         sync_sets(conn, sets)
         for item in sets:
@@ -287,4 +291,4 @@ def _prepare(settings: Config) -> int:
                     refresh_archetypes(conn, item.limitless_code)
                 except OSError:
                     pass
-        return import_logs(conn, settings.logs_dir, settings.player_name, sets)
+        return import_logs(conn, settings.logs_dir, settings.player_name, sets, catalog)

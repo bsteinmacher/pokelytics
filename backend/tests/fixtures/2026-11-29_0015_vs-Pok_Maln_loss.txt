@@ -1,0 +1,219 @@
+Setup
+DIDIZADA chose tails for the opening coin flip.
+PokéMaln won the coin toss.
+PokéMaln decided to go first.
+DIDIZADA drew 7 cards for the opening hand.
+- 7 drawn cards.
+   • (me2_51) Trapinch, (me1_130) Switch, (mee_6) Basic Fighting Energy, (mee_6) Basic Fighting Energy, (me2_87) Dawn, (sv8_175) Dusk Ball, (me2_52) Vibrava
+PokéMaln drew 7 cards for the opening hand.
+- 7 drawn cards.
+PokéMaln took a mulligan.
+- Cards revealed from Mulligan 1
+   • (rsv10-5_82) Energy Retrieval, (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy, (rsv10-5_82) Energy Retrieval, (mee_2) Basic Fire Energy, (me2_89) Firebreather, (mee_2) Basic Fire Energy
+DIDIZADA drew 1 more card because PokéMaln took at least 1 mulligan.
+- DIDIZADA drew (me1_119) Lillie's Determination.
+DIDIZADA played (me2_51) Trapinch to the Active Spot.
+PokéMaln played (me2_19) Charcadet to the Active Spot.
+
+PokéMaln's Turn
+PokéMaln drew a card.
+PokéMaln attached (mee_2) Basic Fire Energy to (me2_19) Charcadet in the Active Spot.
+PokéMaln ended their turn.
+
+DIDIZADA's Turn
+DIDIZADA drew (rsv10-5_84) Hilda.
+DIDIZADA played (sv8_175) Dusk Ball.
+- DIDIZADA drew (me2_49) Gligar.
+- DIDIZADA shuffled their deck.
+DIDIZADA played (me2_49) Gligar to the Bench.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_51) Trapinch in the Active Spot.
+DIDIZADA played (me2_87) Dawn.
+- DIDIZADA drew 3 cards.
+   • (me2_51) Trapinch, (me2_50) Gliscor, (me2_53) Flygon
+- DIDIZADA shuffled their deck.
+DIDIZADA played (me2_51) Trapinch to the Bench.
+DIDIZADA's (me2_51) Trapinch used Double Headbutt on PokéMaln’s (me2_19) Charcadet for 20 damage.
+- Damage breakdown:
+   • 2 heads: 20 damage
+
+- DIDIZADA flipped 2 coins, and 2 landed on heads.
+
+PokéMaln's Turn
+PokéMaln drew a card.
+PokéMaln played (rsv10-5_84) Hilda.
+- PokéMaln drew 2 cards.
+   • (mebsp_14) Ceruledge, (mee_2) Basic Fire Energy
+- PokéMaln shuffled their deck.
+PokéMaln evolved (me2_19) Charcadet to (mebsp_14) Ceruledge in the Active Spot.
+PokéMaln's (mebsp_14) Ceruledge used Infernal Slash on DIDIZADA’s (me2_51) Trapinch for 220 damage.
+- PokéMaln discarded 4 cards.
+   • (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy
+DIDIZADA's (me2_51) Trapinch was Knocked Out!
+(mee_6) Basic Fighting Energy was discarded from DIDIZADA's (me2_51) Trapinch.
+PokéMaln took a Prize card.
+A card was added to PokéMaln's hand.
+DIDIZADA's (me2_49) Gligar is now in the Active Spot.
+
+DIDIZADA's Turn
+DIDIZADA drew (me1_125) Rare Candy.
+DIDIZADA evolved (me2_49) Gligar to (me2_50) Gliscor in the Active Spot.
+DIDIZADA evolved (me2_51) Trapinch to (me2_52) Vibrava on the Bench.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_50) Gliscor in the Active Spot.
+DIDIZADA played (rsv10-5_84) Hilda.
+- DIDIZADA drew 2 cards.
+   • (me2_53) Flygon, (mee_6) Basic Fighting Energy
+- DIDIZADA shuffled their deck.
+DIDIZADA's (me2_50) Gliscor used Poison Ring on PokéMaln’s (mebsp_14) Ceruledge for 50 damage.
+- PokéMaln's (mebsp_14) Ceruledge is now Poisoned.
+
+Pokémon Checkup
+1 damage counter was placed on PokéMaln's (mebsp_14) Ceruledge for the Special Condition Poisoned.
+
+PokéMaln's Turn
+PokéMaln drew a card.
+PokéMaln played (rsv10-5_82) Energy Retrieval.
+- PokéMaln moved PokéMaln's 2 cards to their hand.
+   • (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy
+PokéMaln played (me1_131) Ultra Ball.
+- PokéMaln discarded 2 cards.
+   • (me1_130) Switch, (rsv10-5_84) Hilda
+- PokéMaln drew (me2_19) Charcadet.
+- PokéMaln shuffled their deck.
+PokéMaln played (me2_19) Charcadet to the Bench.
+PokéMaln played (me1_119) Lillie's Determination.
+- PokéMaln shuffled 2 cards into their deck.
+- PokéMaln drew 6 cards.
+PokéMaln's (mebsp_14) Ceruledge used Infernal Slash on DIDIZADA’s (me2_50) Gliscor for 220 damage.
+- PokéMaln discarded 4 cards.
+   • (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy
+DIDIZADA's (me2_50) Gliscor was Knocked Out!
+- 2 cards were discarded from DIDIZADA's (me2_50) Gliscor.
+   • (mee_6) Basic Fighting Energy, (me2_49) Gligar
+PokéMaln took a Prize card.
+A card was added to PokéMaln's hand.
+DIDIZADA's (me2_52) Vibrava is now in the Active Spot.
+
+Pokémon Checkup
+1 damage counter was placed on PokéMaln's (mebsp_14) Ceruledge for the Special Condition Poisoned.
+
+DIDIZADA's Turn
+DIDIZADA drew (me1_116) Fighting Gong.
+DIDIZADA evolved (me2_52) Vibrava to (me2_53) Flygon in the Active Spot.
+DIDIZADA's (me2_53) Flygon used Sandy Flapping.
+- PokéMaln discarded 2 cards.
+   • (mee_2) Basic Fire Energy, (me1_131) Ultra Ball
+DIDIZADA played (me1_116) Fighting Gong.
+- DIDIZADA drew (me2_49) Gligar.
+- DIDIZADA shuffled their deck.
+DIDIZADA played (me2_49) Gligar to the Bench.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_49) Gligar on the Bench.
+DIDIZADA played (me1_130) Switch.
+- DIDIZADA's (me2_49) Gligar was switched with DIDIZADA's (me2_53) Flygon to become the Active Pokémon.
+DIDIZADA's (me2_49) Gligar is now in the Active Spot.
+DIDIZADA played (me1_119) Lillie's Determination.
+- DIDIZADA shuffled 2 cards into their deck.
+   • (me2_53) Flygon, (me1_125) Rare Candy
+- DIDIZADA drew 6 cards.
+   • (mee_6) Basic Fighting Energy, (mee_6) Basic Fighting Energy, (mee_6) Basic Fighting Energy, (me2_52) Vibrava, (me2_53) Flygon, (me1_125) Rare Candy
+DIDIZADA's (me2_49) Gligar used Poison Jab on PokéMaln’s (mebsp_14) Ceruledge for 10 damage.
+- PokéMaln's (mebsp_14) Ceruledge is no longer Poisoned.
+- PokéMaln's (mebsp_14) Ceruledge is now Poisoned.
+
+Pokémon Checkup
+1 damage counter was placed on PokéMaln's (mebsp_14) Ceruledge for the Special Condition Poisoned.
+
+PokéMaln's Turn
+PokéMaln drew a card.
+PokéMaln played (me2_19) Charcadet to the Bench.
+PokéMaln evolved (me2_19) Charcadet to (me2_20) Ceruledge on the Bench.
+PokéMaln attached (mee_2) Basic Fire Energy to (me2_20) Ceruledge on the Bench.
+PokéMaln ended their turn.
+
+Pokémon Checkup
+1 damage counter was placed on PokéMaln's (mebsp_14) Ceruledge for the Special Condition Poisoned.
+
+DIDIZADA's Turn
+DIDIZADA drew (me1_124) Premium Power Pro.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_53) Flygon on the Bench.
+DIDIZADA ended their turn.
+
+Pokémon Checkup
+1 damage counter was placed on PokéMaln's (mebsp_14) Ceruledge for the Special Condition Poisoned.
+
+PokéMaln's Turn
+PokéMaln drew a card.
+PokéMaln evolved (me2_19) Charcadet to (me2_20) Ceruledge on the Bench.
+
+Pokémon Checkup
+1 damage counter was placed on PokéMaln's (mebsp_14) Ceruledge for the Special Condition Poisoned.
+PokéMaln's (mebsp_14) Ceruledge was Knocked Out!
+- 2 cards were discarded from PokéMaln's (mebsp_14) Ceruledge.
+   • (mee_2) Basic Fire Energy, (me2_19) Charcadet
+DIDIZADA took a Prize card.
+(mee_6) Basic Fighting Energy was added to DIDIZADA's hand.
+PokéMaln's (me2_20) Ceruledge is now in the Active Spot.
+
+DIDIZADA's Turn
+DIDIZADA drew (mee_6) Basic Fighting Energy.
+DIDIZADA attached (mee_6) Basic Fighting Energy to (me2_53) Flygon on the Bench.
+DIDIZADA's (me2_49) Gligar used Poison Jab on PokéMaln’s (me2_20) Ceruledge for 10 damage.
+- PokéMaln's (me2_20) Ceruledge is now Poisoned.
+
+Pokémon Checkup
+1 damage counter was placed on PokéMaln's (me2_20) Ceruledge for the Special Condition Poisoned.
+
+PokéMaln's Turn
+PokéMaln drew a card.
+PokéMaln played (me1_119) Lillie's Determination.
+- PokéMaln shuffled a card into their deck.
+- PokéMaln drew 6 cards.
+PokéMaln played (rsv10-5_82) Energy Retrieval.
+- PokéMaln moved PokéMaln's 2 cards to their hand.
+   • (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy
+PokéMaln's (me2_20) Ceruledge used Infernal Slash on DIDIZADA’s (me2_49) Gligar for 220 damage.
+- PokéMaln discarded 4 cards.
+   • (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy
+DIDIZADA's (me2_49) Gligar was Knocked Out!
+(mee_6) Basic Fighting Energy was discarded from DIDIZADA's (me2_49) Gligar.
+PokéMaln took a Prize card.
+A card was added to PokéMaln's hand.
+DIDIZADA's (me2_53) Flygon is now in the Active Spot.
+
+Pokémon Checkup
+1 damage counter was placed on PokéMaln's (me2_20) Ceruledge for the Special Condition Poisoned.
+
+DIDIZADA's Turn
+DIDIZADA drew (mee_6) Basic Fighting Energy.
+DIDIZADA's (me2_53) Flygon used Cutting Wind on PokéMaln’s (me2_20) Ceruledge for 130 damage.
+PokéMaln's (me2_20) Ceruledge was Knocked Out!
+- 2 cards were discarded from PokéMaln's (me2_20) Ceruledge.
+   • (mee_2) Basic Fire Energy, (me2_19) Charcadet
+DIDIZADA took a Prize card.
+(me2_50) Gliscor was added to DIDIZADA's hand.
+PokéMaln's (me2_20) Ceruledge is now in the Active Spot.
+
+PokéMaln's Turn
+PokéMaln drew a card.
+PokéMaln played (me2_14) Moltres to the Bench.
+PokéMaln played (rsv10-5_82) Energy Retrieval.
+- PokéMaln moved PokéMaln's 2 cards to their hand.
+   • (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy
+PokéMaln played (me2_89) Firebreather.
+- PokéMaln drew 4 cards.
+   • (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy
+- PokéMaln shuffled their deck.
+PokéMaln attached (mee_2) Basic Fire Energy to (me2_20) Ceruledge in the Active Spot.
+PokéMaln's (me2_20) Ceruledge used Infernal Slash on DIDIZADA’s (me2_53) Flygon for 220 damage.
+- PokéMaln discarded 4 cards.
+   • (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy, (mee_2) Basic Fire Energy
+DIDIZADA's (me2_53) Flygon was Knocked Out!
+- 4 cards were discarded from DIDIZADA's (me2_53) Flygon.
+   • (mee_6) Basic Fighting Energy, (mee_6) Basic Fighting Energy, (me2_52) Vibrava, (me2_51) Trapinch
+PokéMaln took a Prize card.
+A card was added to PokéMaln's hand.
+Opponent Knocked Out all your Pokémon in play and took all their Prize cards. PokéMaln wins.
+DIDIZADA's (me2_53) Flygon used Sandy Flapping.
+- PokéMaln discarded 2 cards.
+   • (rsv10-5_84) Hilda, (me2_89) Firebreather
+
+ ど㰻㱙ܔ㱷×㲃쥚㲅霎㲆駿㲅ꗜ㱼࠮㱟쫕㱅鶙㰺荧㰮ꦣ㰓췣㯐藊㭹쎄㬩鑞㬆䜋㪮㪮㬛㑔㭀㬓ᬢ㫇㪤딋㪎퓊㫥㶘㭔ቦ㮀璟㭨㬮㴇㪦쨶㢮먿ϝ뫸뽌뭟秮뮭꫑믮ꆩ밌밖밟⪷밬❌밳쮭밤鐰밄襝뮼뽳묱ᖭ㩹细㮉ỹ㯘᳉㰁缚㯮츲㮶倌㮙⠨㭭悟㥝�뮊堩믢釔믯톄믦믲᡼믵軺믈떃뮌쥜묮寇먷Ⳋ㫬旴㮔脸㯡݉㰍썗㰜隵㰔줅㯵ꍱ㯓薿㯙ἷ㯮飊㯪㯖⒠㯌苝㮰뱈㭿엽㬸쐩㬉⷏㫳᎚㬘异㬲㢦

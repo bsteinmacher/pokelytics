@@ -238,15 +238,16 @@ def _cards(lines: list[str], player_name: str, opponent: str) -> tuple[list[Seen
         kind = _kind(line)
         for match in CARD_RE.finditer(line):
             name = match.group(3).strip().rstrip(".")
+            card_owner = _card_owner(line[: match.start()], owners) or owner
             if kind == "pokemon":
-                plays.append((owner, name))
-            key = (owner, match.group(1), match.group(2), name)
+                plays.append((card_owner, name))
+            key = (card_owner, match.group(1), match.group(2), name)
             if key in known:
                 continue
             known.add(key)
             seen.append(
                 SeenCard(
-                    owner=owner,
+                    owner=card_owner,
                     set_code=match.group(1),
                     number=match.group(2),
                     name=name,
@@ -254,6 +255,14 @@ def _cards(lines: list[str], player_name: str, opponent: str) -> tuple[list[Seen
                 )
             )
     return seen, plays
+
+
+def _card_owner(prefix: str, owners: dict[str, str]) -> str:
+    """The card in `Name's (set_n) Card` belongs to Name, even on the other player's line."""
+    named = re.search(r"(?:^|\s)(\S+)'s $", prefix)
+    if not named:
+        return ""
+    return owners.get(named.group(1), "")
 
 
 def _speaker(line: str, player_name: str, opponent: str) -> str:
