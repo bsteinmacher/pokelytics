@@ -332,6 +332,7 @@ function RunCard({
             oppDeck={label(match.opponent_deck)}
             setLabel={setName}
             locale={locale}
+            inRun
           />
         ))}
       </CardContent>
@@ -397,6 +398,7 @@ function MatchRow({
   oppDeck,
   setLabel,
   locale,
+  inRun = false,
 }: {
   match: Match;
   href: string;
@@ -404,6 +406,7 @@ function MatchRow({
   oppDeck: string;
   setLabel: string | null;
   locale: string;
+  inRun?: boolean;
 }) {
   const common = useTranslations("common");
   const history = useTranslations("history");
@@ -439,13 +442,17 @@ function MatchRow({
             {match.turns ? (
               <div className="text-xs text-muted-foreground">{history("turnCount", { count: match.turns })}</div>
             ) : null}
-            <div className="mt-2 flex flex-wrap gap-1">
-              <Badge variant="secondary">
-                {common(`modes.${match.mode as "ranked" | "prerelease" | "casual"}`)}
-              </Badge>
-              {setLabel ? <Badge variant="outline">{setLabel}</Badge> : null}
-              {match.manual ? <Badge variant="outline">{history("noLog")}</Badge> : null}
-            </div>
+            {!inRun || match.manual ? (
+              <div className="mt-2 flex flex-wrap gap-1">
+                {inRun ? null : (
+                  <Badge variant="secondary">
+                    {common(`modes.${match.mode as "ranked" | "prerelease" | "casual"}`)}
+                  </Badge>
+                )}
+                {!inRun && setLabel ? <Badge variant="outline">{setLabel}</Badge> : null}
+                {match.manual ? <Badge variant="outline">{history("noLog")}</Badge> : null}
+              </div>
+            ) : null}
           </div>
           <SideSummary
             name={you?.name || common("you")}
