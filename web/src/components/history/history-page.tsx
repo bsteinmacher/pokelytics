@@ -288,7 +288,8 @@ function RunCard({
   const markers = Array.from({ length: 5 }, (_, index) => run.matches[index]?.result ?? "empty");
   const listed = [...run.matches].reverse();
   const Icon = open ? ChevronUpIcon : ChevronDownIcon;
-  const stripe = run.wins >= 4 ? "bg-win" : run.wins >= 2 ? "bg-mid" : "bg-loss";
+  const finished = run.games >= 5;
+  const stripe = !finished ? "bg-foreground/20" : run.wins > run.losses ? "bg-win" : "bg-loss";
 
   return (
     <Card className="flex-row gap-0 py-0">
