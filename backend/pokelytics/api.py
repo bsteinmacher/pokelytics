@@ -5,16 +5,20 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from pokelytics.art import CardPrint, art_file, choose_print, image_url, list_prints
 from pokelytics.config import Config, load_config
 from pokelytics.db import (
+    add_rank,
     connect,
     create_manual_match,
     create_run,
     deck_stats,
     delete_match,
     get_match,
+    home_view,
     import_logs,
     list_matches,
     list_runs,
@@ -23,6 +27,7 @@ from pokelytics.db import (
     opponent_stats,
     prerelease_available,
     prerelease_info,
+    rank_history,
     refresh_archetypes,
     save_prerelease,
     summary,
@@ -76,6 +81,19 @@ class RunCreate(BaseModel):
 
 class RunUpdate(BaseModel):
     deck_name: str
+
+
+class ArtChoice(BaseModel):
+    set_code: str
+    number: str
+    name: str
+    rarity: str = ""
+
+
+class RankEntry(BaseModel):
+    league: str
+    tier: str
+    points: int | None = None
 
 
 def create_app(config: Config | None = None) -> FastAPI:
@@ -134,6 +152,44 @@ def create_app(config: Config | None = None) -> FastAPI:
             catalog = load_catalog(settings.game_cache_dir, sets)
             import_logs(conn, settings.logs_dir, settings.player_name, sets, catalog)
         return {"count": count}
+
+    @app.get("/api/home")
+    def home_route(set: str | None = None, mode: str | None = None) -> dict:
+        with connect(settings.database) as conn:
+            return home_view(conn, _set_filter(set), _mode_filter(mode))
+
+    @app.get("/api/rank")
+    def rank_route() -> list[dict]:
+        with connect(settings.database) as conn:
+            return rank_history(conn)
+
+    @app.post("/api/rank")
+    def rank_save(body: RankEntry) -> dict:
+        try:
+            with connect(settings.database) as conn:
+                return add_rank(conn, body.league, body.tier, body.points)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/api/art/{key}/prints")
+    def art_prints(key: str) -> list[dict]:
+        with connect(settings.database) as conn:
+            return [_print_payload(item) for item in list_prints(conn, key)]
+
+    @app.put("/api/art/{key}")
+    def art_choose(key: str, body: ArtChoice) -> dict:
+        chosen = CardPrint(body.set_code, body.number, body.name, body.rarity, image_url(body.set_code, body.number))
+        with connect(settings.database) as conn:
+            path = choose_print(conn, key, chosen, _art_dir(settings))
+        return {"file": path.name}
+
+    @app.get("/api/art/{key}")
+    def art_image(key: str) -> FileResponse:
+        with connect(settings.database) as conn:
+            path = art_file(conn, key, _art_dir(settings))
+        if path is None:
+            raise HTTPException(404, "no art")
+        return FileResponse(path, media_type="image/png")
 
     @app.get("/api/summary")
     def summary_route(set: str | None = None, mode: str | None = None, limit: int | None = None) -> dict:
@@ -271,6 +327,26 @@ def create_app(config: Config | None = None) -> FastAPI:
             return save_prerelease(conn, set_code, body.names, body.available)
 
     return app
+
+
+def _art_dir(settings: Config):
+    return settings.database.parent / "art"
+
+
+def _print_payload(item: CardPrint) -> dict:
+    return {"set_code": item.set_code, "number": item.number, "name": item.name, "rarity": item.rarity}
+
+
+def _set_filter(value: str | None) -> str | None:
+    if not value or value == "all":
+        return None
+    return value
+
+
+def _mode_filter(value: str | None) -> str | None:
+    if not value or value == "all":
+        return None
+    return value
 
 
 def _require_set(conn, set_code: str) -> None:

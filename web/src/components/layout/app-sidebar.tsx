@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Gamepad2,
   History,
+  House,
   Languages,
   Layers,
   Moon,
@@ -52,14 +53,15 @@ export function AppSidebar() {
   const pathname = usePathname();
   const query = useQueryString();
   const mode = new URLSearchParams(query).get("mode") || "all";
-  const onMatches = pathname === "/" || pathname.startsWith("/matches");
+  const onMatches = pathname === "/history" || pathname.startsWith("/matches");
   const active = (href: string) => pathname === href;
 
   const items = [
-    { group: "matches" as const, href: "/", mode: "all", icon: History, label: nav("all") },
-    { group: "matches" as const, href: "/", mode: "ranked", icon: Trophy, label: nav("ranked") },
-    { group: "matches" as const, href: "/", mode: "prerelease", icon: Sparkles, label: nav("prereleaseMode") },
-    { group: "matches" as const, href: "/", mode: "casual", icon: Gamepad2, label: nav("casual") },
+    { group: "matches" as const, href: "/", icon: House, label: nav("home") },
+    { group: "matches" as const, href: "/history", mode: "all", icon: History, label: nav("all") },
+    { group: "matches" as const, href: "/history", mode: "ranked", icon: Trophy, label: nav("ranked") },
+    { group: "matches" as const, href: "/history", mode: "prerelease", icon: Sparkles, label: nav("prereleaseMode") },
+    { group: "matches" as const, href: "/history", mode: "casual", icon: Gamepad2, label: nav("casual") },
     { group: "stats" as const, href: "/decks", icon: Layers, label: nav("decks") },
     { group: "stats" as const, href: "/matchups", icon: Swords, label: nav("matchups") },
     { group: "stats" as const, href: "/opponents", icon: Users, label: nav("opponents") },
@@ -86,17 +88,20 @@ export function AppSidebar() {
                 <SidebarMenu>
                   {items
                     .filter((item) => item.group === group)
-                    .map((item) => (
-                      <SidebarMenuItem key={item.mode ?? item.href}>
+                    .map((item) => {
+                      const itemMode = "mode" in item ? item.mode : undefined;
+                      return (
+                      <SidebarMenuItem key={`${item.href}-${itemMode ?? "page"}`}>
                         <SidebarMenuButton
-                          isActive={item.mode ? onMatches && mode === item.mode : active(item.href)}
-                          render={<Link href={item.mode ? hrefForMode(query, item.mode) : hrefWithQuery(item.href, query)} />}
+                          isActive={itemMode ? onMatches && mode === itemMode : active(item.href)}
+                          render={<Link href={itemMode ? hrefForMode(query, itemMode) : hrefWithQuery(item.href, query)} />}
                         >
                           <item.icon />
                           <span>{item.label}</span>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
-                    ))}
+                      );
+                    })}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
@@ -117,7 +122,7 @@ function hrefForMode(query: string, mode: string) {
   const params = new URLSearchParams(query);
   params.set("mode", mode);
   if (!params.get("set")) params.set("set", "all");
-  return `/?${params.toString()}`;
+  return `/history?${params.toString()}`;
 }
 
 function LanguageMenu() {

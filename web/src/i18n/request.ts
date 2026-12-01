@@ -12,6 +12,7 @@ async function loadMessages(locale: Locale) {
         stats: (await import("../../messages/pt-BR/stats.json")).default,
         match: (await import("../../messages/pt-BR/match.json")).default,
         prerelease: (await import("../../messages/pt-BR/prerelease.json")).default,
+        home: (await import("../../messages/pt-BR/home.json")).default,
       };
     case "es":
       return {
@@ -21,6 +22,7 @@ async function loadMessages(locale: Locale) {
         stats: (await import("../../messages/es/stats.json")).default,
         match: (await import("../../messages/es/match.json")).default,
         prerelease: (await import("../../messages/es/prerelease.json")).default,
+        home: (await import("../../messages/es/home.json")).default,
       };
     default:
       return {
@@ -30,6 +32,7 @@ async function loadMessages(locale: Locale) {
         stats: (await import("../../messages/en/stats.json")).default,
         match: (await import("../../messages/en/match.json")).default,
         prerelease: (await import("../../messages/en/prerelease.json")).default,
+        home: (await import("../../messages/en/home.json")).default,
       };
   }
 }

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
+import { ArtWash } from "@/components/art/deck-art";
 import { AddMatchDialog } from "@/components/history/add-match-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -292,9 +293,10 @@ function RunCard({
   const stripe = !finished ? "bg-foreground/20" : run.wins > run.losses ? "bg-win" : "bg-loss";
 
   return (
-    <Card className="flex-row gap-0 py-0">
+    <Card className="relative flex-row gap-0 overflow-hidden py-0">
+      <ArtWash artKey={run.deck_name} />
       <div className={`w-1.5 shrink-0 ${stripe}`} />
-      <div className="flex min-w-0 flex-1 flex-col gap-4 py-4">
+      <div className="relative flex min-w-0 flex-1 flex-col gap-4 py-4">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 py-0">
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle>
@@ -352,18 +354,22 @@ function RunCard({
 function SideSummary({
   name,
   deck,
+  artKey,
   knockouts,
   damage,
   prizes,
   muted = false,
+  align = "right",
   extra = null,
 }: {
   name: string;
   deck: string;
+  artKey: string | null;
   knockouts: number | null | undefined;
   damage: number | null | undefined;
   prizes: number | null;
   muted?: boolean;
+  align?: "left" | "right";
   extra?: ReactNode;
 }) {
   const history = useTranslations("history");
@@ -372,7 +378,9 @@ function SideSummary({
       ? `${history("knockouts", { count: knockouts })} · ${history("damageDealt", { count: damage })}`
       : null;
   return (
-    <div className={muted ? "min-w-0 text-muted-foreground" : "min-w-0"}>
+    <div className={muted ? "relative min-w-0 overflow-hidden text-muted-foreground" : "relative min-w-0 overflow-hidden"}>
+      <ArtWash artKey={artKey} align={align} />
+      <div className="relative">
       <div className={muted ? "truncate font-medium" : "truncate font-medium text-foreground"}>
         {[name, deck].filter(Boolean).join(" · ")}
       </div>
@@ -380,6 +388,7 @@ function SideSummary({
       {prizes != null ? (
         <div className="text-sm text-muted-foreground">{history("prizeCount", { count: prizes })}</div>
       ) : null}
+      </div>
     </div>
   );
 }
@@ -450,9 +459,9 @@ function MatchRow({
   ].filter((item): item is string => Boolean(item));
 
   return (
-    <Link href={href} className="flex min-w-0 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
-      <div className={match.result === "win" ? "w-1.5 shrink-0 bg-win" : "w-1.5 shrink-0 bg-loss"} />
-      <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-3">
+    <Link href={href} className="relative flex min-w-0 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+      <div className={match.result === "win" ? "relative w-1.5 shrink-0 bg-win" : "relative w-1.5 shrink-0 bg-loss"} />
+      <div className="relative flex min-w-0 flex-1 flex-col gap-3 px-4 py-3">
         <div className="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
           <div>
             <div className={match.result === "win" ? "font-medium text-win" : "font-medium text-loss"}>
@@ -477,6 +486,7 @@ function MatchRow({
           <SideSummary
             name={you?.name || common("you")}
             deck={yourDeck}
+            artKey={match.player_deck}
             knockouts={you?.knockouts}
             damage={you?.damage}
             prizes={you?.prizes ?? match.player_prizes}
@@ -485,10 +495,12 @@ function MatchRow({
           <SideSummary
             name={them?.name || match.opponent || history("opponent")}
             deck={oppDeck}
+            artKey={match.opponent_deck}
             knockouts={them?.knockouts}
             damage={them?.damage}
             prizes={them?.prizes ?? match.opponent_prizes}
             muted
+            align="left"
           />
         </div>
         {seals.length > 0 ? (

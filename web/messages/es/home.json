@@ -1,0 +1,30 @@
+{
+  "title": "Inicio",
+  "record": "Marca",
+  "games": "{count} partidas",
+  "activity": "Actividad reciente",
+  "activityGames": "{count} partidas jugadas",
+  "activityDays": "{count} días jugados",
+  "badDay": "Día malo",
+  "goodDay": "Día bueno",
+  "gamesScale": "1 → 7+ partidas",
+  "activityDay": "{date} · {games} partidas · {wins}-{losses}",
+  "decks": "Más jugados",
+  "streak": "Racha actual",
+  "streakWin": "{count} victorias",
+  "streakLoss": "{count} derrotas",
+  "streakNone": "Sin racha todavía",
+  "best": "Mejor enfrentamiento",
+  "worst": "Peor enfrentamiento",
+  "matchupEmpty": "Un enfrentamiento necesita 5 partidas para destacarse.",
+  "rank": "Rango",
+  "rankEmpty": "Ningún rango anotado.",
+  "leagues": {
+    "nest": "Liga Nido Ball",
+    "quick": "Liga Veloz Ball",
+    "poke": "Liga Poké Ball",
+    "great": "Liga Super Ball",
+    "ultra": "Liga Ultra Ball",
+    "master": "Liga Master Ball"
+  }
+}

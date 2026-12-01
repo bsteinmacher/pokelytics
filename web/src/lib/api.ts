@@ -5,6 +5,36 @@ export type CardSet = {
   limitless_code: string | null;
 };
 
+export type CardPrint = {
+  set_code: string;
+  number: string;
+  name: string;
+  rarity: string;
+};
+
+export type RankEntry = {
+  id: number;
+  recorded_at: string;
+  league: string;
+  tier: string;
+  points: number | null;
+};
+
+export type HomeView = {
+  games: number;
+  wins: number;
+  losses: number;
+  win_rate: number | null;
+  modes: { mode: string; games: number; wins: number; losses: number; win_rate: number | null }[];
+  activity: { day: string; games: number; wins: number; losses: number }[];
+  top_decks: DeckStat[];
+  streak: { result: "win" | "loss" | null; count: number };
+  best_matchup: Matchup | null;
+  worst_matchup: Matchup | null;
+  rank: RankEntry | null;
+  rank_history: RankEntry[];
+};
+
 export type Archetype = {
   slug: string;
   name: string;
@@ -218,5 +248,12 @@ export const api = {
   createMatch: (body: ManualMatchInput) => send<Match>("/api/matches", "POST", body),
   deleteMatch: (id: number) => send<{ deleted: number }>(`/api/matches/${id}`, "DELETE"),
   importLogs: () => send<{ imported: number }>("/api/import", "POST"),
+  artPrints: (key: string) => get<CardPrint[]>(`/api/art/${encodeURIComponent(key)}/prints`),
+  chooseArt: (key: string, body: CardPrint) =>
+    send<{ file: string }>(`/api/art/${encodeURIComponent(key)}`, "PUT", body),
+  home: (setCode: string, mode: string) => get<HomeView>(`/api/home${statsQuery(setCode, mode)}`),
+  rank: () => get<RankEntry[]>("/api/rank"),
+  saveRank: (body: { league: string; tier: string; points?: number | null }) =>
+    send<RankEntry>("/api/rank", "POST", body),
   updateMatch: (id: number, body: MatchUpdate) => send<Match>(`/api/matches/${id}`, "PATCH", body),
 };

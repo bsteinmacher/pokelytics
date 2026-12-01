@@ -14,5 +14,11 @@
   "meta": "Fatia no Limitless",
   "empty": "Nada nesse filtro ainda.",
   "unknown": "Desconhecido",
-  "chart": "Aproveitamento por deck"
+  "chart": "Aproveitamento por deck",
+  "chooseArt": "Escolher a arte da carta",
+  "artHint": "A impressão mais rara fica até você escolher outra.",
+  "noPrints": "Nenhuma impressão encontrada.",
+  "artLoading": "Procurando impressões…",
+  "artSaved": "Arte salva",
+  "artFailed": "Não foi possível salvar a arte"
 }

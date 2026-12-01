@@ -5,6 +5,7 @@ __pycache__/
 .mypy_cache/
 data/*.sqlite
 data/*.sqlite-*
+data/art/
 web/node_modules/
 web/dist/
 web/.next/

@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ArtWash } from "@/components/art/deck-art";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -131,7 +132,7 @@ export function MatchDetail({ id }: { id: number }) {
       void client.invalidateQueries({ queryKey: ["runs"] });
       void client.invalidateQueries({ queryKey: ["summary"] });
       toast.success(t("deleted"));
-      router.push(hrefWithQuery("/", query));
+      router.push(hrefWithQuery("/history", query));
     },
     onError: () => toast.error(t("deleteFailed")),
   });
@@ -176,7 +177,7 @@ export function MatchDetail({ id }: { id: number }) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-2">
-          <Button variant="outline" className="w-fit" render={<Link href={hrefWithQuery("/", query)} />}>
+          <Button variant="outline" className="w-fit" render={<Link href={hrefWithQuery("/history", query)} />}>
             {t("back")}
           </Button>
           <div className="flex flex-wrap items-center gap-2">
@@ -203,9 +204,15 @@ export function MatchDetail({ id }: { id: number }) {
       <Card>
         <CardContent className="flex flex-col gap-4">
           <div className="grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
-            <PlayerHeading name={you} deck={label(sides?.player.deck ?? match.player_deck)} badge={common("you")} align="left" />
+            <div className="relative overflow-hidden">
+              <ArtWash artKey={sides?.player.deck ?? match.player_deck} />
+              <PlayerHeading name={you} deck={label(sides?.player.deck ?? match.player_deck)} badge={common("you")} align="left" />
+            </div>
             <span className="text-center text-xs font-medium tracking-wide text-muted-foreground uppercase">{common("vs")}</span>
-            <PlayerHeading name={them} deck={label(sides?.opponent.deck ?? match.opponent_deck)} align="right" />
+            <div className="relative overflow-hidden">
+              <ArtWash artKey={sides?.opponent.deck ?? match.opponent_deck} align="left" />
+              <PlayerHeading name={them} deck={label(sides?.opponent.deck ?? match.opponent_deck)} align="right" />
+            </div>
           </div>
           {counted && sides ? (
             <div className="flex flex-col gap-3">
@@ -447,17 +454,18 @@ function Highlights({ match, you, them }: { match: Match; you: string; them: str
     .filter(Boolean)
     .join(" · ");
   const cards = [
-    biggest ? { label: t("biggestHit"), value: `${biggest.pokemon} · ${biggest.attack} · ${biggest.damage}` } : null,
-    leader && yours != null ? { label: t("mostDamage"), value: `${leader} · ${Math.max(yours, theirs ?? 0)}` } : null,
-    knockout ? { label: t("firstKnockout"), value: `${knockout.pokemon} · ${knockout.by}` } : null,
-    coin ? { label: t("coin"), value: coin } : null,
+    biggest ? { label: t("biggestHit"), value: `${biggest.pokemon} · ${biggest.attack} · ${biggest.damage}`, art: biggest.pokemon } : null,
+    leader && yours != null ? { label: t("mostDamage"), value: `${leader} · ${Math.max(yours, theirs ?? 0)}`, art: null } : null,
+    knockout ? { label: t("firstKnockout"), value: `${knockout.pokemon} · ${knockout.by}`, art: knockout.pokemon } : null,
+    coin ? { label: t("coin"), value: coin, art: null } : null,
   ].filter((item) => item != null);
   if (cards.length === 0) return null;
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map((item) => (
-        <Card key={item.label} size="sm">
-          <CardHeader>
+        <Card key={item.label} size="sm" className="relative overflow-hidden">
+          <ArtWash artKey={item.art} />
+          <CardHeader className="relative">
             <CardTitle className="text-muted-foreground">{item.label}</CardTitle>
             <p>{item.value}</p>
           </CardHeader>
@@ -478,11 +486,14 @@ function PlayerHeading({
   badge?: string;
   align: "left" | "right";
 }) {
+  const mark = align === "right" ? "bg-opponent" : "bg-you";
   return (
     <div className={align === "right" ? "sm:text-right" : undefined}>
       <div className={align === "right" ? "flex items-center gap-2 sm:justify-end" : "flex items-center gap-2"}>
+        {align === "left" ? <span className={`h-4 w-1 rounded-full ${mark}`} /> : null}
         <span className="font-medium">{name}</span>
         {badge ? <Badge variant="secondary">{badge}</Badge> : null}
+        {align === "right" ? <span className={`h-4 w-1 rounded-full ${mark}`} /> : null}
       </div>
       <p className="text-sm text-muted-foreground">{deck}</p>
     </div>
@@ -502,18 +513,23 @@ function Compare({
   leftValue: number;
   rightValue: number;
 }) {
-  const total = leftValue + rightValue;
-  const share = total === 0 ? 50 : (leftValue / total) * 100;
+  const scale = Math.max(leftValue, rightValue, 1);
+  const leftShare = (leftValue / scale) * 100;
+  const rightShare = (rightValue / scale) * 100;
   return (
-    <div className="grid gap-1">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-3 text-sm">
-        <span className="text-right font-medium tabular-nums">{left}</span>
-        <span className="text-xs text-muted-foreground">{label}</span>
-        <span className="font-medium tabular-nums">{right}</span>
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+      <div className="flex flex-col items-end gap-1">
+        <span className="text-sm font-medium tabular-nums text-you">{left}</span>
+        <div className="flex h-2 w-full justify-end overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-you" style={{ width: `${leftShare}%` }} />
+        </div>
       </div>
-      <div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="bg-primary" style={{ width: `${share}%` }} />
-        <div className="bg-foreground/25" style={{ width: `${100 - share}%` }} />
+      <span className="w-20 text-center text-xs text-muted-foreground">{label}</span>
+      <div className="flex flex-col items-start gap-1">
+        <span className="text-sm font-medium tabular-nums text-opponent">{right}</span>
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-opponent" style={{ width: `${rightShare}%` }} />
+        </div>
       </div>
     </div>
   );

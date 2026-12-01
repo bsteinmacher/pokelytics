@@ -14,5 +14,11 @@
   "meta": "Cuota en Limitless",
   "empty": "Nada con este filtro todavía.",
   "unknown": "Desconocido",
-  "chart": "Porcentaje por mazo"
+  "chart": "Porcentaje por mazo",
+  "chooseArt": "Elegir la ilustración",
+  "artHint": "Se usa la impresión más rara hasta que elijas otra.",
+  "noPrints": "No hay impresiones.",
+  "artLoading": "Buscando impresiones…",
+  "artSaved": "Ilustración guardada",
+  "artFailed": "No se pudo guardar la ilustración"
 }
