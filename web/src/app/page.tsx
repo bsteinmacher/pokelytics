@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { HistoryPage } from "@/components/history/history-page";
+import { HomePage } from "@/components/home/home-page";
 
 export default function Page() {
   return (
     <Suspense>
-      <HistoryPage />
+      <HomePage />
     </Suspense>
   );
 }

@@ -1,0 +1,30 @@
+{
+  "title": "Início",
+  "record": "Placar",
+  "games": "{count} partidas",
+  "activity": "Atividade recente",
+  "activityGames": "{count} partidas jogadas",
+  "activityDays": "{count} dias jogados",
+  "badDay": "Dia ruim",
+  "goodDay": "Dia bom",
+  "gamesScale": "1 → 7+ partidas",
+  "activityDay": "{date} · {games} partidas · {wins}-{losses}",
+  "decks": "Mais jogados",
+  "streak": "Sequência atual",
+  "streakWin": "{count} vitórias",
+  "streakLoss": "{count} derrotas",
+  "streakNone": "Sem sequência ainda",
+  "best": "Melhor confronto",
+  "worst": "Pior confronto",
+  "matchupEmpty": "Um confronto precisa de 5 partidas para aparecer aqui.",
+  "rank": "Rank",
+  "rankEmpty": "Nenhum rank anotado.",
+  "leagues": {
+    "nest": "Liga Ninho",
+    "quick": "Liga Rápida",
+    "poke": "Poké Liga",
+    "great": "Grande Liga",
+    "ultra": "Ultra Liga",
+    "master": "Liga Mestra"
+  }
+}

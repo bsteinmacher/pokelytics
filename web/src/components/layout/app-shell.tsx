@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Filters } from "@/components/layout/filters";
@@ -10,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useTranslations("common");
+  const pathname = usePathname();
 
   return (
     <FilterQueryProvider>
@@ -29,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="conteudo" className="flex min-w-0 flex-1 flex-col overflow-y-auto p-6">
           <Suspense fallback={null}>
             <FilterSync />
-            <Filters />
+            {pathname === "/" ? null : <Filters />}
           </Suspense>
           {children}
         </main>

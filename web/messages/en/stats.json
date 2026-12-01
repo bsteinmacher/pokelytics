@@ -14,5 +14,11 @@
   "meta": "Limitless share",
   "empty": "Nothing for this filter yet.",
   "unknown": "Unknown",
-  "chart": "Win rate by deck"
+  "chart": "Win rate by deck",
+  "chooseArt": "Choose the card art",
+  "artHint": "The rarest print is used until you pick another.",
+  "noPrints": "No prints found.",
+  "artLoading": "Looking up prints…",
+  "artSaved": "Art saved",
+  "artFailed": "Could not save the art"
 }

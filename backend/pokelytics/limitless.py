@@ -17,6 +17,7 @@ class Archetype:
     share: float | None
     win_rate: float | None
     count: int | None
+    icon: str | None = None
 
 
 class _DeckTableParser(HTMLParser):
@@ -27,12 +28,16 @@ class _DeckTableParser(HTMLParser):
         self._in_cell = False
         self._row: list[str] = []
         self._href = ""
+        self._icon = ""
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr = {key: value or "" for key, value in attrs}
         if tag == "tr":
             self._row = []
             self._href = ""
+            self._icon = ""
+        elif tag == "img" and "pokemon" in attr.get("class", "") and not self._icon:
+            self._icon = attr.get("src", "").rsplit("/", 1)[-1].removesuffix(".png")
         elif tag in {"td", "th"}:
             self._in_cell = True
             self._cell = ""
@@ -44,7 +49,7 @@ class _DeckTableParser(HTMLParser):
             self._row.append(self._cell.strip())
             self._in_cell = False
         elif tag == "tr" and self._href:
-            self.rows.append({"href": self._href, "cells": list(self._row)})
+            self.rows.append({"href": self._href, "cells": list(self._row), "icon": self._icon})
 
     def handle_data(self, data: str) -> None:
         if self._in_cell:
@@ -77,6 +82,7 @@ def parse_archetypes(html: str) -> list[Archetype]:
                 share=_first_percent(cells),
                 win_rate=_last_percent(cells),
                 count=_count(cells),
+                icon=row.get("icon") or None,
             )
         )
     return found

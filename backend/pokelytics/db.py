@@ -12,6 +12,7 @@ from pokelytics.classify import classify
 from pokelytics.limitless import Archetype, fetch_archetypes
 from pokelytics.parser import ParsedMatch, UnfinishedLog, parse_battle_file
 from pokelytics.promos import Catalog
+from pokelytics.ranklog import read_rank_csv
 from pokelytics.stats import opening_coin, prize_total, side_stats
 from pokelytics.sets import CardSet, load_sets, set_for_match
 
@@ -30,7 +31,24 @@ CREATE TABLE IF NOT EXISTS archetypes (
     win_rate REAL,
     count INTEGER,
     fetched_at TEXT NOT NULL,
+    icon TEXT,
     PRIMARY KEY (limitless_code, slug)
+);
+CREATE TABLE IF NOT EXISTS deck_art (
+    key TEXT PRIMARY KEY,
+    set_code TEXT NOT NULL,
+    number TEXT NOT NULL,
+    name TEXT NOT NULL,
+    rarity TEXT NOT NULL,
+    file TEXT NOT NULL,
+    chosen_by TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rank_entries (
+    id INTEGER PRIMARY KEY,
+    recorded_at TEXT NOT NULL,
+    league TEXT NOT NULL,
+    tier TEXT NOT NULL,
+    points INTEGER
 );
 CREATE TABLE IF NOT EXISTS matches (
     id INTEGER PRIMARY KEY,
@@ -113,6 +131,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE matches ADD COLUMN manual INTEGER NOT NULL DEFAULT 0")
     if "coin_caller" not in columns:
         conn.execute("ALTER TABLE matches ADD COLUMN coin_caller TEXT")
+    archetype_columns = {row["name"] for row in conn.execute("PRAGMA table_info(archetypes)")}
+    if "icon" not in archetype_columns:
+        conn.execute("ALTER TABLE archetypes ADD COLUMN icon TEXT")
     if added_run:
         pending = conn.execute(
             """
@@ -125,6 +146,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
             _place_prerelease(conn, row["id"])
     _relax_match_flags(conn)
     _retarget_cards(conn)
+    conn.execute("UPDATE rank_entries SET league = 'master', tier = 'master' WHERE league = 'arceus'")
     conn.commit()
 
 
@@ -282,16 +304,17 @@ def refresh_archetypes(conn: sqlite3.Connection, limitless_code: str, html: str 
     for item in found:
         conn.execute(
             """
-            INSERT INTO archetypes (limitless_code, slug, name, share, win_rate, count, fetched_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO archetypes (limitless_code, slug, name, share, win_rate, count, fetched_at, icon)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(limitless_code, slug) DO UPDATE SET
                 name = excluded.name,
                 share = excluded.share,
                 win_rate = excluded.win_rate,
                 count = excluded.count,
-                fetched_at = excluded.fetched_at
+                fetched_at = excluded.fetched_at,
+                icon = excluded.icon
             """,
-            (limitless_code, item.slug, item.name, item.share, item.win_rate, item.count, now),
+            (limitless_code, item.slug, item.name, item.share, item.win_rate, item.count, now, item.icon),
         )
     conn.commit()
     return len(found)
@@ -304,25 +327,42 @@ def import_logs(
     sets: list[CardSet],
     catalog: Catalog | None = None,
 ) -> int:
-    folder = logs_dir / "matches"
-    if not folder.is_dir():
-        return 0
-    catalog = catalog or Catalog(families={}, promos=[])
-    decks_by_set = _registered_decks(conn)
     added = 0
-    paths = sorted(
-        [*folder.glob("*_win.txt"), *folder.glob("*_loss.txt"), *folder.glob("*_unknown.txt")]
-    )
-    for path in paths:
-        try:
-            parsed = parse_battle_file(path, player_name)
-        except UnfinishedLog:
+    folder = logs_dir / "matches"
+    if folder.is_dir():
+        catalog = catalog or Catalog(families={}, promos=[])
+        decks_by_set = _registered_decks(conn)
+        paths = sorted(
+            [*folder.glob("*_win.txt"), *folder.glob("*_loss.txt"), *folder.glob("*_unknown.txt")]
+        )
+        for path in paths:
+            try:
+                parsed = parse_battle_file(path, player_name)
+            except UnfinishedLog:
+                continue
+            if _same_log_already_kept(conn, parsed):
+                continue
+            if _upsert(conn, parsed, sets, catalog, decks_by_set):
+                added += 1
+        conn.commit()
+    import_rank_log(conn, logs_dir / "rank.csv")
+    return added
+
+
+def import_rank_log(conn: sqlite3.Connection, path: Path) -> int:
+    known = {row["recorded_at"] for row in conn.execute("SELECT recorded_at FROM rank_entries")}
+    added = 0
+    for item in read_rank_csv(path):
+        if item["recorded_at"] in known:
             continue
-        if _same_log_already_kept(conn, parsed):
-            continue
-        if _upsert(conn, parsed, sets, catalog, decks_by_set):
-            added += 1
-    conn.commit()
+        conn.execute(
+            "INSERT INTO rank_entries (recorded_at, league, tier, points) VALUES (?, ?, ?, ?)",
+            (item["recorded_at"], item["league"], item["tier"], item["points"]),
+        )
+        known.add(item["recorded_at"])
+        added += 1
+    if added:
+        conn.commit()
     return added
 
 
@@ -940,6 +980,124 @@ def summary(
             }
             for row in rows[:10]
         ],
+    }
+
+
+LADDER = (
+    ("nest", "togepi"),
+    ("nest", "chingling"),
+    ("nest", "riolu"),
+    ("quick", "pikachu"),
+    ("quick", "diglett"),
+    ("quick", "cutiefly"),
+    ("quick", "snom"),
+    ("poke", "gyarados"),
+    ("poke", "gholdengo"),
+    ("poke", "houndoom"),
+    ("poke", "galvantula"),
+    ("great", "gardevoir"),
+    ("great", "greninja"),
+    ("great", "corviknight"),
+    ("great", "tyranitar"),
+    ("ultra", "mewtwo"),
+    ("ultra", "giratina"),
+    ("ultra", "ogerpon"),
+    ("ultra", "eternatus"),
+    ("master", "master"),
+)
+
+
+def add_rank(conn: sqlite3.Connection, league: str, tier: str, points: int | None) -> dict:
+    pair = (league, tier)
+    if pair not in LADDER:
+        raise ValueError("unknown rank")
+    stored = None
+    if league == "master":
+        stored = 1500 if points is None else points
+        if stored < 0:
+            raise ValueError("rank points cannot be negative")
+    conn.execute(
+        "INSERT INTO rank_entries (recorded_at, league, tier, points) VALUES (?, ?, ?, ?)",
+        (datetime.now(timezone.utc).isoformat(), league, tier, stored),
+    )
+    conn.commit()
+    return rank_history(conn)[-1]
+
+
+def rank_history(conn: sqlite3.Connection) -> list[dict]:
+    rows = [
+        dict(row)
+        for row in conn.execute(
+            "SELECT id, recorded_at, league, tier, points FROM rank_entries ORDER BY recorded_at, id"
+        )
+    ]
+    kept: list[dict] = []
+    for row in rows:
+        previous = kept[-1] if kept else None
+        if (
+            previous is not None
+            and previous["league"] == row["league"]
+            and previous["tier"] == row["tier"]
+            and previous["points"] == row["points"]
+        ):
+            kept[-1] = row
+            continue
+        kept.append(row)
+    return kept
+
+
+def _activity(rows: list[sqlite3.Row]) -> list[dict]:
+    days: dict[str, dict] = {}
+    for row in rows:
+        day = str(row["played_at"])[:10]
+        bucket = days.get(day)
+        if bucket is None:
+            bucket = {"day": day, "games": 0, "wins": 0, "losses": 0}
+            days[day] = bucket
+        bucket["games"] += 1
+        if row["result"] == "win":
+            bucket["wins"] += 1
+        else:
+            bucket["losses"] += 1
+    return [days[day] for day in sorted(days)]
+
+
+def home_view(conn: sqlite3.Connection, set_code: str | None, mode: str | None) -> dict:
+    current = summary(conn, set_code, mode)
+    rows = _rows(conn, set_code, mode)
+    matchups = [
+        item
+        for item in matchup_stats(conn, set_code, mode)
+        if item["games"] >= 5 and item["player_deck"] != "unknown" and item["opponent_deck"] != "unknown"
+    ]
+    best = max(matchups, key=lambda item: (item["win_rate"], item["games"]), default=None)
+    worst = min(matchups, key=lambda item: (item["win_rate"], -item["games"]), default=None)
+    if best is not None and worst is not None and best["player_deck"] == worst["player_deck"] and best["opponent_deck"] == worst["opponent_deck"]:
+        worst = None
+    history = rank_history(conn)
+    return {
+        "games": current["games"],
+        "wins": current["wins"],
+        "losses": current["losses"],
+        "win_rate": current["win_rate"],
+        "modes": [
+            {
+                "mode": name,
+                "games": part["games"],
+                "wins": part["wins"],
+                "losses": part["losses"],
+                "win_rate": part["win_rate"],
+            }
+            for name in ("ranked", "prerelease", "casual")
+            if (part := summary(conn, set_code, name))
+        ],
+        "activity": _activity(rows),
+        "top_decks": current["top_decks"],
+        "streak": current["streak"],
+        "best_matchup": best,
+        "worst_matchup": worst,
+        "rank": history[-1] if history else None,
+        "rank_history": history,
     }
 
 

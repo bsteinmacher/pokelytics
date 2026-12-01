@@ -2,9 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Bar, BarChart, XAxis, YAxis } from "recharts";
+import { useState } from "react";
+import { ArtImage, ArtPicker, ArtThumb } from "@/components/art/deck-art";
 import { Badge } from "@/components/ui/badge";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import {
   Table,
   TableBody,
@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { api, type DeckStat } from "@/lib/api";
-import { deckLabel, record } from "@/lib/format";
+import { deckLabel, percent, record } from "@/lib/format";
 import { useFilters } from "@/lib/filters";
 import { useArchetypeNames } from "@/lib/names";
 
@@ -29,6 +29,7 @@ export function DecksPage() {
   });
   const rows = query.data ?? [];
   const label = (slug: string) => deckLabel(slug, names, t("unknown"));
+  const [picked, setPicked] = useState<string | null>(null);
 
   return (
     <section className="flex flex-col gap-4">
@@ -36,24 +37,8 @@ export function DecksPage() {
         <h1 className="font-heading text-xl font-medium">{t("decksTitle")}</h1>
         <p className="text-sm text-muted-foreground">{t("decksHint")}</p>
       </header>
-      {rows.length > 0 ? (
-        <ChartContainer
-          config={{ rate: { label: t("winRate"), color: "var(--chart-1)" } }}
-          className="aspect-auto h-56 w-full"
-        >
-          <BarChart
-            data={rows.map((row) => ({
-              name: label(row.deck),
-              rate: row.win_rate == null ? 0 : Math.round(row.win_rate * 100),
-            }))}
-          >
-            <XAxis dataKey="name" tickLine={false} axisLine={false} />
-            <YAxis domain={[0, 100]} tickLine={false} axisLine={false} width={32} />
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <Bar dataKey="rate" fill="var(--chart-1)" radius={4} />
-          </BarChart>
-        </ChartContainer>
-      ) : null}
+      {rows.length > 0 ? <DeckBars rows={rows} label={label} onPick={setPicked} /> : null}
+      <ArtPicker artKey={picked} open={picked != null} onOpenChange={(open) => { if (!open) setPicked(null); }} />
       <RateTable
         rows={rows}
         empty={t("empty")}
@@ -130,8 +115,8 @@ export function MatchupsPage() {
           <TableBody>
             {rows.map((row) => (
               <TableRow key={`${row.player_deck}-${row.opponent_deck}`}>
-                <TableCell>{label(row.player_deck)}</TableCell>
-                <TableCell>{label(row.opponent_deck)}</TableCell>
+                <TableCell><DeckName artKey={row.player_deck} name={label(row.player_deck)} /></TableCell>
+                <TableCell><DeckName artKey={row.opponent_deck} name={label(row.opponent_deck)} /></TableCell>
                 <TableCell className="tabular-nums">
                   {record(row.win_rate, row.wins, row.losses)}
                 </TableCell>
@@ -184,7 +169,7 @@ function RateTable({
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.deck}>
-            <TableCell>{name(row)}</TableCell>
+            <TableCell><DeckName artKey={row.deck} name={name(row)} /></TableCell>
             <TableCell className="tabular-nums">{row.games}</TableCell>
             <TableCell className="tabular-nums">{record(row.win_rate, row.wins, row.losses)}</TableCell>
             <TableCell>
@@ -195,6 +180,53 @@ function RateTable({
         ))}
       </TableBody>
     </Table>
+  );
+}
+
+function DeckName({ artKey, name }: { artKey: string; name: string }) {
+  return (
+    <span className="flex items-center gap-2">
+      <ArtThumb artKey={artKey} />
+      <span>{name}</span>
+    </span>
+  );
+}
+
+function DeckBars({
+  rows,
+  label,
+  onPick,
+}: {
+  rows: DeckStat[];
+  label: (slug: string) => string;
+  onPick: (deck: string) => void;
+}) {
+  return (
+    <div className="flex h-64 items-end gap-3">
+      {rows.map((row) => {
+        const rate = percent(row.win_rate) ?? 0;
+        return (
+          <button
+            key={row.deck}
+            type="button"
+            className="flex h-full min-w-0 flex-1 flex-col justify-end gap-1"
+            onClick={() => onPick(row.deck)}
+          >
+            <span className="text-center text-[11px] tabular-nums text-muted-foreground">
+              {record(row.win_rate, row.wins, row.losses)}
+            </span>
+            <span
+              className={row.games < 5 ? "relative block w-full overflow-hidden rounded-md bg-muted opacity-45 ring-1 ring-foreground/15" : "relative block w-full overflow-hidden rounded-md bg-muted ring-1 ring-foreground/15 hover:ring-foreground/40"}
+              style={{ height: `${Math.max(rate, 8)}%` }}
+            >
+              <ArtImage artKey={row.deck} className="absolute inset-0 h-full w-full" />
+              <span className="absolute inset-0 bg-gradient-to-b from-transparent via-card/20 to-card" />
+            </span>
+            <span className="truncate text-center text-xs">{label(row.deck)}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

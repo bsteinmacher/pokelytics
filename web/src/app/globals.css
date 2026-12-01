@@ -24,6 +24,14 @@
   --color-chart-2: var(--chart-2);
   --color-win: var(--win);
   --color-loss: var(--loss);
+  --color-you: var(--you);
+  --color-opponent: var(--opponent);
+  --color-league-nest: var(--league-nest);
+  --color-league-quick: var(--league-quick);
+  --color-league-poke: var(--league-poke);
+  --color-league-great: var(--league-great);
+  --color-league-ultra: var(--league-ultra);
+  --color-league-master: var(--league-master);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -76,6 +84,14 @@
   --chart-5: oklch(0.269 0 0);
   --win: oklch(0.62 0.17 145);
   --loss: oklch(0.58 0.2 25);
+  --you: oklch(0.62 0.16 250);
+  --opponent: oklch(0.7 0.16 55);
+  --league-nest: #22a522;
+  --league-quick: #45aff0;
+  --league-poke: #f83d35;
+  --league-great: #006cb2;
+  --league-ultra: #f4bc32;
+  --league-master: #9051e4;
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -113,6 +129,8 @@
   --chart-5: oklch(0.269 0 0);
   --win: oklch(0.75 0.16 145);
   --loss: oklch(0.72 0.16 25);
+  --you: oklch(0.75 0.13 250);
+  --opponent: oklch(0.78 0.14 55);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
