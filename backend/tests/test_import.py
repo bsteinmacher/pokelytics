@@ -1,4 +1,6 @@
-from pokelytics.db import connect, import_logs
+from datetime import datetime, timedelta, timezone
+
+from pokelytics.db import apply_rank_changes, connect, home_view, import_logs, list_matches
 
 LOG = """Setup
 DIDIZADA chose heads for the opening coin flip.
@@ -190,3 +192,102 @@ def test_an_existing_duplicate_is_dropped_on_the_next_import(tmp_path):
     assert import_logs(conn, tmp_path, "DIDIZADA", []) == 0
     rows = conn.execute("SELECT id, source_file FROM matches").fetchall()
     assert [(row["id"], row["source_file"]) for row in rows] == [(kept, first.name)]
+
+
+RANK = """timestamp,league,points,delta,rgb
+2026-12-01 17:40:48,Master League,1433,,"169,81,192"
+2026-12-01 18:34:47,Master League,1419,-14,"168,81,193"
+2026-12-01 18:37:21,Quick League,1419,+0,"211,149,235"
+2026-12-02 15:12:57,Master League,1432,+13,"168,80,191"
+2026-12-02 15:23:01,Ultra League,1,-1431,"220,178,85"
+"""
+
+
+def _logged(conn, source, played_at, opponent, mode="ranked", mode_override=None, manual=0):
+    conn.execute(
+        """
+        INSERT INTO matches (
+            source_file, played_at, opponent, result, reason,
+            player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
+            mode, mode_override, manual, battle_log
+        ) VALUES (?, ?, ?, 'win', 'concede', 0, 0, 4, 3, 0, ?, ?, ?, 'log')
+        """,
+        (source, played_at, opponent, mode, mode_override, manual),
+    )
+
+
+def test_rank_changes_land_on_the_ranked_matches_around_them(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _logged(conn, "old.txt", "2026-12-01T16:22:00", "Earlier")
+    _logged(conn, "pre.txt", "2026-12-01T18:09:00", "Shadow", mode="prerelease")
+    _logged(conn, "myrais.txt", "2026-12-01T18:34:00", "Myrais", mode="casual", mode_override="ranked")
+    _logged(conn, "hand.txt", "2026-12-01T19:00:00", "Hand", mode_override="casual")
+    _logged(conn, "manual.txt", "2026-12-01T18:34:00", "Manual", manual=1)
+    _logged(conn, "noon.txt", "2026-12-02T12:00:00", "Noon")
+    _logged(conn, "one.txt", "2026-12-02T15:12:00", "dwikaputra")
+    _logged(conn, "two.txt", "2026-12-02T15:12:00", "dwikaputra-2")
+    conn.commit()
+    (tmp_path / "rank.csv").write_text(RANK, encoding="utf-8")
+
+    import_logs(conn, tmp_path, "DIDIZADA", [])
+    rows = {
+        row["opponent"]: row
+        for row in conn.execute("SELECT opponent, mode, mode_override, rank_delta, rank_shared FROM matches")
+    }
+    assert (rows["Earlier"]["mode"], rows["Earlier"]["rank_delta"]) == ("ranked", None)
+    assert (rows["Shadow"]["mode"], rows["Shadow"]["rank_delta"]) == ("prerelease", None)
+    assert (rows["Myrais"]["mode"], rows["Myrais"]["mode_override"]) == ("casual", "ranked")
+    assert (rows["Myrais"]["rank_delta"], rows["Myrais"]["rank_shared"]) == (-14, 1)
+    assert rows["Hand"]["rank_delta"] is None
+    assert rows["Hand"]["mode_override"] == "casual"
+    assert rows["Manual"]["rank_delta"] is None
+    assert (rows["Noon"]["mode"], rows["Noon"]["rank_delta"]) == ("casual", None)
+    assert (rows["dwikaputra"]["rank_delta"], rows["dwikaputra"]["rank_shared"]) == (13, 2)
+    assert (rows["dwikaputra-2"]["rank_delta"], rows["dwikaputra-2"]["rank_shared"]) == (13, 2)
+
+    shown = list_matches(conn, None, None)
+    mine = next(item for item in shown if item["opponent"] == "Myrais")
+    assert (mine["rank_delta"], mine["rank_shared"], mine["mode"]) == (-14, 1, "ranked")
+    home = home_view(conn, None, None)
+    assert (home["rank"]["league"], home["rank"]["points"]) == ("master", 1432)
+    assert [item["points"] for item in home["rank_history"]] == [1433, 1419, 1432]
+
+
+def test_the_latest_match_waits_before_it_becomes_casual(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _logged(conn, "solo.txt", "2026-12-02T18:00:00", "Solo")
+    recorded = (
+        datetime.fromisoformat("2026-12-02T17:40:00").astimezone().astimezone(timezone.utc).isoformat()
+    )
+    conn.execute(
+        "INSERT INTO rank_entries (recorded_at, league, tier, points) VALUES (?, 'master', 'master', 1432)",
+        (recorded,),
+    )
+    conn.commit()
+    start = datetime.fromisoformat("2026-12-02T18:00:00").astimezone()
+
+    apply_rank_changes(conn, now=start + timedelta(minutes=5))
+    assert conn.execute("SELECT mode, rank_delta FROM matches").fetchone()["mode"] == "ranked"
+
+    apply_rank_changes(conn, now=start + timedelta(minutes=11))
+    row = conn.execute("SELECT mode, rank_delta FROM matches").fetchone()
+    assert (row["mode"], row["rank_delta"]) == ("casual", None)
+
+
+def test_a_climb_into_master_is_ranked_without_a_point_delta(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _logged(conn, "climb.txt", "2026-12-02T10:04:00", "Climber")
+    baseline = datetime.fromisoformat("2026-12-02T10:00:00").astimezone().astimezone(timezone.utc).isoformat()
+    climb = datetime.fromisoformat("2026-12-02T10:05:00").astimezone().astimezone(timezone.utc).isoformat()
+    conn.executemany(
+        "INSERT INTO rank_entries (recorded_at, league, tier, points) VALUES (?, ?, ?, ?)",
+        [
+            (baseline, "ultra", "ogerpon", 480),
+            (climb, "master", "master", 1500),
+        ],
+    )
+    conn.commit()
+
+    apply_rank_changes(conn, now=datetime.fromisoformat("2026-12-02T12:00:00").astimezone())
+    row = conn.execute("SELECT mode, rank_delta, rank_shared FROM matches").fetchone()
+    assert (row["mode"], row["rank_delta"], row["rank_shared"]) == ("ranked", None, None)

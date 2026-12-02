@@ -56,6 +56,8 @@
   "quickWin": "Quick win",
   "conceded": "Opponent conceded",
   "youConceded": "You conceded",
+  "rankPoints": "{points} pts",
+  "rankShared": "sum of {count} matches",
   "mulliganCount": "{count, plural, one {# mulligan} other {# mulligans}}",
   "avgPrizes": "Average prizes",
   "taken": "taken",

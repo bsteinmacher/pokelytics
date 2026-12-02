@@ -12,7 +12,7 @@ from pokelytics.classify import classify
 from pokelytics.limitless import Archetype, fetch_archetypes
 from pokelytics.parser import ParsedMatch, UnfinishedLog, battle_identity, parse_battle_file
 from pokelytics.promos import Catalog
-from pokelytics.ranklog import read_rank_csv
+from pokelytics.ranklog import clean_rank_readings, read_rank_csv
 from pokelytics.stats import opening_coin, prize_total, side_stats
 from pokelytics.sets import CardSet, load_sets, set_for_match
 
@@ -78,6 +78,8 @@ CREATE TABLE IF NOT EXISTS matches (
     player_deck_override TEXT,
     opponent_deck_override TEXT,
     mode_override TEXT,
+    rank_delta INTEGER,
+    rank_shared INTEGER,
     battle_log TEXT NOT NULL,
     client_errors INTEGER NOT NULL DEFAULT 0,
     client_log TEXT NOT NULL DEFAULT ''
@@ -131,6 +133,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE matches ADD COLUMN manual INTEGER NOT NULL DEFAULT 0")
     if "coin_caller" not in columns:
         conn.execute("ALTER TABLE matches ADD COLUMN coin_caller TEXT")
+    if "rank_delta" not in columns:
+        conn.execute("ALTER TABLE matches ADD COLUMN rank_delta INTEGER")
+    if "rank_shared" not in columns:
+        conn.execute("ALTER TABLE matches ADD COLUMN rank_shared INTEGER")
     archetype_columns = {row["name"] for row in conn.execute("PRAGMA table_info(archetypes)")}
     if "icon" not in archetype_columns:
         conn.execute("ALTER TABLE archetypes ADD COLUMN icon TEXT")
@@ -347,6 +353,7 @@ def import_logs(
                 added += 1
         conn.commit()
     import_rank_log(conn, logs_dir / "rank.csv")
+    apply_rank_changes(conn)
     return added
 
 
@@ -365,6 +372,89 @@ def import_rank_log(conn: sqlite3.Connection, path: Path) -> int:
     if added:
         conn.commit()
     return added
+
+
+def apply_rank_changes(conn: sqlite3.Connection, now: datetime | None = None) -> None:
+    """Attach each rank change to the match that ended just before it.
+
+    A match with no change becomes casual once its window has closed.
+    A hand-set mode and a manual match are left alone. Build & Battle stays out.
+    """
+    moment = now.astimezone() if now is not None else datetime.now().astimezone()
+    readings = clean_rank_readings(
+        [
+            dict(row)
+            for row in conn.execute(
+                "SELECT id, recorded_at, league, tier, points FROM rank_entries ORDER BY recorded_at, id"
+            )
+        ]
+    )
+    conn.execute("UPDATE matches SET rank_delta = NULL, rank_shared = NULL")
+    if not readings:
+        conn.commit()
+        return
+    coverage = _local_time(readings[0]["recorded_at"])
+    changes = [
+        {"at": _local_time(item["recorded_at"]), "delta": item["delta"]}
+        for item in readings[1:]
+    ]
+    rows = conn.execute(
+        """
+        SELECT id, played_at, mode, mode_override, manual
+        FROM matches
+        ORDER BY played_at, id
+        """
+    ).fetchall()
+    groups: list[dict] = []
+    for row in rows:
+        if row["manual"]:
+            continue
+        if (row["mode_override"] or "") == "casual":
+            continue
+        if (row["mode_override"] or row["mode"]) == "prerelease":
+            continue
+        played = _local_time(row["played_at"])
+        if played < coverage:
+            continue
+        minute = played.replace(second=0, microsecond=0)
+        if groups and groups[-1]["minute"] == minute:
+            groups[-1]["rows"].append(row)
+        else:
+            groups.append({"minute": minute, "rows": [row]})
+    for index, group in enumerate(groups):
+        start = group["minute"]
+        end = groups[index + 1]["minute"] if index + 1 < len(groups) else None
+        owned = [
+            change
+            for change in changes
+            if change["at"] > start and (end is None or change["at"] <= end)
+        ]
+        if owned:
+            numbered = [change["delta"] for change in owned if change["delta"] is not None]
+            delta = None if len(numbered) != len(owned) else sum(numbered)
+            shared = len(group["rows"]) if delta is not None else None
+            for row in group["rows"]:
+                if delta is not None:
+                    conn.execute(
+                        "UPDATE matches SET rank_delta = ?, rank_shared = ? WHERE id = ?",
+                        (delta, shared, row["id"]),
+                    )
+                if row["mode_override"] is None:
+                    conn.execute("UPDATE matches SET mode = 'ranked' WHERE id = ?", (row["id"],))
+            continue
+        if end is None and moment - start < timedelta(minutes=10):
+            continue
+        for row in group["rows"]:
+            if row["mode_override"] is None:
+                conn.execute("UPDATE matches SET mode = 'casual' WHERE id = ?", (row["id"],))
+    conn.commit()
+
+
+def _local_time(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        return parsed.astimezone()
+    return parsed.astimezone()
 
 
 def _same_log_already_kept(conn: sqlite3.Connection, parsed: ParsedMatch) -> tuple[bool, int]:
@@ -1047,7 +1137,7 @@ def rank_history(conn: sqlite3.Connection) -> list[dict]:
         )
     ]
     kept: list[dict] = []
-    for row in rows:
+    for row in clean_rank_readings(rows):
         previous = kept[-1] if kept else None
         if (
             previous is not None
@@ -1058,7 +1148,16 @@ def rank_history(conn: sqlite3.Connection) -> list[dict]:
             kept[-1] = row
             continue
         kept.append(row)
-    return kept
+    return [
+        {
+            "id": row["id"],
+            "recorded_at": row["recorded_at"],
+            "league": row["league"],
+            "tier": row["tier"],
+            "points": row["points"],
+        }
+        for row in kept
+    ]
 
 
 def _activity(rows: list[sqlite3.Row]) -> list[dict]:
@@ -1319,6 +1418,8 @@ def _public_match(row: sqlite3.Row, include_log: bool = False, player_name: str 
         "opponent_deck_guess": row["opponent_deck"],
         "client_errors": row["client_errors"],
         "source_file": row["source_file"],
+        "rank_delta": row["rank_delta"],
+        "rank_shared": row["rank_shared"],
         "prize_total": prize_total(
             effective_mode(row), max(row["player_prizes"] or 0, row["opponent_prizes"] or 0)
         ),
