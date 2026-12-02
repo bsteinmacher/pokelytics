@@ -26,12 +26,13 @@ export function HomePage() {
   const home = query.data;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="@container flex flex-col gap-4">
       <header>
         <h1 className="font-heading text-xl font-medium">{t("title")}</h1>
       </header>
-      <div className="grid gap-3 lg:grid-cols-[1.2fr_1fr]">
-        <Card>
+      <div className="grid items-stretch gap-3 @[1100px]:grid-cols-[minmax(15rem,0.85fr)_minmax(0,1.15fr)_auto]">
+        <RankCard rank={home.rank} history={home.rank_history} />
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>{t("record")}</CardTitle>
             <p className="font-heading text-3xl font-medium tabular-nums">
@@ -48,9 +49,8 @@ export function HomePage() {
             ))}
           </CardContent>
         </Card>
-        <RankCard rank={home.rank} history={home.rank_history} />
+        <ActivityMap activity={home.activity} />
       </div>
-      <ActivityMap activity={home.activity} />
       <div className="grid gap-3 lg:grid-cols-3">
         <Card>
           <CardHeader>
@@ -124,7 +124,7 @@ function RankCard({ rank, history }: { rank: HomeView["rank"]; history: HomeView
   const color = league ? LEAGUE_COLOR[league] : undefined;
 
   return (
-    <Card className="relative">
+    <Card className="relative h-full min-w-0">
       {color ? (
         <span
           aria-hidden="true"
