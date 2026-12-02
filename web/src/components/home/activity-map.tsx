@@ -28,7 +28,7 @@ export function ActivityMap({ activity }: { activity: HomeView["activity"] }) {
   const dayLabel = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
 
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader>
         <CardTitle>{t("activity")}</CardTitle>
         {today ? (
