@@ -51,6 +51,17 @@ class ParsedMatch:
     detected_set: str | None = None
 
 
+def battle_identity(text: str) -> str:
+    """Text used to tell two exports of one battle apart from two battles.
+
+    One export can lose accents and turn bullets into dots. Those copies
+    still describe the same battle.
+    """
+    text = text.replace("\u2022", ".").replace("\ufffd", "")
+    text = "".join(char for char in text if char.isascii())
+    return " ".join(text.split())
+
+
 def clean_battle_text(raw: bytes | str) -> str:
     if isinstance(raw, str):
         raw = raw.encode("utf-8", "surrogateescape")

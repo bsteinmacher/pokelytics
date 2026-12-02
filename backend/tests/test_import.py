@@ -102,6 +102,66 @@ def test_a_second_export_of_the_same_log_is_not_stored(tmp_path):
     assert [row["source_file"] for row in rows] == [first.name, second.name]
 
 
+BROKEN = """Setup
+   . (me1_167) Buddy-Buddy Poffin
+DIDIZADA played Pok\ufffdmon.
+Opponent conceded. DIDIZADA wins.
+"""
+
+GOOD = """Setup
+   • (me1_167) Buddy-Buddy Poffin
+DIDIZADA played Pokémon.
+Opponent conceded. DIDIZADA wins.
+"""
+
+
+def test_a_garbled_unknown_export_gives_way_to_the_finished_log(tmp_path):
+    folder = tmp_path / "matches"
+    folder.mkdir()
+    unknown = folder / "2026-12-02_1512_vs-dwikaputra_unknown.txt"
+    finished = folder / "2026-12-02_1512_vs-dwikaputra_win.txt"
+    unknown.write_text(BROKEN, encoding="utf-8")
+    finished.write_text(GOOD, encoding="utf-8")
+    conn = connect(tmp_path / "pokelytics.sqlite")
+
+    assert import_logs(conn, tmp_path, "DIDIZADA", []) == 1
+    assert import_logs(conn, tmp_path, "DIDIZADA", []) == 0
+    rows = conn.execute("SELECT source_file, battle_log FROM matches").fetchall()
+    assert [row["source_file"] for row in rows] == [finished.name]
+    assert "Pokémon" in rows[0]["battle_log"]
+
+
+def test_a_stored_garbled_copy_is_replaced_by_the_finished_log(tmp_path):
+    folder = tmp_path / "matches"
+    folder.mkdir()
+    unknown = folder / "2026-12-02_1512_vs-dwikaputra_unknown.txt"
+    finished = folder / "2026-12-02_1512_vs-dwikaputra_win.txt"
+    unknown.write_text(BROKEN, encoding="utf-8")
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    import_logs(conn, tmp_path, "DIDIZADA", [])
+    finished.write_text(GOOD, encoding="utf-8")
+    kept = conn.execute("SELECT id FROM matches").fetchone()["id"]
+    conn.execute(
+        """
+        INSERT INTO matches (
+            source_file, played_at, opponent, result, reason, won_coin, went_first,
+            player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
+            battle_log
+        )
+        SELECT ?, '2026-12-02T15:12:00', opponent, result, reason, won_coin, went_first,
+            player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
+            ?
+        FROM matches WHERE id = ?
+        """,
+        (finished.name, GOOD, kept),
+    )
+    conn.commit()
+
+    assert import_logs(conn, tmp_path, "DIDIZADA", []) == 0
+    rows = conn.execute("SELECT source_file FROM matches").fetchall()
+    assert [row["source_file"] for row in rows] == [finished.name]
+
+
 def test_an_existing_duplicate_is_dropped_on_the_next_import(tmp_path):
     folder = tmp_path / "matches"
     folder.mkdir()
