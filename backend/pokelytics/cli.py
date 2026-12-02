@@ -13,7 +13,7 @@ from pathlib import Path
 from pokelytics.config import ROOT
 
 API_PORT = 8787
-WEB_PORT = 3000
+WEB_PORT = 3100
 
 
 def main() -> None:

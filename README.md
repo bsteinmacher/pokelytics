@@ -17,7 +17,7 @@ cd web && npm install && cd ..
 .venv/bin/pokelytics serve
 ```
 
-Open http://127.0.0.1:3000 . The API stays on http://127.0.0.1:8787 and is not opened directly. `pokelytics serve` builds the web app the first time, then starts both. If either one stops, both stop.
+Open http://127.0.0.1:3100 . The API stays on http://127.0.0.1:8787 and is not opened directly. `pokelytics serve` builds the web app the first time, then starts both. If either one stops, both stop.
 
 For development, run the two processes yourself:
 
