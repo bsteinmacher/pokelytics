@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ArtWash } from "@/components/art/deck-art";
+import { RankPoints } from "@/components/history/rank-points";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -185,6 +186,7 @@ export function MatchDetail({ id }: { id: number }) {
               {common(`result.${match.result}`)}
             </h1>
             <Badge variant="secondary">{common(`modes.${match.mode as "ranked"}`)}</Badge>
+            <RankPoints delta={match.rank_delta} shared={match.rank_shared} />
             {setLabel ? <Badge variant="outline">{setLabel}</Badge> : null}
             {match.manual ? <Badge variant="outline">{t("noLog")}</Badge> : null}
           </div>

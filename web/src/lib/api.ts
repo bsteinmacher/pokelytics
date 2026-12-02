@@ -129,6 +129,8 @@ export type Match = {
   opponent_deck_guess: string | null;
   client_errors: number;
   prize_total: number;
+  rank_delta: number | null;
+  rank_shared: number | null;
   brief: { player: SideBrief; opponent: SideBrief };
   sides?: {
     player: Side;

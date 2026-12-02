@@ -90,7 +90,6 @@ def test_rank_csv_imports_once_and_ignores_a_repeated_score(tmp_path):
     assert [(item["league"], item["points"]) for item in shown] == [
         ("master", 1433),
         ("master", 1445),
-        ("great", 280),
     ]
 
     conn.execute(
@@ -99,7 +98,7 @@ def test_rank_csv_imports_once_and_ignores_a_repeated_score(tmp_path):
     )
     conn.commit()
     history = home_view(conn, None, None)["rank_history"]
-    assert [item["points"] for item in history] == [1433, 1445, 280]
+    assert [item["points"] for item in history] == [1433, 1445]
 
 
 def test_match_import_also_reads_the_rank_file(tmp_path):

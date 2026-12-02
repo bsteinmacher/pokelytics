@@ -74,6 +74,38 @@ def _reading(row: dict) -> dict | None:
     }
 
 
+# A real match moves the score by much less than this. The climb into Master
+# restarts the score near 1500, so that one jump is kept without a delta.
+_JUMP_LIMIT = 200
+
+
+def clean_rank_readings(readings: list[dict]) -> list[dict]:
+    """Drop a flickering frame and a jump that is not a climb into Master.
+
+    The first kept reading is the baseline and has no delta. A later climb
+    into Master is kept with delta None, because the score starts over.
+    """
+    ordered = sorted(readings, key=lambda item: (item["recorded_at"], item.get("id") or 0))
+    kept: list[dict] = []
+    for reading in ordered:
+        if not kept:
+            kept.append({**reading, "delta": None})
+            continue
+        previous = kept[-1]
+        points = reading["points"]
+        before = previous["points"]
+        if points is None or before is None:
+            kept.append({**reading, "delta": None})
+            continue
+        if points == before:
+            continue
+        promotion = reading["league"] == "master" and previous["league"] != "master"
+        if abs(points - before) > _JUMP_LIMIT and not promotion:
+            continue
+        kept.append({**reading, "delta": None if promotion else points - before})
+    return kept
+
+
 def _tier(league: str, points: int) -> str:
     if league == "master":
         return "master"

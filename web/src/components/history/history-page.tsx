@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArtWash } from "@/components/art/deck-art";
 import { AddMatchDialog } from "@/components/history/add-match-dialog";
+import { RankPoints } from "@/components/history/rank-points";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -478,6 +479,7 @@ function MatchRow({
                     {common(`modes.${match.mode as "ranked" | "prerelease" | "casual"}`)}
                   </Badge>
                 )}
+                <RankPoints delta={match.rank_delta} shared={match.rank_shared} />
                 {!inRun && setLabel ? <Badge variant="outline">{setLabel}</Badge> : null}
                 {match.manual ? <Badge variant="outline">{history("noLog")}</Badge> : null}
               </div>
