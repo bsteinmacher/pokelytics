@@ -10,7 +10,7 @@ from pathlib import Path
 from pokelytics.build_battle import detect
 from pokelytics.classify import classify
 from pokelytics.limitless import Archetype, fetch_archetypes
-from pokelytics.parser import ParsedMatch, UnfinishedLog, parse_battle_file
+from pokelytics.parser import ParsedMatch, UnfinishedLog, battle_identity, parse_battle_file
 from pokelytics.promos import Catalog
 from pokelytics.ranklog import read_rank_csv
 from pokelytics.stats import opening_coin, prize_total, side_stats
@@ -340,9 +340,10 @@ def import_logs(
                 parsed = parse_battle_file(path, player_name)
             except UnfinishedLog:
                 continue
-            if _same_log_already_kept(conn, parsed):
+            skip, dropped = _same_log_already_kept(conn, parsed)
+            if skip:
                 continue
-            if _upsert(conn, parsed, sets, catalog, decks_by_set):
+            if _upsert(conn, parsed, sets, catalog, decks_by_set) and dropped == 0:
                 added += 1
         conn.commit()
     import_rank_log(conn, logs_dir / "rank.csv")
@@ -366,32 +367,46 @@ def import_rank_log(conn: sqlite3.Connection, path: Path) -> int:
     return added
 
 
-def _same_log_already_kept(conn: sqlite3.Connection, parsed: ParsedMatch) -> bool:
-    """A second export of the same battle is the same text under a later file name."""
+def _same_log_already_kept(conn: sqlite3.Connection, parsed: ParsedMatch) -> tuple[bool, int]:
+    """A second export of the same battle stays out, even if one copy is garbled.
+
+    The finished win or loss file wins over the unknown copy. Otherwise the
+    earlier file name stays.
+    """
     text = parsed.battle_text.strip()
-    if not text:
-        return False
-    others = conn.execute(
+    identity = battle_identity(text)
+    if not text or not identity:
+        return False, 0
+    rows = conn.execute(
         """
-        SELECT id, source_file FROM matches
-        WHERE manual = 0 AND source_file != ? AND battle_log = ?
+        SELECT id, source_file, battle_log FROM matches
+        WHERE manual = 0 AND source_file != ?
         """,
-        (parsed.source_file, parsed.battle_text),
+        (parsed.source_file,),
     ).fetchall()
-    earlier = [row for row in others if row["source_file"] < parsed.source_file]
-    if earlier:
+    others = [row for row in rows if battle_identity(row["battle_log"] or "") == identity]
+    incoming = _export_rank(parsed.source_file, text)
+    if any(_export_rank(row["source_file"], row["battle_log"] or "") <= incoming for row in others):
         own = conn.execute(
             "SELECT id FROM matches WHERE source_file = ?",
             (parsed.source_file,),
         ).fetchone()
         if own is not None:
-            conn.execute("DELETE FROM cards_seen WHERE match_id = ?", (own["id"],))
-            conn.execute("DELETE FROM matches WHERE id = ?", (own["id"],))
-        return True
+            _delete_match_row(conn, own["id"])
+        return True, 0
     for row in others:
-        conn.execute("DELETE FROM cards_seen WHERE match_id = ?", (row["id"],))
-        conn.execute("DELETE FROM matches WHERE id = ?", (row["id"],))
-    return False
+        _delete_match_row(conn, row["id"])
+    return False, len(others)
+
+
+def _export_rank(source_file: str, text: str) -> tuple[int, int, str]:
+    unfinished = source_file.endswith("_unknown.txt")
+    return (int(unfinished), text.count("\ufffd"), source_file)
+
+
+def _delete_match_row(conn: sqlite3.Connection, match_id: int) -> None:
+    conn.execute("DELETE FROM cards_seen WHERE match_id = ?", (match_id,))
+    conn.execute("DELETE FROM matches WHERE id = ?", (match_id,))
 
 
 def _registered_decks(conn: sqlite3.Connection) -> dict[str, list[str]]:
