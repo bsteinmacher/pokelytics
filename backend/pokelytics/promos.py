@@ -13,6 +13,9 @@ from pokelytics.sets import CardSet
 
 _CODE = re.compile(r"^[a-z][a-z0-9]*(?:-\d+)?_\d+$")
 _FAMILY = re.compile(r"^([A-Za-z][A-Za-z' .-]*)_\d+$")
+# A fossil line is stored as one marker plus a comma-separated chain:
+# "MAntique Armor Fossil_2007,Armor Fossil Shieldon_2007".
+_CHAIN = re.compile(r"^.([A-Z][A-Za-z' .-]*?)_\d+")
 _PROMO_ID = re.compile(r"([A-Za-z][A-Za-z0-9]*)_(mebsp_\d+)_")
 _DATE = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})")
 
@@ -74,10 +77,14 @@ def _read_strings(strings: list[str], families: dict[str, str], promos: dict[str
 def _family_after(strings: list[str], index: int) -> str | None:
     if index + 1 >= len(strings):
         return None
-    match = _FAMILY.match(strings[index + 1])
-    if not match:
-        return None
-    return match.group(1)
+    text = strings[index + 1]
+    match = _FAMILY.match(text)
+    if match:
+        return match.group(1)
+    chain = _CHAIN.match(text)
+    if chain:
+        return chain.group(1).strip()
+    return None
 
 
 def _promo_details(strings: list[str], index: int, code: str) -> tuple[str | None, datetime | None]:

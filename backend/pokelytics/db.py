@@ -604,7 +604,7 @@ def _upsert(
     )
     if found and prerelease_available(conn, found["set_code"]):
         _apply_build_battle(conn, match_id, found)
-    elif not parsed.cards and parsed.source_file.endswith("_unknown.txt"):
+    elif not parsed.cards:
         _attach_cardless_log(conn, match_id, parsed.played_at)
     return created
 
@@ -614,12 +614,12 @@ def _attach_cardless_log(conn: sqlite3.Connection, match_id: int, played_at: str
     played = datetime.fromisoformat(played_at)
     runs = conn.execute(
         """
-        SELECT prerelease_runs.id, prerelease_runs.set_code,
+        SELECT prerelease_runs.id, prerelease_runs.set_code, prerelease_runs.deck_name,
                MIN(matches.played_at) AS first_at,
                MAX(matches.played_at) AS last_at
         FROM prerelease_runs
         JOIN matches ON matches.run_id = prerelease_runs.id
-        GROUP BY prerelease_runs.id
+        GROUP BY prerelease_runs.id, prerelease_runs.set_code, prerelease_runs.deck_name
         HAVING COUNT(matches.id) < 5
         ORDER BY MAX(matches.played_at) DESC
         """
@@ -638,10 +638,12 @@ def _attach_cardless_log(conn: sqlite3.Connection, match_id: int, played_at: str
     conn.execute(
         """
         UPDATE matches
-        SET mode = 'prerelease', prerelease_set = ?, run_id = ?
+        SET mode = 'prerelease', prerelease_set = ?,
+            prerelease_deck = COALESCE(NULLIF(prerelease_deck, ''), ?),
+            run_id = ?
         WHERE id = ? AND mode_override IS NULL
         """,
-        (chosen["set_code"], chosen["id"], match_id),
+        (chosen["set_code"], chosen["deck_name"], chosen["id"], match_id),
     )
 
 

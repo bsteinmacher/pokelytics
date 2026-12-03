@@ -132,6 +132,32 @@ def test_table_strings_give_the_promo_name_family_and_date(tmp_path):
     assert promo.family == "Trapinch"
     assert promo.released_at == PROMO_DAY
 
+    _write_table(
+        tmp_path / "card-database-me5_0_en_0.0.json",
+        [
+            "2026-07-16T17:00:00.0000000Z",
+            "me5_62",
+            "MAntique Armor Fossil_2007,Armor Fossil Shieldon_2007,Unidentified Fossil_2007",
+            "2026-07-16T17:00:00.0000000Z",
+            "me5_72",
+            "Antique Armor Fossil_0000",
+            "Bastiodon",
+            "+Bastiodon_mebsp_85_std_RareHolo_SvHolo_Holo",
+            "2026-07-16T17:00:00.0000000Z",
+            "mebsp_85",
+            "MAntique Armor Fossil_2006,Armor Fossil Shieldon_2006,Unidentified Fossil_2006",
+        ],
+    )
+    fossil = load_catalog(
+        tmp_path,
+        [ME2, CardSet("me5", "Pitch Black", datetime(2026, 7, 16, 17, tzinfo=timezone.utc), None)],
+    )
+    assert fossil.families["me5_62"] == "Antique Armor Fossil"
+    assert fossil.families["me5_72"] == "Antique Armor Fossil"
+    bastiodon = next(item for item in fossil.promos if item.code == "mebsp_85")
+    assert bastiodon.name == "Bastiodon"
+    assert bastiodon.family == "Antique Armor Fossil"
+
 
 def test_import_marks_the_match_and_keeps_an_override(tmp_path):
     logs = tmp_path / "matches"

@@ -94,11 +94,16 @@ def parse_battle_file(path: Path, player_name: str) -> ParsedMatch:
     parsed = parse_battle_text(text, player_name)
     parsed.played_at = played_at
     named = match.group("result")
-    if named in {"win", "loss"}:
-        parsed.result = named
-    elif " wins." not in text:
+    if named == "unknown" and " wins." not in text:
         raise UnfinishedLog(path.name)
-    parsed.opponent = match.group("rest")
+    filename_opponent = match.group("rest")
+    # A concede during the coin flip can be saved under the local player's name.
+    if filename_opponent.casefold() != player_name.casefold():
+        parsed.opponent = filename_opponent
+        if named in {"win", "loss"}:
+            parsed.result = named
+    elif " wins." not in text and named in {"win", "loss"}:
+        parsed.result = named
     parsed.source_file = path.name
     parsed.battle_text = text
     client = path.with_name(path.stem + "_client.log")
