@@ -1,0 +1,3162 @@
+[
+  {
+    "set_code": "me1",
+    "name": "Meganium",
+    "cards": [
+      {
+        "name": "Meganium",
+        "printed": "001",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "1"
+      },
+      {
+        "name": "Meganium",
+        "printed": "010/132",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "10"
+      },
+      {
+        "name": "Bayleef",
+        "printed": "009/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "9"
+      },
+      {
+        "name": "Chikorita",
+        "printed": "008/132",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "8"
+      },
+      {
+        "name": "Exeggutor",
+        "printed": "005/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "5"
+      },
+      {
+        "name": "Exeggcute",
+        "printed": "004/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "4"
+      },
+      {
+        "name": "Celebi",
+        "printed": "012/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "12"
+      },
+      {
+        "name": "Dhelmise",
+        "printed": "018/132",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "18"
+      },
+      {
+        "name": "Drayton",
+        "printed": "174/191",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "119"
+      },
+      {
+        "name": "Brock's Scouting",
+        "printed": "146/159",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lacey",
+        "printed": "139/142",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lana's Aid",
+        "printed": "155/167",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Bug Catching Set",
+        "printed": "143/167",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Buddy-Buddy Poffin",
+        "printed": "144/162",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Air Balloon",
+        "printed": "079/086",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Festival Grounds",
+        "printed": "149/167",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Forest of Vitality",
+        "printed": "117/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "117"
+      },
+      {
+        "name": "Basic Grass Energy",
+        "printed": "MEE 001",
+        "count": 13,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "1"
+      }
+    ]
+  },
+  {
+    "set_code": "me1",
+    "name": "Inteleon",
+    "cards": [
+      {
+        "name": "Inteleon",
+        "printed": "002",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "2"
+      },
+      {
+        "name": "Inteleon",
+        "printed": "041/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "41"
+      },
+      {
+        "name": "Drizzile",
+        "printed": "040/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "40"
+      },
+      {
+        "name": "Sobble",
+        "printed": "039/132",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "39"
+      },
+      {
+        "name": "Frosmoth",
+        "printed": "043/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "43"
+      },
+      {
+        "name": "Snom",
+        "printed": "042/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "42"
+      },
+      {
+        "name": "Mantine",
+        "printed": "032/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "32"
+      },
+      {
+        "name": "Drayton",
+        "printed": "174/191",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "119"
+      },
+      {
+        "name": "Brock's Scouting",
+        "printed": "146/159",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lacey",
+        "printed": "139/142",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lana's Aid",
+        "printed": "155/167",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Rare Candy",
+        "printed": "125/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "125"
+      },
+      {
+        "name": "Buddy-Buddy Poffin",
+        "printed": "144/162",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Dusk Ball",
+        "printed": "175/191",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ultra Ball",
+        "printed": "131/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "131"
+      },
+      {
+        "name": "Surfing Beach",
+        "printed": "129/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "129"
+      },
+      {
+        "name": "Basic Water Energy",
+        "printed": "MEE 003",
+        "count": 12,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "3"
+      }
+    ]
+  },
+  {
+    "set_code": "me1",
+    "name": "Alakazam",
+    "cards": [
+      {
+        "name": "Alakazam",
+        "printed": "003",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "3"
+      },
+      {
+        "name": "Kadabra",
+        "printed": "055/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "55"
+      },
+      {
+        "name": "Abra",
+        "printed": "054/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "54"
+      },
+      {
+        "name": "Grumpig",
+        "printed": "063/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "63"
+      },
+      {
+        "name": "Spoink",
+        "printed": "062/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "62"
+      },
+      {
+        "name": "Xerneas",
+        "printed": "064/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "64"
+      },
+      {
+        "name": "Jynx",
+        "printed": "057/132",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "57"
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "119"
+      },
+      {
+        "name": "Brock's Scouting",
+        "printed": "146/159",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ciphermaniac's Codebreaking",
+        "printed": "145/162",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Emcee's Hype",
+        "printed": "163/182",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Kieran",
+        "printed": "154/167",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lana's Aid",
+        "printed": "155/167",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Deduction Kit",
+        "printed": "171/191",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Dusk Ball",
+        "printed": "175/191",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Buddy-Buddy Poffin",
+        "printed": "144/162",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Redeemable Ticket",
+        "printed": "156/159",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Mystery Garden",
+        "printed": "122/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "122"
+      },
+      {
+        "name": "Basic Psychic Energy",
+        "printed": "MEE 005",
+        "count": 13,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "5"
+      }
+    ]
+  },
+  {
+    "set_code": "me1",
+    "name": "Lunatone",
+    "cards": [
+      {
+        "name": "Lunatone",
+        "printed": "004",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "4"
+      },
+      {
+        "name": "Garganacl",
+        "printed": "084/132",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "84"
+      },
+      {
+        "name": "Naclstack",
+        "printed": "083/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "83"
+      },
+      {
+        "name": "Nacli",
+        "printed": "082/132",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "82"
+      },
+      {
+        "name": "Solrock",
+        "printed": "075/132",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "75"
+      },
+      {
+        "name": "Hariyama",
+        "printed": "073/132",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "73"
+      },
+      {
+        "name": "Makuhita",
+        "printed": "072/132",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "me1",
+        "number": "72"
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "119"
+      },
+      {
+        "name": "Brock's Scouting",
+        "printed": "146/159",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Drayton",
+        "printed": "174/191",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Kieran",
+        "printed": "154/167",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lacey",
+        "printed": "139/142",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lana's Aid",
+        "printed": "155/167",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Fighting Gong",
+        "printed": "116/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "116"
+      },
+      {
+        "name": "Rare Candy",
+        "printed": "125/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "125"
+      },
+      {
+        "name": "Redeemable Ticket",
+        "printed": "156/159",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ultra Ball",
+        "printed": "131/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "me1",
+        "number": "131"
+      },
+      {
+        "name": "Lively Stadium",
+        "printed": "180/191",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Fighting Energy",
+        "printed": "MEE 006",
+        "count": 13,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "6"
+      }
+    ]
+  },
+  {
+    "set_code": "me2",
+    "name": "Ceruledge",
+    "cards": [
+      {
+        "name": "Ceruledge",
+        "printed": "014",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "14"
+      },
+      {
+        "name": "Ceruledge",
+        "printed": "020/094",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "20"
+      },
+      {
+        "name": "Charcadet",
+        "printed": "019/094",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "19"
+      },
+      {
+        "name": "Moltres",
+        "printed": "014/094",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "14"
+      },
+      {
+        "name": "Firebreather",
+        "printed": "089/094",
+        "count": 3,
+        "section": "trainer",
+        "set_code": "me2",
+        "number": "89"
+      },
+      {
+        "name": "Hilda",
+        "printed": "084/086",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Energy Retrieval",
+        "printed": "082/086",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ultra Ball",
+        "printed": "131/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Switch",
+        "printed": "130/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Fire Energy",
+        "printed": "MEE 002",
+        "count": 16,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "2"
+      }
+    ]
+  },
+  {
+    "set_code": "me2",
+    "name": "Zacian",
+    "cards": [
+      {
+        "name": "Zacian",
+        "printed": "015",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "15"
+      },
+      {
+        "name": "Zacian",
+        "printed": "045/094",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "45"
+      },
+      {
+        "name": "Alcremie",
+        "printed": "044/094",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "44"
+      },
+      {
+        "name": "Milcery",
+        "printed": "043/094",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "43"
+      },
+      {
+        "name": "Mimikyu",
+        "printed": "042/094",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "42"
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Brock's Scouting",
+        "printed": "146/159",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Drayton",
+        "printed": "174/191",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Hilda",
+        "printed": "084/086",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Iris's Fighting Spirit",
+        "printed": "149/159",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ultra Ball",
+        "printed": "131/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Wondrous Patch",
+        "printed": "094/094",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me2",
+        "number": "94"
+      },
+      {
+        "name": "Switch",
+        "printed": "130/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Psychic Energy",
+        "printed": "MEE 005",
+        "count": 13,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "5"
+      }
+    ]
+  },
+  {
+    "set_code": "me2",
+    "name": "Flygon",
+    "cards": [
+      {
+        "name": "Flygon",
+        "printed": "016",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "16"
+      },
+      {
+        "name": "Flygon",
+        "printed": "053/094",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "53"
+      },
+      {
+        "name": "Vibrava",
+        "printed": "052/094",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "52"
+      },
+      {
+        "name": "Trapinch",
+        "printed": "051/094",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "51"
+      },
+      {
+        "name": "Gliscor",
+        "printed": "050/094",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "50"
+      },
+      {
+        "name": "Gligar",
+        "printed": "049/094",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "49"
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Dawn",
+        "printed": "087/094",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me2",
+        "number": "87"
+      },
+      {
+        "name": "Hilda",
+        "printed": "084/086",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Dusk Ball",
+        "printed": "175/191",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Fighting Gong",
+        "printed": "116/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Premium Power Pro",
+        "printed": "124/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Rare Candy",
+        "printed": "125/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Switch",
+        "printed": "130/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Fighting Energy",
+        "printed": "MEE 006",
+        "count": 11,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "6"
+      }
+    ]
+  },
+  {
+    "set_code": "me2",
+    "name": "Toxtricity",
+    "cards": [
+      {
+        "name": "Toxtricity",
+        "printed": "017",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "17"
+      },
+      {
+        "name": "Toxtricity",
+        "printed": "068/094",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "68"
+      },
+      {
+        "name": "Toxel",
+        "printed": "067/094",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "67"
+      },
+      {
+        "name": "Krookodile",
+        "printed": "066/094",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "66"
+      },
+      {
+        "name": "Krokorok",
+        "printed": "065/094",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "65"
+      },
+      {
+        "name": "Sandile",
+        "printed": "064/094",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "64"
+      },
+      {
+        "name": "Absol",
+        "printed": "063/094",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me2",
+        "number": "63"
+      },
+      {
+        "name": "Grimsley's Move",
+        "printed": "090/094",
+        "count": 3,
+        "section": "trainer",
+        "set_code": "me2",
+        "number": "90"
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Brock's Scouting",
+        "printed": "146/159",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Dusk Ball",
+        "printed": "175/191",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Rare Candy",
+        "printed": "125/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Energy Recycler",
+        "printed": "164/182",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Switch",
+        "printed": "130/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Darkness Energy",
+        "printed": "MEE 007",
+        "count": 12,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "7"
+      }
+    ]
+  },
+  {
+    "set_code": "me3",
+    "name": "Serperior",
+    "cards": [
+      {
+        "name": "Serperior",
+        "printed": "064",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "64"
+      },
+      {
+        "name": "Serperior",
+        "printed": "006/088",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "6"
+      },
+      {
+        "name": "Servine",
+        "printed": "005/088",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "5"
+      },
+      {
+        "name": "Snivy",
+        "printed": "004/088",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "4"
+      },
+      {
+        "name": "Shaymin",
+        "printed": "003/088",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "3"
+      },
+      {
+        "name": "Dawn",
+        "printed": "087/094",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Drayton",
+        "printed": "174/191",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lacey",
+        "printed": "139/142",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lana's Aid",
+        "printed": "155/167",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Rosa's Encouragement",
+        "printed": "084/088",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "me3",
+        "number": "84"
+      },
+      {
+        "name": "Surfer",
+        "printed": "200/217",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Bug Catching Set",
+        "printed": "143/167",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Buddy-Buddy Poffin",
+        "printed": "144/162",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ultra Ball",
+        "printed": "131/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Forest of Vitality",
+        "printed": "117/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Growing Energy",
+        "printed": "086/088",
+        "count": 2,
+        "section": "energy",
+        "set_code": "me3",
+        "number": "86"
+      },
+      {
+        "name": "Basic Grass Energy",
+        "printed": "MEE 001",
+        "count": 6,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "1"
+      }
+    ]
+  },
+  {
+    "set_code": "me3",
+    "name": "Barbaracle",
+    "cards": [
+      {
+        "name": "Barbaracle",
+        "printed": "065",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "65"
+      },
+      {
+        "name": "Barbaracle",
+        "printed": "043/088",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "43"
+      },
+      {
+        "name": "Binacle",
+        "printed": "042/088",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "42"
+      },
+      {
+        "name": "Landorus",
+        "printed": "041/088",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "41"
+      },
+      {
+        "name": "Hawlucha",
+        "printed": "046/088",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "46"
+      },
+      {
+        "name": "Drayton",
+        "printed": "174/191",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Hilda",
+        "printed": "084/086",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Colress's Tenacity",
+        "printed": "057/064",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lacey",
+        "printed": "139/142",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Surfer",
+        "printed": "200/217",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Tarragon",
+        "printed": "085/088",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "me3",
+        "number": "85"
+      },
+      {
+        "name": "Fighting Gong",
+        "printed": "116/132",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me3",
+        "number": "81"
+      },
+      {
+        "name": "Enhanced Hammer",
+        "printed": "148/167",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Premium Power Pro",
+        "printed": "124/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Gravity Mountain",
+        "printed": "177/191",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Rocky Energy",
+        "printed": "087/088",
+        "count": 2,
+        "section": "energy",
+        "set_code": "me3",
+        "number": "87"
+      },
+      {
+        "name": "Basic Fighting Energy",
+        "printed": "MEE 006",
+        "count": 9,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "6"
+      }
+    ]
+  },
+  {
+    "set_code": "me3",
+    "name": "Tyrantrum",
+    "cards": [
+      {
+        "name": "Tyrantrum",
+        "printed": "066",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "66"
+      },
+      {
+        "name": "Tyrantrum",
+        "printed": "045/088",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "45"
+      },
+      {
+        "name": "Tyrunt",
+        "printed": "044/088",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "44"
+      },
+      {
+        "name": "Hawlucha",
+        "printed": "046/088",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "46"
+      },
+      {
+        "name": "Drayton",
+        "printed": "174/191",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Team Rocket's Petrel",
+        "printed": "176/182",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Antique Jaw Fossil",
+        "printed": "068/088",
+        "count": 4,
+        "section": "trainer",
+        "set_code": "me3",
+        "number": "68"
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 4,
+        "section": "trainer",
+        "set_code": "me3",
+        "number": "81"
+      },
+      {
+        "name": "Team Rocket's Factory",
+        "printed": "173/182",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Rocky Energy",
+        "printed": "086/088",
+        "count": 4,
+        "section": "energy",
+        "set_code": "me3",
+        "number": "86"
+      },
+      {
+        "name": "Mist Energy",
+        "printed": "161/162",
+        "count": 2,
+        "section": "energy",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Fighting Energy",
+        "printed": "MEE 006",
+        "count": 5,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "6"
+      }
+    ]
+  },
+  {
+    "set_code": "me3",
+    "name": "Doublade",
+    "cards": [
+      {
+        "name": "Doublade",
+        "printed": "067",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "67"
+      },
+      {
+        "name": "Aegislash",
+        "printed": "058/088",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "58"
+      },
+      {
+        "name": "Doublade",
+        "printed": "057/088",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "57"
+      },
+      {
+        "name": "Honedge",
+        "printed": "056/088",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "56"
+      },
+      {
+        "name": "Klefki",
+        "printed": "059/088",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me3",
+        "number": "59"
+      },
+      {
+        "name": "Dawn",
+        "printed": "087/094",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Hilda",
+        "printed": "084/086",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Colress's Tenacity",
+        "printed": "057/064",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lacey",
+        "printed": "139/142",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lana's Aid",
+        "printed": "155/167",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Waitress",
+        "printed": "215/217",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Buddy-Buddy Poffin",
+        "printed": "144/162",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me3",
+        "number": "81"
+      },
+      {
+        "name": "Enhanced Hammer",
+        "printed": "148/167",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Full Metal Lab",
+        "printed": "148/162",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ignition Energy",
+        "printed": "086/086",
+        "count": 4,
+        "section": "energy",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Metal Energy",
+        "printed": "MEE 008",
+        "count": 7,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "8"
+      }
+    ]
+  },
+  {
+    "set_code": "me4",
+    "name": "Delphox",
+    "cards": [
+      {
+        "name": "Delphox",
+        "printed": "074",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "74"
+      },
+      {
+        "name": "Delphox",
+        "printed": "013/086",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "13"
+      },
+      {
+        "name": "Braixen",
+        "printed": "012/086",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "12"
+      },
+      {
+        "name": "Fennekin",
+        "printed": "011/086",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "11"
+      },
+      {
+        "name": "Ninetales",
+        "printed": "009/086",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "9"
+      },
+      {
+        "name": "Vulpix",
+        "printed": "008/086",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "8"
+      },
+      {
+        "name": "Hilda",
+        "printed": "084/086",
+        "count": 2,
+        "section": "trainer",
+        "set_code": "me4",
+        "number": "84"
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Waitress",
+        "printed": "215/217",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Surfer",
+        "printed": "200/217",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Buddy-Buddy Poffin",
+        "printed": "184/217",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Energy Recycler",
+        "printed": "164/182",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Rare Candy",
+        "printed": "125/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Switch",
+        "printed": "130/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Fire Energy",
+        "printed": "MEE 002",
+        "count": 11,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "2"
+      }
+    ]
+  },
+  {
+    "set_code": "me4",
+    "name": "Ampharos",
+    "cards": [
+      {
+        "name": "Ampharos",
+        "printed": "075",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "75"
+      },
+      {
+        "name": "Ampharos",
+        "printed": "029/086",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "29"
+      },
+      {
+        "name": "Flaaffy",
+        "printed": "028/086",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "28"
+      },
+      {
+        "name": "Mareep",
+        "printed": "027/086",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "27"
+      },
+      {
+        "name": "Emolga",
+        "printed": "030/086",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "30"
+      },
+      {
+        "name": "Dawn",
+        "printed": "087/094",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Judge",
+        "printed": "076/088",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Canari",
+        "printed": "185/217",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Surfer",
+        "printed": "200/217",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Buddy-Buddy Poffin",
+        "printed": "184/217",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Rare Candy",
+        "printed": "125/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Switch",
+        "printed": "130/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ultra Ball",
+        "printed": "213/217",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Lightning Energy",
+        "printed": "MEE 004",
+        "count": 11,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "4"
+      }
+    ]
+  },
+  {
+    "set_code": "me4",
+    "name": "Crobat",
+    "cards": [
+      {
+        "name": "Crobat",
+        "printed": "076",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "76"
+      },
+      {
+        "name": "Crobat",
+        "printed": "051/086",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "51"
+      },
+      {
+        "name": "Golbat",
+        "printed": "050/086",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "50"
+      },
+      {
+        "name": "Zubat",
+        "printed": "049/086",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "49"
+      },
+      {
+        "name": "Qwilfish",
+        "printed": "052/086",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "52"
+      },
+      {
+        "name": "Grimsley's Move",
+        "printed": "090/094",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Iris's Fighting Spirit",
+        "printed": "190/217",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Urbain",
+        "printed": "214/217",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Surfer",
+        "printed": "200/217",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Buddy-Buddy Poffin",
+        "printed": "184/217",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Switch",
+        "printed": "130/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Punk Helmet",
+        "printed": "092/094",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Darkness Energy",
+        "printed": "MEE 007",
+        "count": 10,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "7"
+      }
+    ]
+  },
+  {
+    "set_code": "me4",
+    "name": "Goodra",
+    "cards": [
+      {
+        "name": "Goodra",
+        "printed": "077",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "77"
+      },
+      {
+        "name": "Goodra",
+        "printed": "068/086",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "68"
+      },
+      {
+        "name": "Sliggoo",
+        "printed": "067/086",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "67"
+      },
+      {
+        "name": "Goomy",
+        "printed": "066/086",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "66"
+      },
+      {
+        "name": "Meowstic",
+        "printed": "037/086",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "37"
+      },
+      {
+        "name": "Espurr",
+        "printed": "036/086",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me4",
+        "number": "36"
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Dawn",
+        "printed": "087/094",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Emma",
+        "printed": "077/086",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "me4",
+        "number": "77"
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Buddy-Buddy Poffin",
+        "printed": "184/217",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Switch",
+        "printed": "130/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Energy Search",
+        "printed": "072/088",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Psychic Energy",
+        "printed": "MEE 005",
+        "count": 6,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "5"
+      },
+      {
+        "name": "Basic Water Energy",
+        "printed": "MEE 003",
+        "count": 5,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "3"
+      }
+    ]
+  },
+  {
+    "set_code": "me5",
+    "name": "Miraidon",
+    "cards": [
+      {
+        "name": "Miraidon",
+        "printed": "082",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "82"
+      },
+      {
+        "name": "Miraidon",
+        "printed": "028/084",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "28"
+      },
+      {
+        "name": "Vikavolt",
+        "printed": "026/084",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "26"
+      },
+      {
+        "name": "Charjabug",
+        "printed": "025/084",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "25"
+      },
+      {
+        "name": "Grubbin",
+        "printed": "002/084",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "2"
+      },
+      {
+        "name": "Brock's Scouting",
+        "printed": "146/159",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Emcee's Hype",
+        "printed": "163/182",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Hilda",
+        "printed": "084/086",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Rare Candy",
+        "printed": "125/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ultra Ball",
+        "printed": "131/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Voltaic Energy",
+        "printed": "084/084",
+        "count": 4,
+        "section": "energy",
+        "set_code": "me5",
+        "number": "84"
+      },
+      {
+        "name": "Basic Lightning Energy",
+        "printed": "MEE 004",
+        "count": 7,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "4"
+      }
+    ]
+  },
+  {
+    "set_code": "me5",
+    "name": "Slowbro",
+    "cards": [
+      {
+        "name": "Slowbro",
+        "printed": "083",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "83"
+      },
+      {
+        "name": "Slowbro",
+        "printed": "030/084",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "30"
+      },
+      {
+        "name": "Slowpoke",
+        "printed": "029/084",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "29"
+      },
+      {
+        "name": "Silvally",
+        "printed": "070/084",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "70"
+      },
+      {
+        "name": "Type: Null",
+        "printed": "069/084",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "69"
+      },
+      {
+        "name": "AZ's Tranquility",
+        "printed": "076/086",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Brock's Scouting",
+        "printed": "146/159",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Hilda",
+        "printed": "084/086",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Team Rocket's Petrel",
+        "printed": "176/182",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Energy Search",
+        "printed": "072/088",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Energy Recycler",
+        "printed": "164/182",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ultra Ball",
+        "printed": "131/132",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Air Balloon",
+        "printed": "079/086",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Prism Tower",
+        "printed": "080/086",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ignition Energy",
+        "printed": "086/086",
+        "count": 2,
+        "section": "energy",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Telepathic Energy",
+        "printed": "088/088",
+        "count": 2,
+        "section": "energy",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Psychic Energy",
+        "printed": "MEE 005",
+        "count": 3,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "5"
+      }
+    ]
+  },
+  {
+    "set_code": "me5",
+    "name": "Dhelmise",
+    "cards": [
+      {
+        "name": "Dhelmise",
+        "printed": "084",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "84"
+      },
+      {
+        "name": "Spiritomb",
+        "printed": "035/084",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "35"
+      },
+      {
+        "name": "Banette",
+        "printed": "034/084",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "34"
+      },
+      {
+        "name": "Shuppet",
+        "printed": "033/084",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "33"
+      },
+      {
+        "name": "Sinistcha",
+        "printed": "006/084",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "6"
+      },
+      {
+        "name": "Poltchageist",
+        "printed": "005/084",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "5"
+      },
+      {
+        "name": "Gwynn",
+        "printed": "078/084",
+        "count": 3,
+        "section": "trainer",
+        "set_code": "me5",
+        "number": "78"
+      },
+      {
+        "name": "Hilda",
+        "printed": "084/086",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Iris's Fighting Spirit",
+        "printed": "149/159",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ultra Ball",
+        "printed": "131/132",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Telepathic Energy",
+        "printed": "088/088",
+        "count": 2,
+        "section": "energy",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Psychic Energy",
+        "printed": "MEE 005",
+        "count": 7,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "5"
+      }
+    ]
+  },
+  {
+    "set_code": "me5",
+    "name": "Bastiodon",
+    "cards": [
+      {
+        "name": "Bastiodon",
+        "printed": "085",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "85"
+      },
+      {
+        "name": "Bastiodon",
+        "printed": "062/084",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "62"
+      },
+      {
+        "name": "Shieldon",
+        "printed": "061/084",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "61"
+      },
+      {
+        "name": "Skarmory",
+        "printed": "060/084",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me5",
+        "number": "60"
+      },
+      {
+        "name": "Emcee's Hype",
+        "printed": "163/182",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Hilda",
+        "printed": "084/086",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Philippe",
+        "printed": "079/086",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Team Rocket's Petrel",
+        "printed": "176/182",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Antique Armor Fossil",
+        "printed": "072/084",
+        "count": 4,
+        "section": "trainer",
+        "set_code": "me5",
+        "number": "72"
+      },
+      {
+        "name": "Energy Search",
+        "printed": "072/088",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Rare Candy",
+        "printed": "125/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Fossil Quarry",
+        "printed": "076/084",
+        "count": 3,
+        "section": "trainer",
+        "set_code": "me5",
+        "number": "76"
+      },
+      {
+        "name": "Magnetic Energy",
+        "printed": "085/086",
+        "count": 2,
+        "section": "energy",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Metal Energy",
+        "printed": "MEE 008",
+        "count": 8,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "8"
+      }
+    ]
+  },
+  {
+    "set_code": "me6",
+    "name": "Masquerain",
+    "cards": [
+      {
+        "name": "Masquerain",
+        "printed": "111",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "111"
+      },
+      {
+        "name": "Masquerain",
+        "printed": "003/103",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "3"
+      },
+      {
+        "name": "Surskit",
+        "printed": "002/103",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "2"
+      },
+      {
+        "name": "Combee",
+        "printed": "006/103",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "6"
+      },
+      {
+        "name": "Spinarak",
+        "printed": "058/103",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "58"
+      },
+      {
+        "name": "Brock's Scouting",
+        "printed": "146/159",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Energy Retrieval",
+        "printed": "082/086",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Sacred Ash",
+        "printed": "168/182",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Forest of Vitality",
+        "printed": "117/132",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Growing Energy",
+        "printed": "086/088",
+        "count": 2,
+        "section": "energy",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Grass Energy",
+        "printed": "MEE 001",
+        "count": 7,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "1"
+      }
+    ]
+  },
+  {
+    "set_code": "me6",
+    "name": "Magmortar",
+    "cards": [
+      {
+        "name": "Magmortar",
+        "printed": "112",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "112"
+      },
+      {
+        "name": "Magmortar",
+        "printed": "021/103",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "21"
+      },
+      {
+        "name": "Magmar",
+        "printed": "020/103",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "20"
+      },
+      {
+        "name": "Electivire",
+        "printed": "031/103",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "31"
+      },
+      {
+        "name": "Electabuzz",
+        "printed": "030/103",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "30"
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Hilda",
+        "printed": "084/086",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Adventure Lantern",
+        "printed": "090/103",
+        "count": 3,
+        "section": "trainer",
+        "set_code": "me6",
+        "number": "90"
+      },
+      {
+        "name": "Energy Retrieval",
+        "printed": "082/086",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Fire Energy",
+        "printed": "MEE 002",
+        "count": 6,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "2"
+      },
+      {
+        "name": "Basic Lightning Energy",
+        "printed": "MEE 004",
+        "count": 6,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "4"
+      }
+    ]
+  },
+  {
+    "set_code": "me6",
+    "name": "Enamorus",
+    "cards": [
+      {
+        "name": "Enamorus",
+        "printed": "113",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "113"
+      },
+      {
+        "name": "Enamorus",
+        "printed": "048/103",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "48"
+      },
+      {
+        "name": "Thundurus",
+        "printed": "035/103",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "35"
+      },
+      {
+        "name": "Landorus",
+        "printed": "054/103",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "54"
+      },
+      {
+        "name": "Tornadus",
+        "printed": "085/103",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "85"
+      },
+      {
+        "name": "Brock's Scouting",
+        "printed": "146/159",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Gladion's Final Battle",
+        "printed": "077/084",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ultra Ball",
+        "printed": "131/132",
+        "count": 3,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Energy Search",
+        "printed": "072/088",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Repel",
+        "printed": "126/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Sacred Ash",
+        "printed": "168/182",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Air Balloon",
+        "printed": "079/086",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Lightning Energy",
+        "printed": "MEE 004",
+        "count": 3,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "4"
+      },
+      {
+        "name": "Basic Psychic Energy",
+        "printed": "MEE 005",
+        "count": 4,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "5"
+      },
+      {
+        "name": "Basic Fighting Energy",
+        "printed": "MEE 006",
+        "count": 4,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "6"
+      }
+    ]
+  },
+  {
+    "set_code": "me6",
+    "name": "Kommo-o",
+    "cards": [
+      {
+        "name": "Kommo-o",
+        "printed": "114",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "mebsp",
+        "number": "114"
+      },
+      {
+        "name": "Kommo-o",
+        "printed": "075/103",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "75"
+      },
+      {
+        "name": "Hakamo-o",
+        "printed": "074/103",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "74"
+      },
+      {
+        "name": "Jangmo-o",
+        "printed": "073/103",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "73"
+      },
+      {
+        "name": "Druddigon",
+        "printed": "072/103",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "me6",
+        "number": "72"
+      },
+      {
+        "name": "Lillie's Determination",
+        "printed": "119/132",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Brock's Scouting",
+        "printed": "146/159",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Poké Pad",
+        "printed": "081/088",
+        "count": 4,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Rare Candy",
+        "printed": "125/132",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Air Balloon",
+        "printed": "079/086",
+        "count": 2,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Basic Fire Energy",
+        "printed": "MEE 002",
+        "count": 2,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "2"
+      },
+      {
+        "name": "Basic Water Energy",
+        "printed": "MEE 003",
+        "count": 2,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "3"
+      },
+      {
+        "name": "Basic Lightning Energy",
+        "printed": "MEE 004",
+        "count": 5,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "4"
+      },
+      {
+        "name": "Basic Fighting Energy",
+        "printed": "MEE 006",
+        "count": 4,
+        "section": "energy",
+        "set_code": "mee",
+        "number": "6"
+      }
+    ]
+  }
+]

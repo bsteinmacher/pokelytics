@@ -1,0 +1,218 @@
+from pokelytics.db import connect, update_match
+from pokelytics.mydecks import list_my_decks, parse_deck_export, save_my_deck
+
+EXPORT = """
+Pokémon: 2
+3 Iron Thorns ex TWM 77
+1 Iron Thorns ex TWM 196
+
+Trainer: 22
+2 Crispin SCR 164
+4 Crushing Hammer POR 71
+2 Boss's Orders PAL 248
+
+Energy: 4
+4 Voltaic {L} Energy PBL 84
+4 Basic {R} Energy Energy 19
+4 Basic {L} Energy Energy 21
+3 Mist Energy TEF 161
+
+Total Cards: 60
+"""
+
+OTHER = """
+Pokémon: 1
+4 Dreepy TWM 128
+4 Drakloak TWM 129
+2 Dragapult ex TWM 130
+
+Trainer: 1
+4 Ultra Ball SVI 196
+2 Boss's Orders PAL 248
+
+Energy: 1
+8 Basic {R} Energy Energy 19
+"""
+
+
+def test_the_export_uses_the_lines_and_keeps_energy_symbols():
+    parsed = parse_deck_export(EXPORT)
+    assert parsed.total == 27
+    assert parsed.warning == "total"
+    voltaic = next(card for card in parsed.cards if card["name"] == "Voltaic {L} Energy")
+    assert voltaic["set_code"] == "PBL"
+    assert voltaic["number"] == "84"
+    assert voltaic["section"] == "energy"
+    basic = next(card for card in parsed.cards if "{R}" in card["name"])
+    assert basic["set_code"] == "Energy"
+    assert basic["count"] == 4
+    assert parsed.cards[0]["count"] == 3
+
+
+LOPUNNY = """
+Pokémon: 10
+1 Mega Lopunny ex PFL 115
+1 Dudunsparce ex JTG 178
+1 Mega Froslass ex ASC 265
+2 Fan Rotom ASC 250
+2 Buneary PFL 83
+1 Mega Lopunny ex PFL 128
+4 Dunsparce JTG 120
+1 Mega Froslass ex ASC 275
+3 Dudunsparce TEF 129
+2 Snorunt ASC 227
+Trainer: 12
+3 Battle Cage PFL 116
+4 Ultra Ball ASC 264
+3 Boss's Orders ASC 256
+4 Wally's Compassion MEG 176
+2 Air Balloon MEG 166
+4 Buddy-Buddy Poffin MEG 167
+1 Hilda WHT 171
+1 Hero's Cape TEF 152
+4 Poké Pad POR 113
+3 Pokégear 3.0 UNB 233
+4 Lillie's Determination MEG 184
+2 Hilda WHT 164
+Energy: 2
+4 Mist Energy TEF 161
+3 Bubbly {W} Energy DLR 132
+Total Cards: 60
+"""
+
+
+def test_a_game_export_with_trailing_junk_still_counts_sixty():
+    parsed = parse_deck_export(LOPUNNY + "\0吾")
+    assert parsed.total == 60
+    assert parsed.warning is None
+    assert parsed.cards[0]["name"] == "Mega Lopunny ex"
+    bubbly = next(card for card in parsed.cards if "Bubbly" in card["name"])
+    assert bubbly["set_code"] == "DLR"
+    assert bubbly["count"] == 3
+
+
+def test_an_imported_list_takes_the_limitless_pair_name(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _archetype(conn, "mega-lopunny-ex", "Mega Lopunny", 24)
+    _archetype(conn, "mega-froslass-ex", "Mega Froslass", 26)
+    _archetype(conn, "mega-froslass-dudunsparce", "Froslass Dudunsparce", 19)
+    _archetype(conn, "lopunny-dudunsparce", "Lopunny Dudunsparce", 371)
+    saved = save_my_deck(conn, "", LOPUNNY)
+    assert saved["name"] == "Lopunny Dudunsparce"
+    assert saved["archetype"] == "lopunny-dudunsparce"
+
+
+FESTIVAL = """
+Pokémon: 9
+2 Seaking PRE 21
+1 Goldeen PRE 20
+3 Applin SCR 12
+1 Shaymin DRI 185
+1 Psyduck ASC 226
+4 Grookey TWM 14
+1 Goldeen TWM 44
+4 Thwackey PR-SV 115
+3 Dipplin TWM 170
+
+Trainer: 14
+1 Ultra Ball ASC 264
+4 Festival Grounds TWM 149
+
+Energy: 2
+2 Growing {G} Energy DLR 133
+3 Basic {G} Energy EVO 91
+
+Total Cards: 60
+"""
+
+
+def test_a_hyphenated_promo_code_stays_and_the_variant_name_wins(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _archetype(conn, "festival-lead", "Festival Lead", 367)
+    _archetype(conn, "seaking-pre", "Seaking Festival Lead", 97)
+    saved = save_my_deck(conn, "", FESTIVAL + "\0吾")
+    thwackey = next(card for card in saved["cards"] if card["name"] == "Thwackey")
+    assert thwackey["set_code"] == "PR-SV"
+    assert thwackey["count"] == 4
+    assert saved["total"] == 30
+    assert saved["name"] == "Festival Lead"
+    assert saved["archetype"] == "festival-lead"
+
+
+def test_seaking_festival_lead_is_the_list_without_applin(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _archetype(conn, "festival-lead", "Festival Lead", 367)
+    _archetype(conn, "seaking-pre", "Seaking Festival Lead", 97)
+    text = """
+Pokémon: 2
+4 Seaking PRE 21
+4 Goldeen PRE 20
+
+Trainer: 1
+4 Festival Grounds TWM 149
+
+Energy: 1
+4 Basic {G} Energy EVO 91
+"""
+    saved = save_my_deck(conn, "", text)
+    assert saved["name"] == "Seaking Festival Lead"
+
+
+def test_a_match_links_to_the_deck_it_played_and_a_manual_choice_stays(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _match(conn, 1, "win", ["Iron Thorns ex", "Crispin", "Crushing Hammer", "Boss's Orders", "Voltaic {L} Energy"])
+    _match(conn, 2, "loss", ["Dreepy", "Drakloak", "Dragapult ex", "Ultra Ball"])
+    thorns = save_my_deck(conn, "Thorns", EXPORT)
+    dragapult = save_my_deck(conn, "Dragapult", OTHER)
+    rows = {
+        row["id"]: row["my_deck_id"]
+        for row in conn.execute("SELECT id, my_deck_id FROM matches")
+    }
+    assert rows[1] == thorns["id"]
+    listed = next(row for row in list_my_decks(conn) if row["id"] == thorns["id"])
+    assert listed["cards"] == 27
+    assert rows[2] == dragapult["id"]
+    thorns_card = next(card for card in thorns["card_stats"] if card["name"] == "Iron Thorns ex")
+    update_match(conn, 1, my_deck=dragapult["id"])
+    save_my_deck(conn, "Thorns", EXPORT, deck_id=thorns["id"])
+    kept = conn.execute("SELECT my_deck_id, my_deck_override FROM matches WHERE id = 1").fetchone()
+    assert kept["my_deck_override"] == dragapult["id"]
+    detail = save_my_deck(conn, "Dragapult", OTHER, deck_id=dragapult["id"])
+    dreepy = next(card for card in detail["card_stats"] if card["name"] == "Dreepy")
+    assert dreepy["matches"] == 1
+    assert dreepy["win_rate_seen"] == 0.0
+    assert dreepy["win_rate_hidden"] == 100.0
+    assert thorns_card["matches"] == 1
+    assert thorns_card["win_rate_seen"] == 100.0
+
+
+def _archetype(conn, slug: str, name: str, count: int) -> None:
+    conn.execute(
+        """
+        INSERT INTO archetypes (limitless_code, slug, name, share, win_rate, count, fetched_at)
+        VALUES ('DLR', ?, ?, 1.0, 50.0, ?, '2026-12-03T00:00:00+00:00')
+        """,
+        (slug, name, count),
+    )
+    conn.commit()
+
+
+def _match(conn, match_id: int, result: str, names: list[str]) -> None:
+    conn.execute(
+        """
+        INSERT INTO matches (
+            id, source_file, played_at, opponent, result, reason,
+            player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
+            mode, battle_log
+        ) VALUES (?, ?, '2026-12-03T12:00:00', 'Rival', ?, 'prize_out', 0, 0, 6, 6, 2, 'ranked', 'log')
+        """,
+        (match_id, f"{match_id}.txt", result),
+    )
+    conn.executemany(
+        """
+        INSERT INTO cards_seen (match_id, owner, set_code, number, name, kind)
+        VALUES (?, 'player', 'twm', ?, ?, 'pokemon')
+        """,
+        [(match_id, str(index), name) for index, name in enumerate(names, start=1)],
+    )
+    conn.commit()

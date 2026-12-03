@@ -17,6 +17,9 @@ pokelytics = "pokelytics.cli:main"
 [tool.setuptools.packages.find]
 where = ["backend"]
 
+[tool.setuptools.package-data]
+pokelytics = ["data/*.json"]
+
 [tool.pytest.ini_options]
 pythonpath = ["backend"]
 testpaths = ["backend/tests"]

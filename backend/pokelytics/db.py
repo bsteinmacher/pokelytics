@@ -8,8 +8,17 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from pokelytics.build_battle import detect
-from pokelytics.classify import classify
-from pokelytics.limitless import Archetype, fetch_archetypes
+from pokelytics.build_battle_lists import lists_by_set, load_deck_lists
+from pokelytics.classify import classify_with_usage
+from pokelytics.limitless import (
+    USAGE_FORMAT,
+    Archetype,
+    fetch_archetypes,
+    fetch_deck_index,
+    fetch_usage_cards,
+    match_deck_id,
+)
+from pokelytics.names import card_key
 from pokelytics.parser import ParsedMatch, UnfinishedLog, battle_identity, parse_battle_file
 from pokelytics.promos import Catalog
 from pokelytics.ranklog import clean_rank_readings, read_rank_csv
@@ -32,7 +41,16 @@ CREATE TABLE IF NOT EXISTS archetypes (
     count INTEGER,
     fetched_at TEXT NOT NULL,
     icon TEXT,
+    icons TEXT,
     PRIMARY KEY (limitless_code, slug)
+);
+CREATE TABLE IF NOT EXISTS archetype_cards (
+    limitless_code TEXT NOT NULL,
+    slug TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    copies REAL NOT NULL,
+    PRIMARY KEY (limitless_code, slug, position)
 );
 CREATE TABLE IF NOT EXISTS deck_art (
     key TEXT PRIMARY KEY,
@@ -80,6 +98,8 @@ CREATE TABLE IF NOT EXISTS matches (
     mode_override TEXT,
     rank_delta INTEGER,
     rank_shared INTEGER,
+    my_deck_id INTEGER,
+    my_deck_override INTEGER,
     battle_log TEXT NOT NULL,
     client_errors INTEGER NOT NULL DEFAULT 0,
     client_log TEXT NOT NULL DEFAULT ''
@@ -99,6 +119,35 @@ CREATE TABLE IF NOT EXISTS prerelease_decks (
     slot INTEGER NOT NULL,
     name TEXT NOT NULL,
     PRIMARY KEY (set_code, slot)
+);
+CREATE TABLE IF NOT EXISTS prerelease_deck_cards (
+    set_code TEXT NOT NULL,
+    deck_name TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    printed TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    section TEXT NOT NULL,
+    card_set TEXT,
+    number TEXT,
+    PRIMARY KEY (set_code, deck_name, position)
+);
+CREATE TABLE IF NOT EXISTS my_decks (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    archetype TEXT,
+    created_at TEXT NOT NULL,
+    archived INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS my_deck_cards (
+    deck_id INTEGER NOT NULL REFERENCES my_decks(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    section TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    set_code TEXT NOT NULL,
+    number TEXT NOT NULL,
+    PRIMARY KEY (deck_id, position)
 );
 CREATE TABLE IF NOT EXISTS cards_seen (
     match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
@@ -137,9 +186,15 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE matches ADD COLUMN rank_delta INTEGER")
     if "rank_shared" not in columns:
         conn.execute("ALTER TABLE matches ADD COLUMN rank_shared INTEGER")
+    if "my_deck_id" not in columns:
+        conn.execute("ALTER TABLE matches ADD COLUMN my_deck_id INTEGER")
+    if "my_deck_override" not in columns:
+        conn.execute("ALTER TABLE matches ADD COLUMN my_deck_override INTEGER")
     archetype_columns = {row["name"] for row in conn.execute("PRAGMA table_info(archetypes)")}
     if "icon" not in archetype_columns:
         conn.execute("ALTER TABLE archetypes ADD COLUMN icon TEXT")
+    if "icons" not in archetype_columns:
+        conn.execute("ALTER TABLE archetypes ADD COLUMN icons TEXT")
     if added_run:
         pending = conn.execute(
             """
@@ -153,6 +208,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     _relax_match_flags(conn)
     _retarget_cards(conn)
     conn.execute("UPDATE rank_entries SET league = 'master', tier = 'master' WHERE league = 'arceus'")
+    _seed_prerelease_lists(conn)
     conn.commit()
 
 
@@ -310,20 +366,131 @@ def refresh_archetypes(conn: sqlite3.Connection, limitless_code: str, html: str 
     for item in found:
         conn.execute(
             """
-            INSERT INTO archetypes (limitless_code, slug, name, share, win_rate, count, fetched_at, icon)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO archetypes (limitless_code, slug, name, share, win_rate, count, fetched_at, icon, icons)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(limitless_code, slug) DO UPDATE SET
                 name = excluded.name,
                 share = excluded.share,
                 win_rate = excluded.win_rate,
                 count = excluded.count,
                 fetched_at = excluded.fetched_at,
-                icon = excluded.icon
+                icon = excluded.icon,
+                icons = excluded.icons
             """,
-            (limitless_code, item.slug, item.name, item.share, item.win_rate, item.count, now, item.icon),
+            (
+                limitless_code,
+                item.slug,
+                item.name,
+                item.share,
+                item.win_rate,
+                item.count,
+                now,
+                item.icon,
+                ",".join(item.icons),
+            ),
         )
     conn.commit()
+    if html is None:
+        _refresh_usage(conn, limitless_code, found)
     return len(found)
+
+
+def _refresh_usage(conn: sqlite3.Connection, limitless_code: str, archetypes: list[Archetype]) -> None:
+    format_code = USAGE_FORMAT.get(limitless_code)
+    if not format_code:
+        return
+    try:
+        index = fetch_deck_index(format_code)
+    except OSError:
+        return
+    conn.execute("DELETE FROM archetype_cards WHERE limitless_code = ?", (limitless_code,))
+    for item in archetypes:
+        if item.slug == "other":
+            continue
+        deck_id = match_deck_id(item.name, index)
+        if not deck_id:
+            continue
+        try:
+            cards = fetch_usage_cards(deck_id, format_code)
+        except OSError:
+            continue
+        conn.executemany(
+            """
+            INSERT INTO archetype_cards (limitless_code, slug, position, name, copies)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            [
+                (limitless_code, item.slug, position, card.name, card.copies)
+                for position, card in enumerate(cards)
+            ],
+        )
+    conn.commit()
+
+
+def _usage_tables(conn: sqlite3.Connection) -> dict[str, dict[str, dict[str, float]]]:
+    tables: dict[str, dict[str, dict[str, float]]] = {}
+    rows = conn.execute(
+        "SELECT limitless_code, slug, name, copies FROM archetype_cards"
+    ).fetchall()
+    for row in rows:
+        deck = tables.setdefault(row["limitless_code"], {}).setdefault(row["slug"], {})
+        deck[card_key(row["name"])] = row["copies"]
+    return tables
+
+
+def _opponent_list(conn: sqlite3.Connection, row: sqlite3.Row, cards: list[sqlite3.Row]) -> dict | None:
+    deck = effective_deck(row, "opponent")
+    if not deck or not row["set_code"]:
+        return None
+    limitless = conn.execute(
+        "SELECT limitless_code FROM sets WHERE code = ?",
+        (row["set_code"],),
+    ).fetchone()
+    if limitless is None or not limitless["limitless_code"]:
+        return None
+    listed = conn.execute(
+        """
+        SELECT name, copies FROM archetype_cards
+        WHERE limitless_code = ? AND slug = ?
+        ORDER BY position
+        """,
+        (limitless["limitless_code"], deck),
+    ).fetchall()
+    if not listed:
+        return None
+    seen_keys = {
+        card_key(card["name"])
+        for card in cards
+        if card["owner"] == "opponent"
+    }
+    seen_names = {
+        card_key(card["name"]): card["name"]
+        for card in cards
+        if card["owner"] == "opponent"
+    }
+    known = {card_key(item["name"]) for item in listed}
+    return {
+        "cards": [
+            {"name": item["name"], "copies": item["copies"], "seen": card_key(item["name"]) in seen_keys}
+            for item in listed
+        ],
+        "extra": [
+            seen_names[key]
+            for key in seen_names
+            if key not in known and not _basic_energy(key) and _cardish(seen_names[key])
+        ],
+    }
+
+
+def _basic_energy(key: str) -> bool:
+    return key.startswith("basic ") and key.endswith(" energy")
+
+
+def _cardish(name: str) -> bool:
+    text = name.casefold()
+    if "(" in name or " to " in text:
+        return False
+    return " used " not in text and " took " not in text and " damage" not in text
 
 
 def import_logs(
@@ -338,6 +505,8 @@ def import_logs(
     if folder.is_dir():
         catalog = catalog or Catalog(families={}, promos=[])
         decks_by_set = _registered_decks(conn)
+        deck_lists = lists_by_set()
+        usage = _usage_tables(conn)
         paths = sorted(
             [*folder.glob("*_win.txt"), *folder.glob("*_loss.txt"), *folder.glob("*_unknown.txt")]
         )
@@ -349,11 +518,14 @@ def import_logs(
             skip, dropped = _same_log_already_kept(conn, parsed)
             if skip:
                 continue
-            if _upsert(conn, parsed, sets, catalog, decks_by_set) and dropped == 0:
+            if _upsert(conn, parsed, sets, catalog, decks_by_set, deck_lists, usage) and dropped == 0:
                 added += 1
         conn.commit()
     import_rank_log(conn, logs_dir / "rank.csv")
     apply_rank_changes(conn)
+    from pokelytics.mydecks import link_my_decks
+
+    link_my_decks(conn)
     return added
 
 
@@ -515,6 +687,8 @@ def _upsert(
     sets: list[CardSet],
     catalog: Catalog,
     decks_by_set: dict[str, list[str]],
+    deck_lists: dict | None = None,
+    usage: dict[str, dict[str, dict[str, float]]] | None = None,
 ) -> bool:
     played = datetime.fromisoformat(parsed.played_at).replace(tzinfo=timezone.utc)
     chosen = set_for_match(sets, played)
@@ -523,12 +697,15 @@ def _upsert(
     decks = archetypes_for(conn, limitless)
     player_names = [name for owner, name in parsed.pokemon_plays if owner == "player"]
     opp_names = [name for owner, name in parsed.pokemon_plays if owner == "opponent"]
+    player_cards = [card.name for card in parsed.cards if card.owner == "player"]
+    opp_cards = [card.name for card in parsed.cards if card.owner == "opponent"]
     if not player_names:
-        player_names = [card.name for card in parsed.cards if card.owner == "player"]
+        player_names = player_cards
     if not opp_names:
-        opp_names = [card.name for card in parsed.cards if card.owner == "opponent"]
-    player_deck = classify(player_names, decks)
-    opponent_deck = classify(opp_names, decks)
+        opp_names = opp_cards
+    table = (usage or {}).get(limitless or "", {})
+    player_deck = classify_with_usage(player_names, player_cards, decks, table)
+    opponent_deck = classify_with_usage(opp_names, opp_cards, decks, table)
     client_path_text = ""
     existing = conn.execute(
         "SELECT id, player_deck_override, opponent_deck_override, mode_override FROM matches WHERE source_file = ?",
@@ -601,11 +778,22 @@ def _upsert(
         catalog,
         decks_by_set,
         sets,
+        deck_lists,
     )
     if found and prerelease_available(conn, found["set_code"]):
         _apply_build_battle(conn, match_id, found)
     elif not parsed.cards:
         _attach_cardless_log(conn, match_id, parsed.played_at)
+    else:
+        conn.execute(
+            """
+            UPDATE matches
+            SET mode = 'ranked', prerelease_set = NULL, prerelease_deck = NULL, run_id = NULL
+            WHERE id = ? AND manual = 0 AND mode = 'prerelease'
+              AND (mode_override IS NULL OR mode_override = 'ranked')
+            """,
+            (match_id,),
+        )
     return created
 
 
@@ -707,9 +895,11 @@ def _filters(set_code: str | None, mode: str | None) -> tuple[str, list[str]]:
 
 
 _MATCH_FROM = """
-SELECT matches.*, prerelease_runs.deck_name AS run_deck
+SELECT matches.*, prerelease_runs.deck_name AS run_deck, saved_decks.name AS my_deck_name
 FROM matches
 LEFT JOIN prerelease_runs ON prerelease_runs.id = matches.run_id
+LEFT JOIN my_decks AS saved_decks
+    ON saved_decks.id = COALESCE(matches.my_deck_override, matches.my_deck_id)
 """
 
 
@@ -735,6 +925,7 @@ def get_match(conn: sqlite3.Connection, match_id: int, player_name: str = "") ->
     payload = _public_match(row, include_log=True, player_name=player_name)
     payload["cards"] = [dict(card) for card in cards]
     payload["sides"] = _sides(row, player_name)
+    payload["opponent_list"] = _opponent_list(conn, row, cards)
     return payload
 
 
@@ -743,6 +934,7 @@ _MATCH_COLUMNS = {
     "opponent_deck": "opponent_deck_override",
     "mode": "mode_override",
     "prerelease_set": "prerelease_set",
+    "my_deck": "my_deck_override",
 }
 
 
@@ -862,6 +1054,7 @@ def prerelease_info(conn: sqlite3.Connection, set_code: str) -> dict:
     return {
         "available": prerelease_available(conn, set_code),
         "decks": prerelease_decks(conn, set_code),
+        "lists": prerelease_list_cards(conn, set_code),
     }
 
 
@@ -1028,6 +1221,79 @@ def prerelease_decks(conn: sqlite3.Connection, set_code: str) -> list[dict]:
         )
     }
     return [{"slot": slot, "name": rows.get(slot, "")} for slot in range(1, 5)]
+
+
+def prerelease_list_cards(conn: sqlite3.Connection, set_code: str) -> list[dict]:
+    rows = conn.execute(
+        """
+        SELECT deck_name, name, printed, count, section
+        FROM prerelease_deck_cards
+        WHERE set_code = ?
+        ORDER BY position
+        """,
+        (set_code,),
+    ).fetchall()
+    grouped: dict[str, list[dict]] = {}
+    for row in rows:
+        grouped.setdefault(row["deck_name"], []).append(
+            {
+                "name": row["name"],
+                "printed": row["printed"],
+                "count": row["count"],
+                "section": row["section"],
+            }
+        )
+    order = [item["name"] for item in prerelease_decks(conn, set_code) if item["name"] in grouped]
+    for name in grouped:
+        if name not in order:
+            order.append(name)
+    return [{"name": name, "cards": grouped[name]} for name in order]
+
+
+def _seed_prerelease_lists(conn: sqlite3.Connection) -> None:
+    """Refresh the bundled lists. Fill deck names only while the four slots are blank."""
+    decks = load_deck_lists()
+    conn.execute("DELETE FROM prerelease_deck_cards")
+    conn.executemany(
+        """
+        INSERT INTO prerelease_deck_cards (
+            set_code, deck_name, position, name, printed, count, section, card_set, number
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        [
+            (
+                deck.set_code,
+                deck.name,
+                position,
+                card.name,
+                card.printed,
+                card.count,
+                card.section,
+                card.set_code,
+                card.number,
+            )
+            for deck in decks
+            for position, card in enumerate(deck.cards)
+        ],
+    )
+    conn.execute("UPDATE prerelease_decks SET name = 'Enamorus' WHERE name = 'Enamorous'")
+    conn.execute("UPDATE prerelease_runs SET deck_name = 'Enamorus' WHERE deck_name = 'Enamorous'")
+    by_set: dict[str, list[str]] = {}
+    for deck in decks:
+        by_set.setdefault(deck.set_code, []).append(deck.name)
+    for set_code, names in by_set.items():
+        current = prerelease_decks(conn, set_code)
+        if any(item["name"].strip() for item in current):
+            continue
+        for slot, name in enumerate(names, start=1):
+            conn.execute(
+                """
+                INSERT INTO prerelease_decks (set_code, slot, name)
+                VALUES (?, ?, ?)
+                ON CONFLICT(set_code, slot) DO UPDATE SET name = excluded.name
+                """,
+                (set_code, slot, name),
+            )
 
 
 def save_prerelease_decks(conn: sqlite3.Connection, set_code: str, names: list[str]) -> list[dict]:
@@ -1422,6 +1688,9 @@ def _public_match(row: sqlite3.Row, include_log: bool = False, player_name: str 
         "source_file": row["source_file"],
         "rank_delta": row["rank_delta"],
         "rank_shared": row["rank_shared"],
+        "my_deck_id": row["my_deck_override"] or row["my_deck_id"],
+        "my_deck_override": row["my_deck_override"],
+        "my_deck_name": row["my_deck_name"],
         "prize_total": prize_total(
             effective_mode(row), max(row["player_prizes"] or 0, row["opponent_prizes"] or 0)
         ),

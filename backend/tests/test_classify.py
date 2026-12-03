@@ -1,4 +1,4 @@
-from pokelytics.classify import classify
+from pokelytics.classify import classify, classify_with_usage
 from pokelytics.limitless import Archetype
 
 ARCHETYPES = [
@@ -27,3 +27,36 @@ def test_both_names_required_for_a_pair():
 
 def test_unknown_when_nothing_matches():
     assert classify(["Snom"], ARCHETYPES) is None
+
+
+def test_a_trainer_breaks_the_tie_when_the_pokemon_is_ambiguous():
+    archetypes = [
+        Archetype("dragapult", "Dragapult", 9.0, 50.0, 1000),
+        Archetype("dragapult-box", "Dragapult Box", 3.0, 52.0, 300),
+    ]
+    usage = {
+        "dragapult": {"dragapult": 3.2, "ultra ball": 4.0, "night stretcher": 1.2},
+        "dragapult-box": {"dragapult": 3.2, "ultra ball": 4.0},
+    }
+    chosen = classify_with_usage(
+        ["Dragapult ex"],
+        ["Dragapult ex", "Night Stretcher", "Ultra Ball"],
+        archetypes,
+        usage,
+    )
+    assert chosen is not None
+    assert chosen.slug == "dragapult"
+
+
+def test_a_clear_pokemon_match_is_left_alone():
+    chosen = classify_with_usage(
+        ["N's Zorua", "N's Zoroark ex", "N's Zoroark ex"],
+        ["N's Zorua", "N's Zoroark ex", "Night Stretcher"],
+        ARCHETYPES,
+        {
+            "ns-zoroark": {"n's zoroark": 1.0},
+            "fezandipiti": {"fezandipiti": 4.0, "night stretcher": 4.0},
+        },
+    )
+    assert chosen is not None
+    assert chosen.slug == "ns-zoroark"

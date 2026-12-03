@@ -35,6 +35,7 @@ from pokelytics.db import (
     update_match,
     update_run,
 )
+from pokelytics.mydecks import list_my_decks, my_deck_detail, save_my_deck, set_my_deck_archived
 from pokelytics.promos import load_catalog
 from pokelytics.sets import load_sets
 
@@ -51,6 +52,20 @@ class MatchUpdate(BaseModel):
     went_first: bool | None = None
     coin_call: str | None = None
     coin_caller: str | None = None
+    my_deck: int | None = None
+
+
+class MyDeckBody(BaseModel):
+    name: str = ""
+    text: str
+    archetype: str | None = None
+
+
+class MyDeckPatch(BaseModel):
+    name: str | None = None
+    text: str | None = None
+    archetype: str | None = None
+    archived: bool | None = None
 
 
 class ManualMatch(BaseModel):
@@ -108,6 +123,56 @@ def create_app(config: Config | None = None) -> FastAPI:
     def import_now() -> dict:
         return {"imported": _prepare(settings)}
 
+    @app.get("/api/my-decks")
+    def my_decks_list() -> list[dict]:
+        with connect(settings.database) as conn:
+            return list_my_decks(conn)
+
+    @app.post("/api/my-decks")
+    def my_decks_save(body: MyDeckBody) -> dict:
+        try:
+            with connect(settings.database) as conn:
+                return save_my_deck(conn, body.name, body.text, body.archetype)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.get("/api/my-decks/{deck_id}")
+    def my_decks_detail(deck_id: int) -> dict:
+        with connect(settings.database) as conn:
+            found = my_deck_detail(conn, deck_id)
+        if found is None:
+            raise HTTPException(404, "deck not found")
+        return found
+
+    @app.patch("/api/my-decks/{deck_id}")
+    def my_decks_update(deck_id: int, body: MyDeckPatch) -> dict:
+        with connect(settings.database) as conn:
+            if body.text is not None:
+                try:
+                    return save_my_deck(
+                        conn,
+                        body.name or "",
+                        body.text,
+                        body.archetype,
+                        deck_id,
+                    )
+                except ValueError as exc:
+                    raise HTTPException(400, str(exc)) from exc
+            if body.name is not None:
+                conn.execute(
+                    "UPDATE my_decks SET name = ?, archetype = ? WHERE id = ?",
+                    (body.name.strip(), (body.archetype or "").strip() or None, deck_id),
+                )
+                conn.commit()
+                found = my_deck_detail(conn, deck_id)
+            elif body.archived is not None:
+                found = set_my_deck_archived(conn, deck_id, body.archived)
+            else:
+                raise HTTPException(400, "nothing to update")
+        if found is None:
+            raise HTTPException(404, "deck not found")
+        return found
+
     @app.get("/api/sets")
     def sets(prerelease: int = 0) -> list[dict]:
         with connect(settings.database) as conn:
@@ -129,7 +194,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                     return []
                 rows = conn.execute(
                     """
-                    SELECT slug, name, share, win_rate, count
+                    SELECT slug, name, share, win_rate, count, icons
                     FROM archetypes WHERE limitless_code = ?
                     ORDER BY count DESC
                     """,
@@ -137,7 +202,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT slug, name, share, win_rate, count FROM archetypes ORDER BY count DESC"
+                    "SELECT slug, name, share, win_rate, count, icons FROM archetypes ORDER BY count DESC"
                 ).fetchall()
         return [dict(row) for row in rows]
 

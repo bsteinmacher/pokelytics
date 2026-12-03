@@ -5,7 +5,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from pokelytics.build_battle import detect
-from pokelytics.db import connect, import_logs, list_runs, save_prerelease
+from pokelytics.build_battle_lists import lists_by_set, load_deck_lists
+from pokelytics.db import connect, import_logs, list_runs, prerelease_info, save_prerelease
+from pokelytics.names import card_key
 from pokelytics.parser import parse_battle_file, parse_battle_text
 from pokelytics.promos import Catalog, Promo, load_catalog
 from pokelytics.sets import CardSet
@@ -61,7 +63,7 @@ def _detect(parsed, prizes=None):
     player, opponent = parsed.player_prizes, parsed.opponent_prizes
     if prizes is not None:
         player, opponent = prizes
-    return detect(parsed.cards, player, opponent, _catalog(), DECKS, [ME2, ME6])
+    return detect(parsed.cards, player, opponent, _catalog(), DECKS, [ME2, ME6], lists_by_set())
 
 
 def test_benlouis_is_flygon_against_zacian():
@@ -157,6 +159,115 @@ def test_table_strings_give_the_promo_name_family_and_date(tmp_path):
     bastiodon = next(item for item in fossil.promos if item.code == "mebsp_85")
     assert bastiodon.name == "Bastiodon"
     assert bastiodon.family == "Antique Armor Fossil"
+
+
+    assert bastiodon.family == "Antique Armor Fossil"
+
+
+def test_official_lists_cover_the_six_boxes():
+    decks = load_deck_lists()
+    assert len(decks) == 24
+    totals = {}
+    for deck in decks:
+        totals[deck.name] = sum(card.count for card in deck.cards)
+    assert totals["Bastiodon"] == 40
+    assert totals["Masquerain"] == 39
+    forest = next(
+        card
+        for deck in decks
+        if deck.name == "Masquerain"
+        for card in deck.cards
+        if card.name == "Forest of Vitality"
+    )
+    assert forest.printed == "117/132"
+    fighting = next(
+        card
+        for deck in decks
+        if deck.name == "Kommo-o"
+        for card in deck.cards
+        if card.name == "Basic Fighting Energy"
+    )
+    assert fighting.set_code == "mee"
+    assert fighting.number == "6"
+
+
+def test_a_fossil_line_without_the_promo_is_bastiodon():
+    from pokelytics.parser import SeenCard
+
+    cards = [
+        SeenCard("player", "me5", "2", "Grubbin", "pokemon"),
+        SeenCard("opponent", "me5", "60", "Skarmory", "pokemon"),
+        SeenCard("opponent", "me5", "72", "Antique Armor Fossil", "other"),
+    ]
+    found = detect(cards, 0, 0, _catalog(), _pitch(), [ME2, _PITCH], lists_by_set())
+    assert found == {"set_code": "me5", "player_deck": "Miraidon", "opponent_deck": "Bastiodon"}
+
+
+def test_a_long_match_does_not_become_build_and_battle_from_one_shared_card():
+    from pokelytics.parser import SeenCard
+
+    cards = [SeenCard("opponent", "me5", "84", "Voltaic Lightning Energy", "energy")]
+    cards += [
+        SeenCard("opponent", "me6", str(number), "Other", "pokemon")
+        for number in range(1, 8)
+    ]
+    assert detect(cards, 2, 1, _catalog(), _pitch(), [ME2, _PITCH], lists_by_set()) is None
+    from pokelytics.parser import SeenCard
+
+    cards = [
+        SeenCard("player", "me5", "2", "Grubbin", "pokemon"),
+        SeenCard("opponent", "me5", "78", "Gwynn", "other"),
+    ]
+    found = detect(cards, 0, 0, _catalog(), _pitch(), [ME2, _PITCH], lists_by_set())
+    assert found["opponent_deck"] == "Dhelmise"
+
+
+def test_cards_shared_by_every_deck_do_not_name_one():
+    from pokelytics.parser import SeenCard
+
+    cards = [
+        SeenCard("player", "me5", "2", "Grubbin", "pokemon"),
+        SeenCard("opponent", "sv9", "146", "Brock's Scouting", "other"),
+        SeenCard("opponent", "me1", "119", "Lillie's Determination", "other"),
+        SeenCard("opponent", "asc", "213", "Ultra Ball", "other"),
+        SeenCard("opponent", "por", "81", "Poké Pad", "other"),
+        SeenCard("opponent", "mee", "5", "Basic Psychic Energy", "energy"),
+    ]
+    found = detect(cards, 0, 0, _catalog(), _pitch(), [ME2, _PITCH], lists_by_set())
+    assert found["player_deck"] == "Miraidon"
+    assert found["opponent_deck"] is None
+
+
+def test_the_log_energy_name_matches_the_printed_list():
+    assert card_key("Voltaic Lightning Energy") == card_key("Voltaic Energy")
+    assert card_key("Voltaic {L} Energy") == card_key("Voltaic Energy")
+    assert card_key("Basic Lightning Energy") != card_key("Basic Metal Energy")
+
+
+def test_seed_fills_blank_names_and_keeps_a_custom_name(tmp_path):
+    path = tmp_path / "pokelytics.sqlite"
+    conn = connect(path)
+    info = prerelease_info(conn, "me5")
+    assert [item["name"] for item in info["decks"]] == ["Miraidon", "Slowbro", "Dhelmise", "Bastiodon"]
+    dhelmise = next(item for item in info["lists"] if item["name"] == "Dhelmise")
+    assert any(card["name"] == "Gwynn" for card in dhelmise["cards"])
+    save_prerelease(conn, "me6", ["Masquerain", "Magmortar", "Enamorous", "Kommo-o"], True)
+    save_prerelease(conn, "me1", ["One", "Two", "Three", "Four"], True)
+    again = connect(path)
+    assert [item["name"] for item in prerelease_info(again, "me6")["decks"]][2] == "Enamorus"
+    assert [item["name"] for item in prerelease_info(again, "me1")["decks"]] == [
+        "One",
+        "Two",
+        "Three",
+        "Four",
+    ]
+
+
+def _pitch():
+    return {"me5": ["Miraidon", "Slowbro", "Dhelmise", "Bastiodon"]}
+
+
+_PITCH = CardSet("me5", "Pitch Black", datetime(2026, 7, 16, 17, tzinfo=timezone.utc), None)
 
 
 def test_import_marks_the_match_and_keeps_an_override(tmp_path):
