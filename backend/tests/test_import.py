@@ -63,6 +63,49 @@ def test_a_cardless_unknown_log_joins_the_open_run_around_it(tmp_path):
     assert other["run_id"] is None
 
 
+def test_a_coin_concede_saved_under_the_players_name_joins_the_open_run(tmp_path):
+    folder = tmp_path / "matches"
+    folder.mkdir()
+    (folder / "2026-12-03_1529_vs-DIDIZADA_loss.txt").write_text(
+        "Setup\n"
+        "DIDIZADA chose tails for the opening coin flip.\n"
+        "NCBIRD40 won the coin toss.\n"
+        "Opponent conceded. DIDIZADA wins.\n",
+        encoding="utf-8",
+    )
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    conn.execute(
+        "INSERT INTO prerelease_runs (set_code, deck_name, started_at) VALUES ('me5', 'Miraidon', '2026-12-03T15:18:00')"
+    )
+    run_id = conn.execute("SELECT id FROM prerelease_runs").fetchone()["id"]
+    conn.execute(
+        """
+        INSERT INTO matches (
+            source_file, played_at, opponent, result, reason, player_mulligans,
+            opponent_mulligans, turns, player_prizes, opponent_prizes, mode,
+            prerelease_set, prerelease_deck, run_id, battle_log
+        ) VALUES (
+            '2026-12-03_1525_vs-T0ji1312_win.txt', '2026-12-03T15:25:00', 'T0ji1312',
+            'win', 'prize_out', 0, 0, 4, 6, 0, 'prerelease', 'me5', 'Miraidon', ?, 'log'
+        )
+        """,
+        (run_id,),
+    )
+    conn.commit()
+
+    assert import_logs(conn, tmp_path, "DIDIZADA", []) == 1
+    row = conn.execute(
+        "SELECT opponent, result, reason, mode, prerelease_set, prerelease_deck, run_id FROM matches WHERE source_file LIKE '%1529%'"
+    ).fetchone()
+    assert row["opponent"] == "NCBIRD40"
+    assert row["result"] == "win"
+    assert row["reason"] == "concede"
+    assert row["mode"] == "prerelease"
+    assert row["prerelease_set"] == "me5"
+    assert row["prerelease_deck"] == "Miraidon"
+    assert row["run_id"] == run_id
+
+
 def test_an_unknown_file_uses_the_winner_in_the_log(tmp_path):
     folder = tmp_path / "matches"
     folder.mkdir()
