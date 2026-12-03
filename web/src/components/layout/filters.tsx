@@ -1,6 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { ImportDeckButton } from "@/components/decks/my-decks";
 import { useFilters } from "@/lib/filters";
 import {
   Select,
@@ -14,29 +16,33 @@ const MODES = ["all", "ranked", "prerelease", "casual"] as const;
 
 export function Filters() {
   const t = useTranslations("common");
+  const pathname = usePathname();
   const { sets, setCode, mode, ready, setFilter } = useFilters();
   if (!ready) return null;
 
   return (
-    <div className="mb-6 flex flex-wrap items-end gap-3">
-      <FilterSelect
-        label={t("set")}
-        value={setCode}
-        onChange={(value) => setFilter("set", value)}
-        options={[
-          { value: "all", label: t("allSets") },
-          ...sets.map((item) => ({ value: item.code, label: item.name })),
-        ]}
-      />
-      <FilterSelect
-        label={t("mode")}
-        value={mode}
-        onChange={(value) => setFilter("mode", value)}
-        options={MODES.map((item) => ({
-          value: item,
-          label: item === "all" ? t("allModes") : t(`modes.${item}`),
-        }))}
-      />
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <FilterSelect
+          label={t("set")}
+          value={setCode}
+          onChange={(value) => setFilter("set", value)}
+          options={[
+            { value: "all", label: t("allSets") },
+            ...sets.map((item) => ({ value: item.code, label: item.name })),
+          ]}
+        />
+        <FilterSelect
+          label={t("mode")}
+          value={mode}
+          onChange={(value) => setFilter("mode", value)}
+          options={MODES.map((item) => ({
+            value: item,
+            label: item === "all" ? t("allModes") : t(`modes.${item}`),
+          }))}
+        />
+      </div>
+      {pathname === "/decks" ? <ImportDeckButton /> : null}
     </div>
   );
 }

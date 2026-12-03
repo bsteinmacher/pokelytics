@@ -13,6 +13,7 @@ async function loadMessages(locale: Locale) {
         match: (await import("../../messages/pt-BR/match.json")).default,
         prerelease: (await import("../../messages/pt-BR/prerelease.json")).default,
         home: (await import("../../messages/pt-BR/home.json")).default,
+        mydecks: (await import("../../messages/pt-BR/mydecks.json")).default,
       };
     case "es":
       return {
@@ -23,6 +24,7 @@ async function loadMessages(locale: Locale) {
         match: (await import("../../messages/es/match.json")).default,
         prerelease: (await import("../../messages/es/prerelease.json")).default,
         home: (await import("../../messages/es/home.json")).default,
+        mydecks: (await import("../../messages/es/mydecks.json")).default,
       };
     default:
       return {
@@ -33,6 +35,7 @@ async function loadMessages(locale: Locale) {
         match: (await import("../../messages/en/match.json")).default,
         prerelease: (await import("../../messages/en/prerelease.json")).default,
         home: (await import("../../messages/en/home.json")).default,
+        mydecks: (await import("../../messages/en/mydecks.json")).default,
       };
   }
 }

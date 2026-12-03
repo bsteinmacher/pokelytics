@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from pokelytics.build_battle_lists import DeckList, ListCard
+from pokelytics.names import card_key
 from pokelytics.parser import SeenCard
 from pokelytics.promos import Catalog, Promo
 from pokelytics.sets import CardSet
@@ -20,6 +22,7 @@ def detect(
     catalog: Catalog,
     decks_by_set: dict[str, list[str]],
     sets: list[CardSet],
+    deck_lists: dict[str, list[DeckList]] | None = None,
 ) -> dict | None:
     """Return the set and both decks, or None when the match is not Build & Battle.
 
@@ -35,14 +38,15 @@ def detect(
     }
     if not registered:
         return None
-    code = _set_code(cards, registered, catalog, sets)
+    code = _set_code(cards, registered, catalog, sets, deck_lists)
     if code is None:
         return None
     linked = _linked(code, registered[code], catalog, sets)
+    known = _known_lists(code, registered[code], deck_lists)
     return {
         "set_code": code,
-        "player_deck": _side_deck(cards, "player", linked, catalog),
-        "opponent_deck": _side_deck(cards, "opponent", linked, catalog),
+        "player_deck": _side_deck(cards, "player", linked, catalog, known),
+        "opponent_deck": _side_deck(cards, "opponent", linked, catalog, known),
     }
 
 
@@ -58,6 +62,7 @@ def _set_code(
     registered: dict[str, list[str]],
     catalog: Catalog,
     sets: list[CardSet],
+    deck_lists: dict[str, list[DeckList]] | None,
 ) -> str | None:
     counts: dict[str, int] = {}
     seen: set[tuple[str, str, str]] = set()
@@ -86,7 +91,9 @@ def _set_code(
             promo_sets.append(code)
     if len(promo_sets) == 1:
         return promo_sets[0]
-    return None
+    if total >= _MIN_CARDS:
+        return None
+    return _set_from_lists(cards, registered, deck_lists)
 
 
 def _counts_toward_set(card: SeenCard) -> bool:
@@ -129,6 +136,7 @@ def _side_deck(
     owner: str,
     linked: list[tuple[str, Promo | None]],
     catalog: Catalog,
+    known: list[DeckList] | None,
 ) -> str | None:
     codes = {f"{card.set_code}_{card.number}" for card in cards if card.owner == owner}
     by_promo = [
@@ -140,6 +148,10 @@ def _side_deck(
         return by_promo[0]
     if len(by_promo) > 1:
         return None
+    if known:
+        named = _winner(_exclusive_hits(cards, owner, known))
+        if named:
+            return named
     counts: dict[str, int] = {}
     for name, promo in linked:
         if promo is None or not promo.family:
@@ -158,6 +170,100 @@ def _side_deck(
     if len(winners) != 1:
         return None
     return winners[0]
+
+
+def _known_lists(
+    set_code: str,
+    names: list[str],
+    deck_lists: dict[str, list[DeckList]] | None,
+) -> list[DeckList] | None:
+    if not deck_lists:
+        return None
+    by_name = {deck.name: deck for deck in deck_lists.get(set_code, [])}
+    if any(name not in by_name for name in names):
+        return None
+    return [by_name[name] for name in names]
+
+
+def _set_from_lists(
+    cards: list[SeenCard],
+    registered: dict[str, list[str]],
+    deck_lists: dict[str, list[DeckList]] | None,
+) -> str | None:
+    """A few cards from one Build & Battle list are enough to name the set."""
+    if not deck_lists:
+        return None
+    scores: dict[str, int] = {}
+    for code, names in registered.items():
+        known = _known_lists(code, names, deck_lists)
+        if not known:
+            continue
+        narrowed = [_only_set_cards(deck, code) for deck in known]
+        scores[code] = sum(_exclusive_hits(cards, None, narrowed).values())
+    best = max(scores.values(), default=0)
+    if best <= 0:
+        return None
+    winners = [code for code, score in scores.items() if score == best]
+    if len(winners) != 1:
+        return None
+    return winners[0]
+
+
+def _only_set_cards(deck: DeckList, set_code: str) -> DeckList:
+    kept = tuple(card for card in deck.cards if card.set_code in {set_code, "mebsp"})
+    return DeckList(set_code=deck.set_code, name=deck.name, cards=kept)
+
+
+def _exclusive_hits(cards: list[SeenCard], owner: str | None, decks: list[DeckList]) -> dict[str, int]:
+    """Count cards that appear in exactly one of these decks."""
+    scores = {deck.name: 0 for deck in decks}
+    twins = _code_names(decks)
+    seen: set[tuple[str, str, str, str]] = set()
+    for card in cards:
+        if owner is not None and card.owner != owner:
+            continue
+        ident = (card.owner, card.set_code, card.number, card_key(card.name))
+        if ident in seen:
+            continue
+        seen.add(ident)
+        hits = [
+            deck.name
+            for deck in decks
+            if any(_same_list_card(card, item, twins) for item in deck.cards)
+        ]
+        if len(hits) == 1:
+            scores[hits[0]] += 1
+    return scores
+
+
+def _winner(scores: dict[str, int]) -> str | None:
+    best = max(scores.values(), default=0)
+    if best <= 0:
+        return None
+    winners = [name for name, score in scores.items() if score == best]
+    if len(winners) != 1:
+        return None
+    return winners[0]
+
+
+def _code_names(decks: list[DeckList]) -> dict[tuple[str, str], set[str]]:
+    found: dict[tuple[str, str], set[str]] = {}
+    for deck in decks:
+        for card in deck.cards:
+            if not card.set_code or not card.number:
+                continue
+            found.setdefault((card.set_code, str(int(card.number))), set()).add(card_key(card.name))
+    return found
+
+
+def _same_list_card(seen: SeenCard, card: ListCard, twins: dict[tuple[str, str], set[str]]) -> bool:
+    if card_key(seen.name) == card_key(card.name):
+        return True
+    if not card.set_code or not card.number:
+        return False
+    if seen.set_code != card.set_code or str(int(seen.number)) != str(int(card.number)):
+        return False
+    return len(twins.get((card.set_code, str(int(card.number))), set())) == 1
 
 
 def _utc(value: datetime) -> datetime:

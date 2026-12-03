@@ -7,5 +7,7 @@
   "saved": "Saved",
   "saveFailed": "Could not save",
   "unavailable": "This set has no Build & Battle",
-  "unavailableHint": "It leaves the Build & Battle lists and cannot start a run."
+  "unavailableHint": "It leaves the Build & Battle lists and cannot start a run.",
+  "baseLists": "Box lists",
+  "copies": "{count}×"
 }

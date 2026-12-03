@@ -7,5 +7,7 @@
   "saved": "Salvo",
   "saveFailed": "Não foi possível salvar",
   "unavailable": "Essa coleção não tem Desafio Estratégico",
-  "unavailableHint": "Ela some dos seletores de Desafio Estratégico e não aceita bloco."
+  "unavailableHint": "Ela some dos seletores de Desafio Estratégico e não aceita bloco.",
+  "baseLists": "Listas da caixa",
+  "copies": "{count}×"
 }

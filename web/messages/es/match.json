@@ -53,5 +53,7 @@
   "logs": "Logs",
   "errorCount": "{count, plural, one {# error del cliente} other {# errores del cliente}}",
   "youStarted": "empezaste tú",
-  "opponentStarted": "empezó el rival"
+  "opponentStarted": "empezó el rival",
+  "typicalList": "Lista típica del rival",
+  "outsideList": "Fuera de la lista"
 }

@@ -7,5 +7,7 @@
   "saved": "Guardado",
   "saveFailed": "No se pudo guardar",
   "unavailable": "Esta colección no tiene Combina y combate",
-  "unavailableHint": "Desaparece de las listas de Combina y combate y no acepta un bloque."
+  "unavailableHint": "Desaparece de las listas de Combina y combate y no acepta un bloque.",
+  "baseLists": "Listas de la caja",
+  "copies": "{count}×"
 }

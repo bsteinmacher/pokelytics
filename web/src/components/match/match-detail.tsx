@@ -89,6 +89,17 @@ export function MatchDetail({ id }: { id: number }) {
     queryFn: () => api.runs(preSet),
     enabled: mode === "prerelease" && Boolean(preSet),
   });
+  const savedDecks = useQuery({ queryKey: ["my-decks"], queryFn: api.myDecks });
+  const decksT = useTranslations("mydecks");
+  const chooseDeck = useMutation({
+    mutationFn: (value: string) => api.updateMatch(id, { my_deck: value ? Number(value) : null }),
+    onSuccess: (updated) => {
+      client.setQueryData(["match", id], updated);
+      void client.invalidateQueries({ queryKey: ["my-deck", updated.my_deck_id] });
+      toast.success(t("saved"));
+    },
+    onError: () => toast.error(t("saveFailed")),
+  });
 
   const save = useMutation({
     mutationFn: async () => {
@@ -195,6 +206,26 @@ export function MatchDetail({ id }: { id: number }) {
               .filter(Boolean)
               .join(" · ")}
           </p>
+          {match.mode !== "prerelease" ? (
+            <label className="flex w-fit items-center gap-2 text-sm">
+              {decksT("yourList")}
+              <select
+                className="h-8 rounded-lg border border-input bg-transparent px-2"
+                value={match.my_deck_override ?? ""}
+                onChange={(event) => chooseDeck.mutate(event.target.value)}
+              >
+                <option value="">
+                  {decksT("auto")}
+                  {match.my_deck_name && match.my_deck_override == null ? ` · ${match.my_deck_name}` : ""}
+                </option>
+                {(savedDecks.data ?? []).map((deck) => (
+                  <option key={deck.id} value={deck.id}>
+                    {deck.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
         </div>
         <Button variant="outline" onClick={() => setEditing(true)}>
           {t("edit")}
@@ -235,6 +266,26 @@ export function MatchDetail({ id }: { id: number }) {
           <PokemonUsed name={you} pokemon={sides.player.pokemon} title={t("pokemonUsed")} />
           <PokemonUsed name={them} pokemon={sides.opponent.pokemon} title={t("pokemonUsed")} />
         </div>
+      ) : null}
+
+      {match.opponent_list ? (
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <h2 className="text-sm font-medium">{t("typicalList")}</h2>
+            <ul className="grid gap-1 sm:grid-cols-2">
+              {match.opponent_list.cards.map((card) => (
+                <li key={card.name} className={card.seen ? "text-sm" : "text-sm text-muted-foreground"}>
+                  {card.seen ? "●" : "○"} {card.copies.toFixed(1)} {card.name}
+                </li>
+              ))}
+            </ul>
+            {match.opponent_list.extra.length ? (
+              <p className="text-sm text-muted-foreground">
+                {t("outsideList")}: {match.opponent_list.extra.join(", ")}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
       ) : null}
 
       {match.manual ? null : (

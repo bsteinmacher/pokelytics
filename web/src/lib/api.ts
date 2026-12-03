@@ -41,6 +41,7 @@ export type Archetype = {
   share: number | null;
   win_rate: number | null;
   count: number | null;
+  icons?: string | null;
 };
 
 export type DeckStat = {
@@ -131,7 +132,14 @@ export type Match = {
   prize_total: number;
   rank_delta: number | null;
   rank_shared: number | null;
+  my_deck_id: number | null;
+  my_deck_override: number | null;
+  my_deck_name: string | null;
   brief: { player: SideBrief; opponent: SideBrief };
+  opponent_list?: {
+    cards: { name: string; copies: number; seen: boolean }[];
+    extra: string[];
+  } | null;
   sides?: {
     player: Side;
     opponent: Side;
@@ -140,6 +148,50 @@ export type Match = {
   };
   battle_log?: string;
   client_log?: string;
+};
+
+export type MyDeck = {
+  id: number;
+  name: string;
+  archetype: string | null;
+  created_at: string;
+  archived: boolean;
+  cards: number;
+};
+
+export type MyDeckCard = {
+  section: string;
+  count: number;
+  name: string;
+  set_code: string;
+  number: string;
+};
+
+export type MyDeckCardStat = {
+  name: string;
+  section: string;
+  count: number;
+  matches: number;
+  win_rate_seen: number | null;
+  win_rate_hidden: number | null;
+  average_copies: number | null;
+};
+
+export type MyDeckDetail = {
+  id: number;
+  name: string;
+  archetype: string | null;
+  created_at: string;
+  archived: boolean;
+  total: number;
+  warning?: string | null;
+  cards: MyDeckCard[];
+  games: number;
+  wins: number;
+  losses: number;
+  win_rate: number | null;
+  opponents: { deck: string; wins: number; losses: number }[];
+  card_stats: MyDeckCardStat[];
 };
 
 export type PrereleaseDeck = {
@@ -157,6 +209,7 @@ export type MatchUpdate = {
   went_first?: boolean | null;
   coin_call?: string | null;
   coin_caller?: string | null;
+  my_deck?: number | null;
 };
 
 export type ManualMatchInput = {
@@ -175,9 +228,22 @@ export type ManualMatchInput = {
   opponent_deck?: string;
 };
 
+export type PrereleaseCard = {
+  name: string;
+  printed: string;
+  count: number;
+  section: "pokemon" | "trainer" | "energy" | string;
+};
+
+export type PrereleaseList = {
+  name: string;
+  cards: PrereleaseCard[];
+};
+
 export type PrereleaseInfo = {
   available: boolean;
   decks: PrereleaseDeck[];
+  lists: PrereleaseList[];
 };
 
 export type Run = {
@@ -258,4 +324,12 @@ export const api = {
   saveRank: (body: { league: string; tier: string; points?: number | null }) =>
     send<RankEntry>("/api/rank", "POST", body),
   updateMatch: (id: number, body: MatchUpdate) => send<Match>(`/api/matches/${id}`, "PATCH", body),
+  myDecks: () => get<MyDeck[]>("/api/my-decks"),
+  myDeck: (id: number) => get<MyDeckDetail>(`/api/my-decks/${id}`),
+  saveMyDeck: (body: { name: string; text: string }) =>
+    send<MyDeckDetail>("/api/my-decks", "POST", body),
+  updateMyDeck: (id: number, body: { name?: string; text?: string; archetype?: string | null; archived?: boolean }) =>
+    send<MyDeckDetail>(`/api/my-decks/${id}`, "PATCH", body),
+  archiveMyDeck: (id: number) =>
+    send<MyDeckDetail>(`/api/my-decks/${id}`, "PATCH", { archived: true }),
 };
