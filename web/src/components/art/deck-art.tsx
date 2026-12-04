@@ -55,25 +55,32 @@ export function ArtImage({
 export function ArtWash({
   artKey,
   align = "right",
+  bottom = false,
 }: {
   artKey: string | null | undefined;
   align?: "left" | "right";
+  bottom?: boolean;
 }) {
   const revision = useArtRevision(artKey);
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [artKey, revision]);
   const src = artSrc(artKey, revision);
   if (!src || failed) return null;
+  const side =
+    align === "right"
+      ? "linear-gradient(to left, black 30%, transparent)"
+      : "linear-gradient(to right, black 30%, transparent)";
   return (
     <img
       src={src}
       alt=""
       className={cn("pointer-events-none absolute inset-y-0 w-2/5 object-cover object-top", align === "right" ? "right-0" : "left-0")}
       style={{
-        maskImage:
-          align === "right"
-            ? "linear-gradient(to left, black 30%, transparent)"
-            : "linear-gradient(to right, black 30%, transparent)",
+        maskImage: bottom ? `${side}, linear-gradient(to bottom, black 55%, transparent)` : side,
+        maskSize: "100% 100%",
+        maskRepeat: "no-repeat",
+        maskComposite: bottom ? "intersect" : "add",
+        WebkitMaskComposite: bottom ? "source-in" : "source-over",
       }}
       onError={() => setFailed(true)}
     />

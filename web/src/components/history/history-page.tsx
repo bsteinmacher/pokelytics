@@ -379,9 +379,9 @@ function SideSummary({
       ? `${history("knockouts", { count: knockouts })} · ${history("damageDealt", { count: damage })}`
       : null;
   return (
-    <div className={muted ? "relative min-w-0 overflow-hidden text-muted-foreground" : "relative min-w-0 overflow-hidden"}>
-      <ArtWash artKey={artKey} align={align} />
-      <div className="relative">
+    <div className={muted ? "relative h-full min-w-0 overflow-hidden text-muted-foreground" : "relative h-full min-w-0 overflow-hidden"}>
+      <ArtWash artKey={artKey} align={align} bottom />
+      <div className={align === "left" ? "relative ml-[42%] text-right" : "relative"}>
       <div className={muted ? "truncate font-medium" : "truncate font-medium text-foreground"}>
         {[name, deck].filter(Boolean).join(" · ")}
       </div>
@@ -463,7 +463,7 @@ function MatchRow({
     <Link href={href} className="relative flex min-w-0 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
       <div className={match.result === "win" ? "relative w-1.5 shrink-0 bg-win" : "relative w-1.5 shrink-0 bg-loss"} />
       <div className="relative flex min-w-0 flex-1 flex-col gap-3 px-4 py-3">
-        <div className="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
+        <div className="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)] sm:items-stretch">
           <div>
             <div className={match.result === "win" ? "font-medium text-win" : "font-medium text-loss"}>
               {common(`result.${match.result}`)}
