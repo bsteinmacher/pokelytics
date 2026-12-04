@@ -8,7 +8,7 @@
   "name": "Nombre",
   "notAList": "Eso no es una lista de mazo.",
   "empty": "Todavía no hay mazos guardados.",
-  "totalWarning": "La lista suma {count} cartas. El encabezado del juego no cuenta.",
+  "totalWarning": "Se guardaron {count} de {stated} cartas. Lo que no se pudo leer quedó fuera.",
   "cards": "{count} cartas",
   "record": "{wins}–{losses}",
   "winRate": "{rate}%",

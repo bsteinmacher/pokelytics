@@ -81,6 +81,34 @@ Total Cards: 60
 """
 
 
+def test_a_set_code_that_starts_with_a_number_stays_in_the_list():
+    text = """
+Pokémon: 2
+2 Mega Starmie ex POR 21
+3 Mew ex 30C 66
+
+Trainer: 2
+4 Pokégear 3.0 UNB 233
+1 Unfair Stamp TWM 165 ACE SPEC
+
+Energy: 1
+6 Basic {W} Energy MEE 11
+
+Total Cards: 60
+"""
+    parsed = parse_deck_export(text)
+    mew = next(card for card in parsed.cards if card["name"] == "Mew ex")
+    assert mew["set_code"] == "30C"
+    assert mew["count"] == 3
+    stamp = next(card for card in parsed.cards if card["name"] == "Unfair Stamp")
+    assert stamp["set_code"] == "TWM"
+    gear = next(card for card in parsed.cards if card["name"] == "Pokégear 3.0")
+    assert gear["set_code"] == "UNB"
+    assert parsed.total == 16
+    assert parsed.stated == 60
+    assert parsed.warning == "total"
+
+
 def test_a_game_export_with_trailing_junk_still_counts_sixty():
     parsed = parse_deck_export(LOPUNNY + "\0吾")
     assert parsed.total == 60
