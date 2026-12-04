@@ -184,6 +184,7 @@ export type MyDeckDetail = {
   created_at: string;
   archived: boolean;
   total: number;
+  stated?: number | null;
   warning?: string | null;
   cards: MyDeckCard[];
   games: number;

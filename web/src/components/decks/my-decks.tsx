@@ -29,7 +29,7 @@ export function ImportDeckButton() {
       void client.invalidateQueries({ queryKey: ["my-decks"] });
       void client.invalidateQueries({ queryKey: ["decks"] });
       toast.success(t("saved"));
-      if (saved.warning) toast.message(t("totalWarning", { count: saved.total }));
+      if (saved.warning) toast.message(t("totalWarning", { count: saved.total, stated: saved.stated ?? 60 }));
     },
     onError: (error: Error) => {
       toast.error(error.message.startsWith("400") ? t("notAList") : t("saveFailed"));

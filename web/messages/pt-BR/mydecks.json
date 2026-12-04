@@ -8,7 +8,7 @@
   "name": "Nome",
   "notAList": "Isso não é uma lista de deck.",
   "empty": "Nenhum deck salvo ainda.",
-  "totalWarning": "A lista soma {count} cartas. O cabeçalho do jogo não entra na conta.",
+  "totalWarning": "A leitura guardou {count} de {stated} cartas. O que não deu para ler ficou de fora.",
   "cards": "{count} cartas",
   "record": "{wins}–{losses}",
   "winRate": "{rate}%",

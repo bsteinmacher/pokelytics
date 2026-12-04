@@ -9,20 +9,24 @@ from datetime import datetime, timezone
 from pokelytics.limitless import Archetype
 from pokelytics.names import card_key
 
-_LINE = re.compile(r"^(\d+)\s+(.*)\s+([A-Z][A-Za-z0-9]*(?:-[A-Z][A-Za-z0-9]*)*)\s+(\d+)\s*$")
+_SET = r"(?=[A-Za-z0-9-]*[A-Za-z])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*"
+_LINE = re.compile(rf"^(\d+)\s+(.*)\s+({_SET})\s+(\d+)(?:\s+\S+)*\s*$")
+_TOTAL = re.compile(r"^total cards\s*[:\-]\s*(\d+)\s*$", re.IGNORECASE)
 _TOKEN = re.compile(r"[a-z0-9']+")
 _SKIP = {"ex", "box", "the", "and", "with", "mega", "lead", "control", "spread", "basic"}
 _MIN_CARDS = 4
 
 
 class DeckExport:
-    def __init__(self, cards: list[dict], total: int) -> None:
+    def __init__(self, cards: list[dict], total: int, stated: int | None) -> None:
         self.cards = cards
         self.total = total
+        self.stated = stated
 
     @property
     def warning(self) -> str | None:
-        if self.total == 60:
+        expected = self.stated if self.stated is not None else 60
+        if self.total == expected:
             return None
         return "total"
 
@@ -30,16 +34,20 @@ class DeckExport:
 def parse_deck_export(text: str) -> DeckExport:
     """Read the game's deck export. The count is the sum of the lines.
 
-    The heading next to Pokémon, Trainer, or Energy is not the card count.
+    The heading next to Pokémon, Trainer, or Energy is how many lines are in
+    that section, so it is not the card count. Total Cards is.
     """
     text = "".join(ch for ch in text.split("\0", 1)[0] if ch in "\n\r\t" or ch.isprintable())
     section = ""
+    stated: int | None = None
     cards: list[dict] = []
     for raw in text.splitlines():
         line = raw.strip()
         if not line or line == "-":
             continue
-        if line.lower().startswith("total cards"):
+        total = _TOTAL.match(line)
+        if total:
+            stated = int(total.group(1))
             continue
         heading = _heading(line)
         if heading:
@@ -59,7 +67,7 @@ def parse_deck_export(text: str) -> DeckExport:
                 "number": str(int(match.group(4))),
             }
         )
-    return DeckExport(cards, sum(card["count"] for card in cards))
+    return DeckExport(cards, sum(card["count"] for card in cards), stated)
 
 
 def _heading(line: str) -> str:
@@ -176,6 +184,7 @@ def save_my_deck(
     found = my_deck_detail(conn, deck_id)
     assert found is not None
     found["warning"] = parsed.warning
+    found["stated"] = parsed.stated if parsed.stated is not None else 60
     return found
 
 

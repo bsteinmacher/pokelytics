@@ -8,7 +8,7 @@
   "name": "Name",
   "notAList": "That is not a deck list.",
   "empty": "No saved decks yet.",
-  "totalWarning": "The list adds up to {count} cards. The game's heading is not the count.",
+  "totalWarning": "Saved {count} of {stated} cards. Lines that could not be read were left out.",
   "cards": "{count} cards",
   "record": "{wins}–{losses}",
   "winRate": "{rate}%",
