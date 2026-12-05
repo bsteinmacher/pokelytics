@@ -106,6 +106,59 @@ def test_a_coin_concede_saved_under_the_players_name_joins_the_open_run(tmp_path
     assert row["run_id"] == run_id
 
 
+def test_a_setup_concede_with_an_opening_hand_joins_the_open_run(tmp_path):
+    folder = tmp_path / "matches"
+    folder.mkdir()
+    (folder / "2026-12-05_0456_vs-ungabungafunga_win.txt").write_text(
+        "Setup\n"
+        "DIDIZADA chose tails for the opening coin flip.\n"
+        "ungabungafunga won the coin toss.\n"
+        "ungabungafunga decided to go first.\n"
+        "DIDIZADA drew 7 cards for the opening hand.\n"
+        "- 7 drawn cards.\n"
+        "   • (me5_2) Grubbin, (mee_4) Basic Lightning Energy, (sv9_146) Brock's Scouting\n"
+        "ungabungafunga drew 7 cards for the opening hand.\n"
+        "ungabungafunga took a mulligan.\n"
+        "- Cards revealed from Mulligan 1\n"
+        "   • (me5_26) Vikavolt, (me1_125) Rare Candy, (me3_81) Poké Pad\n"
+        "Opponent conceded. DIDIZADA wins.\n",
+        encoding="utf-8",
+    )
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    conn.execute(
+        "INSERT INTO prerelease_runs (set_code, deck_name, started_at) VALUES ('me5', 'Miraidon', '2026-12-05T04:55:00')"
+    )
+    run_id = conn.execute("SELECT id FROM prerelease_runs").fetchone()["id"]
+    for played_at, source in (
+        ("2026-12-05T04:55:00", "2026-12-05_0455_vs-Nannnnnnnn_win.txt"),
+        ("2026-12-05T05:03:00", "2026-12-05_0503_vs-Trainer_spector_win.txt"),
+    ):
+        conn.execute(
+            """
+            INSERT INTO matches (
+                source_file, played_at, opponent, result, reason, player_mulligans,
+                opponent_mulligans, turns, player_prizes, opponent_prizes, mode,
+                prerelease_set, prerelease_deck, run_id, battle_log
+            ) VALUES (?, ?, 'x', 'win', 'prize_out', 0, 0, 4, 4, 0, 'prerelease', 'me5', 'Miraidon', ?, 'log')
+            """,
+            (source, played_at, run_id),
+        )
+    conn.commit()
+
+    assert import_logs(conn, tmp_path, "DIDIZADA", []) == 1
+    row = conn.execute(
+        "SELECT opponent, result, reason, mode, prerelease_set, prerelease_deck, run_id, turns FROM matches WHERE source_file LIKE '%ungabungafunga%'"
+    ).fetchone()
+    assert row["opponent"] == "ungabungafunga"
+    assert row["result"] == "win"
+    assert row["reason"] == "concede"
+    assert row["turns"] == 0
+    assert row["mode"] == "prerelease"
+    assert row["prerelease_set"] == "me5"
+    assert row["prerelease_deck"] == "Miraidon"
+    assert row["run_id"] == run_id
+
+
 def test_an_unknown_file_uses_the_winner_in_the_log(tmp_path):
     folder = tmp_path / "matches"
     folder.mkdir()

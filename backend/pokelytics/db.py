@@ -782,6 +782,8 @@ def _upsert(
     )
     if found and prerelease_available(conn, found["set_code"]):
         _apply_build_battle(conn, match_id, found)
+    elif parsed.reason == "concede" and parsed.turns == 0:
+        _attach_cardless_log(conn, match_id, parsed.played_at)
     elif not parsed.cards:
         _attach_cardless_log(conn, match_id, parsed.played_at)
     else:
@@ -798,7 +800,11 @@ def _upsert(
 
 
 def _attach_cardless_log(conn: sqlite3.Connection, match_id: int, played_at: str) -> None:
-    """A concede before any card still belongs to the Build & Battle run around it."""
+    """A concede before the first turn still belongs to the Build & Battle run around it.
+
+    The opening hand and a mulligan can already be in the log. That is not
+    enough to recognize the set, but the match is still part of the open run.
+    """
     played = datetime.fromisoformat(played_at)
     runs = conn.execute(
         """
