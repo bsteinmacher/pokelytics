@@ -214,6 +214,53 @@ def test_a_match_links_to_the_deck_it_played_and_a_manual_choice_stays(tmp_path)
     assert thorns_card["win_rate_seen"] == 100.0
 
 
+def test_a_second_automatic_list_gets_its_own_name(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _archetype(conn, "iron-thorns-ex", "Iron Thorns", 100)
+    first = save_my_deck(conn, "", EXPORT)
+    second = save_my_deck(conn, "", EXPORT)
+    named = save_my_deck(conn, "Iron Thorns", EXPORT)
+    assert first["name"] == "Iron Thorns"
+    assert first["archetype"] == "iron-thorns-ex"
+    assert second["name"] == "Iron Thorns 2"
+    assert second["archetype"] == "iron-thorns-ex"
+    assert named["name"] == "Iron Thorns"
+
+
+def test_a_newer_variation_does_not_take_the_older_lists_matches(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _archetype(conn, "iron-thorns-ex", "Iron Thorns", 100)
+    seen = ["Iron Thorns ex", "Crispin", "Crushing Hammer", "Boss's Orders", "Voltaic {L} Energy", "Future Booster Energy Capsule"]
+    _match(conn, 1, "win", seen)
+    _match(conn, 2, "loss", seen)
+    conn.execute("UPDATE matches SET mode = 'casual' WHERE id = 2")
+    conn.commit()
+    first = save_my_deck(conn, "", EXPORT)
+    variation = EXPORT.replace(
+        "4 Crushing Hammer POR 71",
+        "4 Crushing Hammer POR 71\n2 Future Booster Energy Capsule TEF 149",
+    )
+    second = save_my_deck(conn, "Iron Thorns teste", variation)
+    linked = {
+        row["id"]: row["my_deck_id"]
+        for row in conn.execute("SELECT id, my_deck_id FROM matches")
+    }
+    assert linked[1] == first["id"]
+    assert linked[2] == first["id"]
+    ranked = {row["id"]: row for row in list_my_decks(conn, None, "ranked")}
+    assert ranked[first["id"]]["games"] == 1
+    assert ranked[first["id"]]["wins"] == 1
+    assert ranked[second["id"]]["games"] == 0
+    update_match(conn, 1, my_deck=second["id"])
+    save_my_deck(conn, "", EXPORT, deck_id=first["id"])
+    kept = conn.execute("SELECT my_deck_id, my_deck_override FROM matches WHERE id = 1").fetchone()
+    assert kept["my_deck_id"] == first["id"]
+    assert kept["my_deck_override"] == second["id"]
+    chosen = {row["id"]: row for row in list_my_decks(conn, None, "ranked")}
+    assert chosen[first["id"]]["games"] == 0
+    assert chosen[second["id"]]["games"] == 1
+
+
 def _archetype(conn, slug: str, name: str, count: int) -> None:
     conn.execute(
         """

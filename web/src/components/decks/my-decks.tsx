@@ -20,10 +20,14 @@ export function ImportDeckButton() {
   const t = useTranslations("mydecks");
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [variant, setVariant] = useState(false);
+  const [name, setName] = useState("");
   const [text, setText] = useState("");
   const save = useMutation({
-    mutationFn: (list: string) => api.saveMyDeck({ name: "", text: list }),
+    mutationFn: (list: { name: string; text: string }) => api.saveMyDeck(list),
     onSuccess: (saved) => {
+      setVariant(false);
+      setName("");
       setText("");
       setOpen(false);
       void client.invalidateQueries({ queryKey: ["my-decks"] });
@@ -41,7 +45,11 @@ export function ImportDeckButton() {
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setText("");
+        if (!next) {
+          setVariant(false);
+          setName("");
+          setText("");
+        }
       }}
     >
       <DialogTrigger render={<Button variant="outline" />}>
@@ -56,7 +64,7 @@ export function ImportDeckButton() {
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
-            save.mutate(text);
+            save.mutate({ name: variant ? name.trim() : "", text });
           }}
         >
           <label className="grid gap-1 text-xs text-muted-foreground">
@@ -69,8 +77,25 @@ export function ImportDeckButton() {
               className="rounded-lg border border-input bg-transparent px-2.5 py-2 font-mono text-xs"
             />
           </label>
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              className="size-4 shrink-0"
+              checked={variant}
+              aria-label={t("variantName")}
+              onChange={(event) => setVariant(event.target.checked)}
+            />
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              disabled={!variant}
+              placeholder={t("variantName")}
+              aria-label={t("variantName")}
+              className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2.5 text-sm text-foreground disabled:opacity-50"
+            />
+          </div>
           <DialogFooter>
-            <Button type="submit" disabled={save.isPending || !text.trim()}>
+            <Button type="submit" disabled={save.isPending || !text.trim() || (variant && !name.trim())}>
               {t("save")}
             </Button>
           </DialogFooter>

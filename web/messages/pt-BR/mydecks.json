@@ -6,6 +6,7 @@
   "save": "Salvar",
   "edit": "Editar",
   "name": "Nome",
+  "variantName": "Nome da variante",
   "notAList": "Isso não é uma lista de deck.",
   "empty": "Nenhum deck salvo ainda.",
   "totalWarning": "A leitura guardou {count} de {stated} cartas. O que não deu para ler ficou de fora.",

@@ -48,7 +48,13 @@ export function DeckDetail({ id }: { id: number }) {
   const router = useRouter();
   const query = useQuery({ queryKey: ["my-deck", id], queryFn: () => api.myDeck(id) });
   const archetypes = useQuery({ queryKey: ["archetypes", ""], queryFn: () => api.archetypes("") });
+  const deck = query.data;
+  const options = [...new Map((archetypes.data ?? []).map((item) => [item.slug, item])).values()].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
   const [editing, setEditing] = useState(false);
+  const [slug, setSlug] = useState("");
+  const [variant, setVariant] = useState(false);
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const archive = useMutation({
@@ -62,10 +68,10 @@ export function DeckDetail({ id }: { id: number }) {
   });
   const save = useMutation({
     mutationFn: () => {
-      const picked = (archetypes.data ?? []).find((item) => item.slug === name);
+      const picked = options.find((item) => item.slug === slug);
       return api.updateMyDeck(id, {
-        name: picked?.name ?? name,
-        archetype: picked?.slug ?? deck?.archetype ?? null,
+        name: variant ? name.trim() : (picked?.name ?? name),
+        archetype: slug || deck?.archetype || null,
         text,
       });
     },
@@ -80,18 +86,18 @@ export function DeckDetail({ id }: { id: number }) {
       toast.error(error.message.startsWith("400") ? t("notAList") : t("saveFailed"));
     },
   });
-  const deck = query.data;
   if (!deck) {
     return <p className="text-sm text-muted-foreground">{query.isLoading ? "…" : t("empty")}</p>;
   }
   const rate = (value: number | null) => (value == null ? "—" : t("winRate", { rate: value }));
-  const options = [...new Map((archetypes.data ?? []).map((item) => [item.slug, item])).values()].sort((a, b) =>
-    a.name.localeCompare(b.name),
-  );
-  const selected = deck.archetype || options.find((item) => item.name === deck.name)?.slug || deck.name;
 
   function openEdit() {
-    setName(selected);
+    const selected = deck?.archetype || options.find((item) => item.name === deck?.name)?.slug || "";
+    const official = options.find((item) => item.slug === selected)?.name;
+    const custom = Boolean(official) && deck?.name !== official;
+    setSlug(selected);
+    setVariant(custom);
+    setName(custom ? (deck?.name ?? "") : "");
     setText(deckText(deck?.cards ?? []));
     setEditing(true);
   }
@@ -165,13 +171,12 @@ export function DeckDetail({ id }: { id: number }) {
             }}
           >
             <label className="grid gap-1 text-xs text-muted-foreground">
-              {t("name")}
               <select
                 className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm text-foreground"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
+                value={slug}
+                onChange={(event) => setSlug(event.target.value)}
               >
-                {options.some((item) => item.slug === name) ? null : <option value={name}>{name}</option>}
+                {options.some((item) => item.slug === slug) || !slug ? null : <option value={slug}>{slug}</option>}
                 {options.map((item) => (
                   <option key={item.slug} value={item.slug}>
                     {item.name}
@@ -179,6 +184,23 @@ export function DeckDetail({ id }: { id: number }) {
                 ))}
               </select>
             </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 shrink-0"
+                checked={variant}
+                aria-label={t("variantName")}
+                onChange={(event) => setVariant(event.target.checked)}
+              />
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                disabled={!variant}
+                placeholder={t("variantName")}
+                aria-label={t("variantName")}
+                className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2.5 text-sm text-foreground disabled:opacity-50"
+              />
+            </div>
             <label className="grid gap-1 text-xs text-muted-foreground">
               {t("list")}
               <textarea
@@ -197,7 +219,7 @@ export function DeckDetail({ id }: { id: number }) {
               >
                 {t("archive")}
               </Button>
-              <Button type="submit" disabled={save.isPending || !text.trim()}>
+              <Button type="submit" disabled={save.isPending || !text.trim() || (variant ? !name.trim() : !options.some((item) => item.slug === slug))}>
                 {t("save")}
               </Button>
             </DialogFooter>

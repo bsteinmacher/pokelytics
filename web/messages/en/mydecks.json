@@ -6,6 +6,7 @@
   "save": "Save",
   "edit": "Edit",
   "name": "Name",
+  "variantName": "Variant name",
   "notAList": "That is not a deck list.",
   "empty": "No saved decks yet.",
   "totalWarning": "Saved {count} of {stated} cards. Lines that could not be read were left out.",
