@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { ArtImage, ArtPicker, ArtThumb } from "@/components/art/deck-art";
-import { Badge } from "@/components/ui/badge";
+import { ArtImage, ArtPicker } from "@/components/art/deck-art";
 import {
   Table,
   TableBody,
@@ -33,6 +32,8 @@ export function DecksPage() {
   const saved = useQuery({ queryKey: ["my-decks"], queryFn: api.myDecks });
   const archetypes = useQuery({ queryKey: ["archetypes", ""], queryFn: () => api.archetypes("") });
   const rows = mergeDecks(stats.data ?? [], saved.data ?? [], archetypes.data ?? [], names, t("unknown"));
+  const [sort, toggle] = useColumnSort();
+  const listed = sorted(rows, sort, (row) => (sort?.key === "games" ? row.games : sort?.key === "winRate" ? row.winRate : row.name));
   const played = rows.filter((row) => row.games > 0);
   const label = (slug: string) => rows.find((row) => row.slug === slug)?.name || deckLabel(slug, names, t("unknown"));
   const [picked, setPicked] = useState<string | null>(null);
@@ -60,9 +61,9 @@ export function DecksPage() {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("deck")}</TableHead>
-            <TableHead>{t("games")}</TableHead>
-            <TableHead>{t("winRate")}</TableHead>
+            <SortableHead label={t("deck")} indent onClick={() => toggle("deck")} />
+            <SortableHead label={t("games")} onClick={() => toggle("games")} />
+            <SortableHead label={t("winRate")} onClick={() => toggle("winRate")} />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -70,11 +71,10 @@ export function DecksPage() {
             <TableRow>
               <TableCell colSpan={3} className="text-muted-foreground">{t("empty")}</TableCell>
             </TableRow>
-          ) : rows.map((row) => (
+          ) : listed.map((row) => (
             <TableRow key={row.key}>
               <TableCell>
-                <span className="flex items-center gap-2">
-                  <DeckSprites icons={row.icons} />
+                <DeckLine icons={row.icons}>
                   {row.deckId ? (
                     <Link href={hrefWithQuery(`/decks/${row.deckId}`, query)} className="hover:underline">
                       {row.name}
@@ -82,7 +82,7 @@ export function DecksPage() {
                   ) : (
                     <span>{row.name}</span>
                   )}
-                </span>
+                </DeckLine>
               </TableCell>
               <TableCell className="tabular-nums">{row.games}</TableCell>
               <TableCell className="tabular-nums">
@@ -100,11 +100,16 @@ export function OpponentsPage() {
   const t = useTranslations("stats");
   const { setCode, mode, ready } = useFilters();
   const names = useArchetypeNames(setCode, ready);
+  const icons = useIcons();
   const query = useQuery({
     queryKey: ["opponents", setCode, mode],
     queryFn: () => api.opponents(setCode, mode),
     enabled: ready,
   });
+  const [sort, toggle] = useColumnSort();
+  const rows = sorted(query.data ?? [], sort, (row) =>
+    sort?.key === "games" ? row.games : sort?.key === "winRate" ? row.win_rate : deckLabel(row.deck, names, t("unknown")),
+  );
 
   return (
     <section className="flex flex-col gap-4">
@@ -112,14 +117,14 @@ export function OpponentsPage() {
         <h1 className="font-heading text-xl font-medium">{t("opponentsTitle")}</h1>
         <p className="text-sm text-muted-foreground">{t("opponentsHint")}</p>
       </header>
-      <RateTable
-        rows={query.data ?? []}
+      <NamedTable
+        rows={rows}
         empty={t("empty")}
         loading={!ready || query.isLoading}
         nameHead={t("deck")}
         name={(row) => deckLabel(row.deck, names, t("unknown"))}
-        extraHead={t("meta")}
-        extra={(row) => (row.meta_share == null ? "—" : `${row.meta_share}%`)}
+        icons={(row) => icons(row.deck)}
+        onSort={toggle}
       />
     </section>
   );
@@ -129,14 +134,20 @@ export function MatchupsPage() {
   const t = useTranslations("stats");
   const { setCode, mode, ready } = useFilters();
   const names = useArchetypeNames(setCode, ready);
+  const icons = useIcons();
   const query = useQuery({
     queryKey: ["matchups", setCode, mode],
     queryFn: () => api.matchups(setCode, mode),
     enabled: ready,
   });
   const common = useTranslations("common");
-  const rows = query.data ?? [];
+  const [sort, toggle] = useColumnSort();
   const label = (slug: string) => deckLabel(slug, names, t("unknown"));
+  const rows = sorted(query.data ?? [], sort, (row) => {
+    if (sort?.key === "yourDeck") return label(row.player_deck);
+    if (sort?.key === "opponentDeck") return label(row.opponent_deck);
+    return row.win_rate;
+  });
 
   return (
     <section className="flex flex-col gap-4">
@@ -152,23 +163,17 @@ export function MatchupsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("yourDeck")}</TableHead>
-              <TableHead>{t("opponentDeck")}</TableHead>
-              <TableHead>{t("winRate")}</TableHead>
-              <TableHead>{t("sample")}</TableHead>
+              <SortableHead label={t("yourDeck")} indent onClick={() => toggle("yourDeck")} />
+              <SortableHead label={t("opponentDeck")} indent onClick={() => toggle("opponentDeck")} />
+              <SortableHead label={t("winRate")} onClick={() => toggle("winRate")} />
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
               <TableRow key={`${row.player_deck}-${row.opponent_deck}`}>
-                <TableCell><DeckName artKey={row.player_deck} name={label(row.player_deck)} /></TableCell>
-                <TableCell><DeckName artKey={row.opponent_deck} name={label(row.opponent_deck)} /></TableCell>
-                <TableCell className="tabular-nums">
-                  {record(row.win_rate, row.wins, row.losses)}
-                </TableCell>
-                <TableCell>
-                  <FewGames games={row.games} />
-                </TableCell>
+                <TableCell><DeckLine icons={icons(row.player_deck)}>{label(row.player_deck)}</DeckLine></TableCell>
+                <TableCell><DeckLine icons={icons(row.opponent_deck)}>{label(row.opponent_deck)}</DeckLine></TableCell>
+                <TableCell className="tabular-nums">{record(row.win_rate, row.wins, row.losses)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -178,22 +183,22 @@ export function MatchupsPage() {
   );
 }
 
-function RateTable({
+function NamedTable({
   rows,
   empty,
   loading,
   nameHead,
   name,
-  extraHead,
-  extra,
+  icons,
+  onSort,
 }: {
   rows: DeckStat[];
   empty: string;
   loading: boolean;
   nameHead: string;
   name: (row: DeckStat) => string;
-  extraHead?: string;
-  extra?: (row: DeckStat) => string;
+  icons: (row: DeckStat) => string[];
+  onSort: (key: string) => void;
 }) {
   const t = useTranslations("stats");
   const common = useTranslations("common");
@@ -205,23 +210,17 @@ function RateTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>{nameHead}</TableHead>
-          <TableHead>{t("games")}</TableHead>
-          <TableHead>{t("winRate")}</TableHead>
-          <TableHead>{t("sample")}</TableHead>
-          {extraHead ? <TableHead>{extraHead}</TableHead> : null}
+          <SortableHead label={nameHead} indent onClick={() => onSort("deck")} />
+          <SortableHead label={t("games")} onClick={() => onSort("games")} />
+          <SortableHead label={t("winRate")} onClick={() => onSort("winRate")} />
         </TableRow>
       </TableHeader>
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.deck}>
-            <TableCell><DeckName artKey={row.deck} name={name(row)} /></TableCell>
+            <TableCell><DeckLine icons={icons(row)}>{name(row)}</DeckLine></TableCell>
             <TableCell className="tabular-nums">{row.games}</TableCell>
             <TableCell className="tabular-nums">{record(row.win_rate, row.wins, row.losses)}</TableCell>
-            <TableCell>
-              <FewGames games={row.games} />
-            </TableCell>
-            {extra ? <TableCell>{extra(row)}</TableCell> : null}
           </TableRow>
         ))}
       </TableBody>
@@ -229,14 +228,74 @@ function RateTable({
   );
 }
 
+function DeckLine({ icons, children }: { icons: string[]; children: React.ReactNode }) {
+  return (
+    <span className="flex items-center gap-4">
+      <DeckSprites icons={icons} />
+      <span className="min-w-0">{children}</span>
+    </span>
+  );
+}
+
 function DeckSprites({ icons }: { icons: string[] }) {
   return (
-    <span className="inline-flex h-7 w-14 shrink-0 items-center">
+    <span className="inline-flex h-7 w-14 shrink-0 items-center justify-end">
       {icons.slice(0, 2).map((name) => (
         <img key={name} src={`${SPRITE}${name}.png`} alt="" className="size-7 object-contain" />
       ))}
     </span>
   );
+}
+
+function SortableHead({ label, onClick, indent = false }: { label: string; onClick: () => void; indent?: boolean }) {
+  return (
+    <TableHead className={indent ? "pl-20" : undefined}>
+      <button type="button" className="text-left hover:underline" onClick={onClick}>
+        {label}
+      </button>
+    </TableHead>
+  );
+}
+
+type ColumnSort = { key: string; direction: "asc" | "desc" };
+
+function useColumnSort(): [ColumnSort | null, (key: string) => void] {
+  const [sort, setSort] = useState<ColumnSort | null>(null);
+  function toggle(key: string) {
+    setSort((current) =>
+      current?.key === key
+        ? { key, direction: current.direction === "desc" ? "asc" : "desc" }
+        : { key, direction: "desc" },
+    );
+  }
+  return [sort, toggle];
+}
+
+function sorted<T>(rows: T[], sort: ColumnSort | null, value: (row: T) => string | number | null): T[] {
+  if (!sort) return rows;
+  const direction = sort.direction;
+  return [...rows].sort((a, b) => {
+    const left = value(a);
+    const right = value(b);
+    if (typeof left === "string" || typeof right === "string") {
+      const order = String(left ?? "").localeCompare(String(right ?? ""), undefined, { sensitivity: "base" });
+      return direction === "desc" ? -order : order;
+    }
+    if (left == null && right == null) return 0;
+    if (left == null) return 1;
+    if (right == null) return -1;
+    return direction === "desc" ? right - left : left - right;
+  });
+}
+
+function useIcons() {
+  const archetypes = useQuery({ queryKey: ["archetypes", ""], queryFn: () => api.archetypes("") });
+  const map = new Map<string, string[]>();
+  for (const item of archetypes.data ?? []) {
+    const names = spriteNames(item.icons);
+    if (!map.has(item.slug) || names.length > 0) map.set(item.slug, names);
+  }
+  return (slug: string) => map.get(slug) ?? [];
 }
 
 type ListedDeck = {
@@ -312,15 +371,6 @@ function spriteNames(icons: string | null | undefined) {
   return (icons || "").split(",").map((item) => item.trim()).filter(Boolean);
 }
 
-function DeckName({ artKey, name }: { artKey: string; name: string }) {
-  return (
-    <span className="flex items-center gap-2">
-      <ArtThumb artKey={artKey} />
-      <span>{name}</span>
-    </span>
-  );
-}
-
 function DeckBars({
   rows,
   label,
@@ -359,8 +409,3 @@ function DeckBars({
   );
 }
 
-function FewGames({ games }: { games: number }) {
-  const t = useTranslations("common");
-  if (games >= 5) return null;
-  return <Badge variant="outline">{t("few")}</Badge>;
-}
