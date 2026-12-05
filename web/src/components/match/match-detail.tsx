@@ -89,7 +89,7 @@ export function MatchDetail({ id }: { id: number }) {
     queryFn: () => api.runs(preSet),
     enabled: mode === "prerelease" && Boolean(preSet),
   });
-  const savedDecks = useQuery({ queryKey: ["my-decks"], queryFn: api.myDecks });
+  const savedDecks = useQuery({ queryKey: ["my-decks"], queryFn: () => api.myDecks() });
   const decksT = useTranslations("mydecks");
   const chooseDeck = useMutation({
     mutationFn: (value: string) => api.updateMatch(id, { my_deck: value ? Number(value) : null }),

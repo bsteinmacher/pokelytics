@@ -148,7 +148,10 @@ def save_my_deck(
     if not parsed.cards:
         raise ValueError("deck export has no cards")
     chosen = name_from_cards(parsed.cards, _load_archetypes(conn))
+    automatic = not name.strip()
     title = name.strip() or (chosen.name if chosen else parsed.cards[0]["name"])
+    if automatic:
+        title = _fresh_name(conn, title, deck_id)
     tagged = (archetype or "").strip() or (chosen.slug if chosen else None)
     now = datetime.now(timezone.utc).isoformat()
     if deck_id is None:
@@ -188,7 +191,11 @@ def save_my_deck(
     return found
 
 
-def list_my_decks(conn: sqlite3.Connection) -> list[dict]:
+def list_my_decks(
+    conn: sqlite3.Connection,
+    set_code: str | None = None,
+    mode: str | None = None,
+) -> list[dict]:
     rows = conn.execute(
         """
         SELECT my_decks.*, COALESCE(SUM(my_deck_cards.count), 0) AS cards
@@ -199,7 +206,13 @@ def list_my_decks(conn: sqlite3.Connection) -> list[dict]:
         ORDER BY my_decks.created_at DESC, my_decks.id DESC
         """
     ).fetchall()
-    return [dict(row) for row in rows]
+    records = _records(conn, set_code, mode)
+    listed = []
+    for row in rows:
+        item = dict(row)
+        item.update(records.get(int(row["id"]), {"games": 0, "wins": 0, "losses": 0, "win_rate": None}))
+        listed.append(item)
+    return listed
 
 
 def set_my_deck_archived(conn: sqlite3.Connection, deck_id: int, archived: bool) -> dict | None:
@@ -213,17 +226,34 @@ def set_my_deck_archived(conn: sqlite3.Connection, deck_id: int, archived: bool)
 
 
 def link_my_decks(conn: sqlite3.Connection) -> None:
-    """Point each non-Build & Battle match at the saved deck it played the most cards from."""
+    """Point each non-Build & Battle match at the saved deck it played the most cards from.
+
+    A newer list of the same archetype is a variation. It stays empty until a
+    match is chosen by hand, so it does not take the games of the older list.
+    """
     decks = []
     for deck in conn.execute(
-        "SELECT id, created_at FROM my_decks WHERE archived = 0 ORDER BY created_at, id"
+        "SELECT id, created_at, archetype FROM my_decks WHERE archived = 0 ORDER BY created_at, id"
     ):
         keys = {
             card_key(row["name"])
             for row in conn.execute("SELECT name FROM my_deck_cards WHERE deck_id = ?", (deck["id"],))
             if not _basic(card_key(row["name"]))
         }
-        decks.append({"id": deck["id"], "created_at": deck["created_at"], "keys": keys})
+        decks.append(
+            {
+                "id": deck["id"],
+                "created_at": deck["created_at"],
+                "archetype": deck["archetype"],
+                "keys": keys,
+            }
+        )
+    oldest: dict[str, int] = {}
+    for deck in decks:
+        slug = deck["archetype"]
+        if slug and slug not in oldest:
+            oldest[slug] = deck["id"]
+    decks = [deck for deck in decks if not deck["archetype"] or oldest[deck["archetype"]] == deck["id"]]
     rows = conn.execute(
         """
         SELECT id FROM matches
@@ -343,6 +373,49 @@ def my_deck_detail(conn: sqlite3.Connection, deck_id: int) -> dict | None:
         ],
         "card_stats": card_stats,
     }
+
+
+def _fresh_name(conn: sqlite3.Connection, title: str, deck_id: int | None) -> str:
+    taken = {
+        row["name"]
+        for row in conn.execute("SELECT id, name FROM my_decks WHERE archived = 0")
+        if deck_id is None or row["id"] != deck_id
+    }
+    if title not in taken:
+        return title
+    number = 2
+    while f"{title} {number}" in taken:
+        number += 1
+    return f"{title} {number}"
+
+
+def _records(conn: sqlite3.Connection, set_code: str | None, mode: str | None) -> dict[int, dict]:
+    from pokelytics.db import _filters
+
+    where, params = _filters(set_code, mode)
+    linked = "COALESCE(matches.my_deck_override, matches.my_deck_id) IS NOT NULL"
+    where = f"{where} AND {linked}" if where else f" WHERE {linked}"
+    found: dict[int, dict] = {}
+    for row in conn.execute(
+        f"""
+        SELECT COALESCE(matches.my_deck_override, matches.my_deck_id) AS deck_id,
+               COUNT(*) AS games,
+               SUM(CASE WHEN matches.result = 'win' THEN 1 ELSE 0 END) AS wins
+        FROM matches
+        {where}
+        GROUP BY deck_id
+        """,
+        params,
+    ):
+        games = int(row["games"])
+        wins = int(row["wins"] or 0)
+        found[int(row["deck_id"])] = {
+            "games": games,
+            "wins": wins,
+            "losses": games - wins,
+            "win_rate": round(wins / games, 4) if games else None,
+        }
+    return found
 
 
 def _basic(key: str) -> bool:

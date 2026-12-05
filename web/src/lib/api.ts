@@ -157,6 +157,10 @@ export type MyDeck = {
   created_at: string;
   archived: boolean;
   cards: number;
+  games: number;
+  wins: number;
+  losses: number;
+  win_rate: number | null;
 };
 
 export type MyDeckCard = {
@@ -325,7 +329,7 @@ export const api = {
   saveRank: (body: { league: string; tier: string; points?: number | null }) =>
     send<RankEntry>("/api/rank", "POST", body),
   updateMatch: (id: number, body: MatchUpdate) => send<Match>(`/api/matches/${id}`, "PATCH", body),
-  myDecks: () => get<MyDeck[]>("/api/my-decks"),
+  myDecks: (setCode = "all", mode = "all") => get<MyDeck[]>(`/api/my-decks${statsQuery(setCode, mode)}`),
   myDeck: (id: number) => get<MyDeckDetail>(`/api/my-decks/${id}`),
   saveMyDeck: (body: { name: string; text: string }) =>
     send<MyDeckDetail>("/api/my-decks", "POST", body),

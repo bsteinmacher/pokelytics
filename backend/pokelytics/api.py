@@ -124,9 +124,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         return {"imported": _prepare(settings)}
 
     @app.get("/api/my-decks")
-    def my_decks_list() -> list[dict]:
+    def my_decks_list(set: str | None = None, mode: str | None = None) -> list[dict]:
         with connect(settings.database) as conn:
-            return list_my_decks(conn)
+            return list_my_decks(conn, set, mode)
 
     @app.post("/api/my-decks")
     def my_decks_save(body: MyDeckBody) -> dict:
