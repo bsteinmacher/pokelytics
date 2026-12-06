@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { api } from "@/lib/api";
+import { ENDINGS, endingMessage } from "@/lib/format";
 
 const MODES = ["ranked", "prerelease", "casual"] as const;
 
@@ -51,6 +52,7 @@ export function AddMatchDialog({
   const [deck, setDeck] = useState("");
   const [opponentDeck, setOpponentDeck] = useState("");
   const [result, setResult] = useState<"win" | "loss">("win");
+  const [reason, setReason] = useState("unknown");
   const [opponent, setOpponent] = useState("");
   const [coinCaller, setCoinCaller] = useState("unset");
   const [coinCall, setCoinCall] = useState("unset");
@@ -102,6 +104,7 @@ export function AddMatchDialog({
       return api.createMatch({
         played_at: playedAt.length === 16 ? `${playedAt}:00` : playedAt,
         result,
+        reason: reason === "unknown" ? undefined : reason,
         opponent,
         mode,
         coin_caller: coinCaller === "unset" ? null : coinCaller,
@@ -173,6 +176,7 @@ export function AddMatchDialog({
           setDeck("");
           setOpponentDeck("");
           setResult("win");
+          setReason("unknown");
           setOpponent("");
           setCoinCaller("unset");
           setCoinCall("unset");
@@ -253,6 +257,19 @@ export function AddMatchDialog({
               options={[
                 { value: "win", label: common("result.win") },
                 { value: "loss", label: common("result.loss") },
+              ]}
+            />
+          </Field>
+          <Field label={t("ending")}>
+            <Choice
+              value={reason}
+              onChange={setReason}
+              options={[
+                { value: "unknown", label: "—" },
+                ...ENDINGS.map((item) => ({
+                  value: item,
+                  label: t(endingMessage(item, result) ?? "endingWin.concede"),
+                })),
               ]}
             />
           </Field>

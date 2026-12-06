@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, type Match, type Run, type Summary } from "@/lib/api";
-import { deckLabel, isReason, record, relativeTime } from "@/lib/format";
+import { deckLabel, endingMessage, isReason, record, relativeTime } from "@/lib/format";
 import { hrefWithQuery, useFilters } from "@/lib/filters";
 import { useArchetypeNames } from "@/lib/names";
 
@@ -540,12 +540,12 @@ function MatchRow({
   }, [match.played_at, locale]);
   const you = match.brief?.player;
   const them = match.brief?.opponent;
-  const ending =
-    match.reason === "concede"
-      ? history(match.result === "loss" ? "youConceded" : "conceded")
-      : isReason(match.reason)
-        ? common(`reason.${match.reason}`)
-        : match.reason;
+  const sided = endingMessage(match.reason, match.result);
+  const ending = sided
+    ? history(sided)
+    : isReason(match.reason)
+      ? common(`reason.${match.reason}`)
+      : match.reason;
   const choice = match.coin_choice;
   const caller = choice
     ? choice.side === "player"

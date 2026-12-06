@@ -283,6 +283,16 @@ def _retarget_cards(conn: sqlite3.Connection) -> None:
     conn.execute("PRAGMA foreign_keys = ON")
 
 
+_ENDINGS = {"concede", "no_bench", "timeout", "deck_out", "prize_out", "unknown"}
+
+
+def _ending_reason(value: str | None) -> str:
+    cleaned = (value or "").strip() or "unknown"
+    if cleaned not in _ENDINGS:
+        raise ValueError("reason is not a match ending")
+    return cleaned
+
+
 def _coin_call(value: str | None) -> str | None:
     if value is None:
         return None
@@ -1036,6 +1046,7 @@ def create_manual_match(
     coin_caller: str | None = None,
     player_deck: str | None = None,
     opponent_deck: str | None = None,
+    reason: str | None = None,
 ) -> dict:
     cursor = conn.execute(
         """
@@ -1044,13 +1055,14 @@ def create_manual_match(
             coin_caller, player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
             mode, set_code, prerelease_set, player_deck_override, opponent_deck_override,
             battle_log, manual
-        ) VALUES (?, ?, ?, ?, 'unknown', ?, ?, ?, ?, 0, 0, 0, 0, 0, ?, ?, ?, ?, ?, '', 1)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, ?, ?, ?, ?, ?, '', 1)
         """,
         (
             f"manual-{uuid.uuid4()}",
             played_at,
             opponent.strip() or "unknown",
             result,
+            _ending_reason(reason),
             None if won_coin is None else int(won_coin),
             None if went_first is None else int(went_first),
             _coin_call(coin_call),

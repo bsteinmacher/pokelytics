@@ -56,6 +56,21 @@
   "quickWin": "Vitória rápida",
   "conceded": "Oponente desistiu",
   "youConceded": "Você desistiu",
+  "ending": "Fim",
+  "endingWin": {
+    "concede": "Oponente desistiu",
+    "no_bench": "Oponente sem Pokémon no Banco",
+    "timeout": "Oponente inativo por muito tempo",
+    "deck_out": "O deck do oponente acabou",
+    "prize_out": "Você levou todos os prêmios"
+  },
+  "endingLoss": {
+    "concede": "Você desistiu",
+    "no_bench": "Você sem Pokémon no Banco",
+    "timeout": "Você inativo por muito tempo",
+    "deck_out": "Seu deck acabou",
+    "prize_out": "O oponente levou todos os prêmios"
+  },
   "rankPoints": "{points} pts",
   "rankShared": "soma de {count} partidas",
   "mulliganCount": "{count, plural, one {# mulligan} other {# mulligans}}",
