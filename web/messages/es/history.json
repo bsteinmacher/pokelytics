@@ -64,5 +64,12 @@
   "given": "cedidos",
   "lastMatches": "Últimas 10",
   "expand": "Mostrar partidas",
-  "collapse": "Ocultar partidas"
+  "collapse": "Ocultar partidas",
+  "editRunDeck": "Editar mazo",
+  "otherDeck": "Otro",
+  "mainPokemon": "Pokémon principal",
+  "chooseArt": "Elegir arte",
+  "save": "Guardar",
+  "runDeckSaved": "Mazo del bloque guardado",
+  "runDeckFailed": "No se pudo guardar el mazo"
 }

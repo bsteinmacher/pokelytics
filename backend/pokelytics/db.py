@@ -108,7 +108,9 @@ CREATE TABLE IF NOT EXISTS prerelease_runs (
     id INTEGER PRIMARY KEY,
     set_code TEXT NOT NULL,
     deck_name TEXT NOT NULL,
-    started_at TEXT NOT NULL
+    started_at TEXT NOT NULL,
+    custom INTEGER NOT NULL DEFAULT 0,
+    deck_chosen_by TEXT NOT NULL DEFAULT 'auto'
 );
 CREATE TABLE IF NOT EXISTS prerelease_settings (
     set_code TEXT PRIMARY KEY,
@@ -195,6 +197,13 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE archetypes ADD COLUMN icon TEXT")
     if "icons" not in archetype_columns:
         conn.execute("ALTER TABLE archetypes ADD COLUMN icons TEXT")
+    run_columns = {row["name"] for row in conn.execute("PRAGMA table_info(prerelease_runs)")}
+    if "custom" not in run_columns:
+        conn.execute("ALTER TABLE prerelease_runs ADD COLUMN custom INTEGER NOT NULL DEFAULT 0")
+    if "deck_chosen_by" not in run_columns:
+        conn.execute(
+            "ALTER TABLE prerelease_runs ADD COLUMN deck_chosen_by TEXT NOT NULL DEFAULT 'auto'"
+        )
     if added_run:
         pending = conn.execute(
             """
@@ -796,6 +805,9 @@ def _upsert(
             """,
             (match_id,),
         )
+    placed = conn.execute("SELECT run_id FROM matches WHERE id = ?", (match_id,)).fetchone()
+    if placed and placed["run_id"]:
+        _settle_run_deck(conn, int(placed["run_id"]))
     return created
 
 
@@ -1084,20 +1096,34 @@ def create_run(conn: sqlite3.Connection, set_code: str, deck_name: str) -> dict:
     if not prerelease_available(conn, set_code):
         raise ValueError("this set has no prerelease")
     _require_deck_name(conn, set_code, deck_name)
-    run_id = _insert_run(conn, set_code, deck_name.strip())
+    run_id = _insert_run(conn, set_code, deck_name.strip(), "user")
     conn.commit()
     found = next(item for item in list_runs(conn, set_code) if item["id"] == run_id)
     return found
 
 
-def update_run(conn: sqlite3.Connection, run_id: int, deck_name: str) -> dict | None:
+def update_run(
+    conn: sqlite3.Connection,
+    run_id: int,
+    deck_name: str,
+    custom: bool = False,
+) -> dict | None:
     run = conn.execute("SELECT set_code FROM prerelease_runs WHERE id = ?", (run_id,)).fetchone()
     if run is None:
         return None
-    _require_deck_name(conn, run["set_code"], deck_name)
+    title = deck_name.strip()
+    if custom:
+        if not title:
+            raise ValueError("the main Pokémon needs a name")
+    else:
+        _require_deck_name(conn, run["set_code"], title)
     conn.execute(
-        "UPDATE prerelease_runs SET deck_name = ? WHERE id = ?",
-        (deck_name.strip(), run_id),
+        """
+        UPDATE prerelease_runs
+        SET deck_name = ?, custom = ?, deck_chosen_by = 'user'
+        WHERE id = ?
+        """,
+        (title, int(custom), run_id),
     )
     conn.commit()
     return next(item for item in list_runs(conn, run["set_code"]) if item["id"] == run_id)
@@ -1125,6 +1151,8 @@ def list_runs(conn: sqlite3.Connection, set_code: str | None, player_name: str =
                 "id": run["id"],
                 "set_code": run["set_code"],
                 "deck_name": run["deck_name"],
+                "custom": bool(run["custom"]),
+                "deck_chosen_by": run["deck_chosen_by"],
                 "started_at": run["started_at"],
                 "games": len(rows),
                 "wins": wins,
@@ -1135,13 +1163,18 @@ def list_runs(conn: sqlite3.Connection, set_code: str | None, player_name: str =
     return listed
 
 
-def _insert_run(conn: sqlite3.Connection, set_code: str, deck_name: str) -> int:
+def _insert_run(
+    conn: sqlite3.Connection,
+    set_code: str,
+    deck_name: str,
+    chosen_by: str = "auto",
+) -> int:
     cursor = conn.execute(
         """
-        INSERT INTO prerelease_runs (set_code, deck_name, started_at)
-        VALUES (?, ?, ?)
+        INSERT INTO prerelease_runs (set_code, deck_name, started_at, deck_chosen_by)
+        VALUES (?, ?, ?, ?)
         """,
-        (set_code, deck_name, datetime.now(timezone.utc).isoformat()),
+        (set_code, deck_name, datetime.now(timezone.utc).isoformat(), chosen_by),
     )
     return int(cursor.lastrowid)
 
@@ -1210,6 +1243,60 @@ def _place_prerelease(conn: sqlite3.Connection, match_id: int) -> None:
             (deck, run_id),
         )
     conn.execute("UPDATE matches SET run_id = ? WHERE id = ?", (run_id, match_id))
+
+
+def _settle_run_deck(conn: sqlite3.Connection, run_id: int) -> None:
+    """Name an automatic run from the Limitless deck when the starter decks disagree.
+
+    A run the user named stays as they left it. One starter deck, or no
+    Limitless classification, also leaves the run alone.
+    """
+    run = conn.execute(
+        "SELECT deck_chosen_by FROM prerelease_runs WHERE id = ?",
+        (run_id,),
+    ).fetchone()
+    if run is None or run["deck_chosen_by"] == "user":
+        return
+    rows = conn.execute(
+        "SELECT prerelease_deck, player_deck FROM matches WHERE run_id = ?",
+        (run_id,),
+    ).fetchall()
+    starters = {(row["prerelease_deck"] or "").strip() for row in rows}
+    starters.discard("")
+    if len(starters) < 2:
+        return
+    counts: dict[str, int] = {}
+    for row in rows:
+        slug = (row["player_deck"] or "").strip()
+        if slug and slug != "unknown":
+            counts[slug] = counts.get(slug, 0) + 1
+    if not counts:
+        return
+    slug = max(counts, key=lambda item: (counts[item], item))
+    name = _archetype_name(conn, slug)
+    if not name:
+        return
+    conn.execute(
+        """
+        UPDATE prerelease_runs
+        SET deck_name = ?, custom = 1
+        WHERE id = ? AND deck_chosen_by = 'auto'
+        """,
+        (name, run_id),
+    )
+
+
+def _archetype_name(conn: sqlite3.Connection, slug: str) -> str:
+    row = conn.execute(
+        """
+        SELECT name FROM archetypes
+        WHERE slug = ? AND name != ''
+        ORDER BY fetched_at DESC
+        LIMIT 1
+        """,
+        (slug,),
+    ).fetchone()
+    return row["name"] if row else ""
 
 
 def _known_deck(conn: sqlite3.Connection, set_code: str, deck_name: str | None) -> str:

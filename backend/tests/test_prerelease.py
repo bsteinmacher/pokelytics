@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 import pytest
 
 from pokelytics.db import (
+    _insert_run,
+    _settle_run_deck,
     connect,
     create_manual_match,
     create_run,
@@ -15,6 +17,7 @@ from pokelytics.db import (
     summary,
     sync_sets,
     update_match,
+    update_run,
 )
 from pokelytics.parser import SeenCard, detected_set
 from pokelytics.sets import CardSet
@@ -314,6 +317,87 @@ def test_an_old_database_keeps_logged_coin_results_and_clears_manual_placeholder
     assert manual["coin_call"] is None
     assert "matches_previous" not in conn.execute("SELECT sql FROM sqlite_master WHERE name = 'cards_seen'").fetchone()["sql"]
     assert conn.execute("SELECT name FROM cards_seen").fetchone()["name"] == "Flygon"
+
+
+def test_an_ambiguous_run_takes_the_limitless_deck(tmp_path):
+    conn = _pitch_black(tmp_path)
+    _darkrai(conn)
+    run_id = _insert_run(conn, "me5", "Bastiodon")
+    _run_match(conn, "a.txt", run_id, "Bastiodon", "mega-darkrai-ex", "2026-12-06T01:00:00")
+    _run_match(conn, "b.txt", run_id, "Dhelmise", "mega-darkrai-ex", "2026-12-06T01:10:00")
+    conn.commit()
+    _settle_run_deck(conn, run_id)
+    run = list_runs(conn, "me5")[0]
+    assert run["deck_name"] == "Mega Darkrai ex"
+    assert run["custom"] is True
+    assert run["deck_chosen_by"] == "auto"
+
+
+def test_a_run_that_agrees_on_the_starter_deck_keeps_it(tmp_path):
+    conn = _pitch_black(tmp_path)
+    _darkrai(conn)
+    run_id = _insert_run(conn, "me5", "Bastiodon")
+    _run_match(conn, "a.txt", run_id, "Bastiodon", "mega-darkrai-ex", "2026-12-06T01:00:00")
+    _run_match(conn, "b.txt", run_id, "Bastiodon", "mega-darkrai-ex", "2026-12-06T01:10:00")
+    conn.commit()
+    _settle_run_deck(conn, run_id)
+    run = list_runs(conn, "me5")[0]
+    assert run["deck_name"] == "Bastiodon"
+    assert run["custom"] is False
+
+
+def test_a_chosen_run_keeps_its_name_when_the_starter_decks_disagree(tmp_path):
+    conn = _pitch_black(tmp_path)
+    _darkrai(conn)
+    run_id = _insert_run(conn, "me5", "Bastiodon")
+    _run_match(conn, "a.txt", run_id, "Bastiodon", "mega-darkrai-ex", "2026-12-06T01:00:00")
+    _run_match(conn, "b.txt", run_id, "Dhelmise", "mega-darkrai-ex", "2026-12-06T01:10:00")
+    conn.commit()
+    update_run(conn, run_id, "Darkrai teste", custom=True)
+    _settle_run_deck(conn, run_id)
+    run = list_runs(conn, "me5")[0]
+    assert run["deck_name"] == "Darkrai teste"
+    assert run["custom"] is True
+    assert run["deck_chosen_by"] == "user"
+
+
+def test_update_run_rejects_a_name_outside_the_starter_decks(tmp_path):
+    conn = _pitch_black(tmp_path)
+    run = create_run(conn, "me5", "Miraidon")
+    with pytest.raises(ValueError):
+        update_run(conn, run["id"], "Mega Darkrai ex")
+
+
+def _pitch_black(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    conn.execute(
+        "INSERT INTO sets (code, name, released_at) VALUES ('me5', 'Pitch Black', '2026-07-16T17:00:00+00:00')"
+    )
+    save_prerelease(conn, "me5", ["Miraidon", "Dhelmise", "Bastiodon", "Ceruledge"], True)
+    return conn
+
+
+def _darkrai(conn):
+    conn.execute(
+        """
+        INSERT INTO archetypes (limitless_code, slug, name, share, win_rate, count, fetched_at)
+        VALUES ('PBL', 'mega-darkrai-ex', 'Mega Darkrai ex', 1, 0.5, 10, '2026-12-01T00:00:00+00:00')
+        """
+    )
+    conn.commit()
+
+
+def _run_match(conn, source, run_id, starter, slug, played_at):
+    conn.execute(
+        """
+        INSERT INTO matches (
+            source_file, played_at, opponent, result, reason, won_coin, went_first,
+            player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
+            mode, prerelease_set, prerelease_deck, run_id, player_deck, battle_log
+        ) VALUES (?, ?, 'Opp', 'win', 'concede', 1, 1, 0, 0, 3, 2, 1, 'prerelease', 'me5', ?, ?, ?, 'log')
+        """,
+        (source, played_at, starter, run_id, slug),
+    )
 
 
 def test_a_set_without_prerelease_rejects_a_new_run(tmp_path):

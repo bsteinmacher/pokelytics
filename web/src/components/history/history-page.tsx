@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDownIcon, ChevronUpIcon, PencilIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArtWash } from "@/components/art/deck-art";
+import { toast } from "sonner";
+import { ArtPicker, ArtWash } from "@/components/art/deck-art";
 import { AddMatchDialog } from "@/components/history/add-match-dialog";
 import { RankPoints } from "@/components/history/rank-points";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, type Match, type Run, type Summary } from "@/lib/api";
 import { deckLabel, isReason, record, relativeTime } from "@/lib/format";
 import { hrefWithQuery, useFilters } from "@/lib/filters";
@@ -320,6 +324,7 @@ function RunCard({
               }
             />
           ))}
+          {open ? <RunDeckButton run={run} /> : null}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -349,6 +354,102 @@ function RunCard({
       ) : null}
       </div>
     </Card>
+  );
+}
+
+function RunDeckButton({ run }: { run: Run }) {
+  const t = useTranslations("history");
+  const client = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [choice, setChoice] = useState("other");
+  const [pokemon, setPokemon] = useState("");
+  const [artOpen, setArtOpen] = useState(false);
+  const decks = useQuery({
+    queryKey: ["prerelease", run.set_code],
+    queryFn: () => api.prereleaseDecks(run.set_code),
+    enabled: open,
+  });
+  const names = (decks.data?.decks ?? []).map((item) => item.name).filter(Boolean);
+  const options = [
+    ...names.map((name) => ({ value: name, label: name })),
+    ...(choice !== "other" && choice && !names.includes(choice) ? [{ value: choice, label: choice }] : []),
+    { value: "other", label: t("otherDeck") },
+  ];
+  const artName = (choice === "other" ? pokemon : choice).trim();
+  const save = useMutation({
+    mutationFn: () => api.updateRun(run.id, artName, choice === "other"),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["runs"] });
+      void client.invalidateQueries({ queryKey: ["matches"] });
+      void client.invalidateQueries({ queryKey: ["decks"] });
+      void client.invalidateQueries({ queryKey: ["matchups"] });
+      void client.invalidateQueries({ queryKey: ["summary"] });
+      toast.success(t("runDeckSaved"));
+      setOpen(false);
+    },
+    onError: () => toast.error(t("runDeckFailed")),
+  });
+
+  return (
+    <>
+      <Button
+        variant="secondary"
+        size="icon-sm"
+        aria-label={t("editRunDeck")}
+        onClick={() => {
+          setChoice(run.custom ? "other" : run.deck_name || "other");
+          setPokemon(run.custom ? run.deck_name : "");
+          setOpen(true);
+        }}
+      >
+        <PencilIcon />
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("editRunDeck")}</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <Select
+              value={options.some((item) => item.value === choice) ? choice : "other"}
+              onValueChange={(value) => {
+                if (value) setChoice(value);
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue>
+                  {(selected: string | null) => options.find((item) => item.value === selected)?.label ?? selected}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {options.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <label className="grid gap-1 text-xs text-muted-foreground">
+              {t("mainPokemon")}
+              <Input
+                value={pokemon}
+                disabled={choice !== "other"}
+                onChange={(event) => setPokemon(event.target.value)}
+              />
+            </label>
+            <Button variant="outline" className="w-fit" disabled={!artName} onClick={() => setArtOpen(true)}>
+              {t("chooseArt")}
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button disabled={save.isPending || !artName} onClick={() => save.mutate()}>
+              {t("save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <ArtPicker artKey={artName || null} open={artOpen} onOpenChange={setArtOpen} />
+    </>
   );
 }
 

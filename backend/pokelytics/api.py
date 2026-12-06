@@ -96,6 +96,7 @@ class RunCreate(BaseModel):
 
 class RunUpdate(BaseModel):
     deck_name: str
+    custom: bool = False
 
 
 class ArtChoice(BaseModel):
@@ -372,7 +373,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     def run_update(run_id: int, body: RunUpdate) -> dict:
         try:
             with connect(settings.database) as conn:
-                payload = update_run(conn, run_id, body.deck_name)
+                payload = update_run(conn, run_id, body.deck_name, body.custom)
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         if payload is None:
