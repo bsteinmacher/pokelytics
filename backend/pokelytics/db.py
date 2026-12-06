@@ -555,11 +555,25 @@ def import_rank_log(conn: sqlite3.Connection, path: Path) -> int:
     return added
 
 
+def _in_rank_window(row: sqlite3.Row) -> bool:
+    override = row["mode_override"] or ""
+    if override == "casual":
+        return False
+    if (override or row["mode"]) == "prerelease":
+        return False
+    if row["manual"] and (override or row["mode"]) != "ranked":
+        return False
+    return True
+
+
 def apply_rank_changes(conn: sqlite3.Connection, now: datetime | None = None) -> None:
     """Attach each rank change to the match that ended just before it.
 
     A match with no change becomes casual once its window has closed.
-    A hand-set mode and a manual match are left alone. Build & Battle stays out.
+    A hand-set mode stays as the user left it. A manual ranked match owns
+    the change after it, so the previous logged match does not absorb both
+    results. A manual match in the same minute as a logged one stays out.
+    Build & Battle stays out.
     """
     moment = now.astimezone() if now is not None else datetime.now().astimezone()
     readings = clean_rank_readings(
@@ -587,21 +601,32 @@ def apply_rank_changes(conn: sqlite3.Connection, now: datetime | None = None) ->
         """
     ).fetchall()
     groups: list[dict] = []
+    logged_minutes: set[datetime] = set()
+    manuals: list[tuple[datetime, sqlite3.Row]] = []
     for row in rows:
-        if row["manual"]:
-            continue
-        if (row["mode_override"] or "") == "casual":
-            continue
-        if (row["mode_override"] or row["mode"]) == "prerelease":
+        if not _in_rank_window(row):
             continue
         played = _local_time(row["played_at"])
         if played < coverage:
             continue
         minute = played.replace(second=0, microsecond=0)
+        if row["manual"]:
+            manuals.append((minute, row))
+            continue
+        logged_minutes.add(minute)
         if groups and groups[-1]["minute"] == minute:
             groups[-1]["rows"].append(row)
         else:
             groups.append({"minute": minute, "rows": [row]})
+    for minute, row in manuals:
+        if minute in logged_minutes:
+            continue
+        same = next((group for group in groups if group["minute"] == minute), None)
+        if same is None:
+            groups.append({"minute": minute, "rows": [row]})
+        else:
+            same["rows"].append(row)
+    groups.sort(key=lambda group: group["minute"])
     for index, group in enumerate(groups):
         start = group["minute"]
         end = groups[index + 1]["minute"] if index + 1 < len(groups) else None
@@ -620,14 +645,16 @@ def apply_rank_changes(conn: sqlite3.Connection, now: datetime | None = None) ->
                         "UPDATE matches SET rank_delta = ?, rank_shared = ? WHERE id = ?",
                         (delta, shared, row["id"]),
                     )
-                if row["mode_override"] is None:
-                    conn.execute("UPDATE matches SET mode = 'ranked' WHERE id = ?", (row["id"],))
+                if row["manual"] or row["mode_override"] is not None:
+                    continue
+                conn.execute("UPDATE matches SET mode = 'ranked' WHERE id = ?", (row["id"],))
             continue
         if end is None and moment - start < timedelta(minutes=10):
             continue
         for row in group["rows"]:
-            if row["mode_override"] is None:
-                conn.execute("UPDATE matches SET mode = 'casual' WHERE id = ?", (row["id"],))
+            if row["manual"] or row["mode_override"] is not None:
+                continue
+            conn.execute("UPDATE matches SET mode = 'casual' WHERE id = ?", (row["id"],))
     conn.commit()
 
 
