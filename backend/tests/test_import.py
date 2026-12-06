@@ -352,7 +352,7 @@ def test_rank_changes_land_on_the_ranked_matches_around_them(tmp_path):
 
 
 def test_a_manual_match_keeps_how_it_ended(tmp_path):
-    from pokelytics.db import create_manual_match
+    from pokelytics.db import create_manual_match, update_match
 
     conn = connect(tmp_path / "pokelytics.sqlite")
     added = create_manual_match(
@@ -379,6 +379,19 @@ def test_a_manual_match_keeps_how_it_ended(tmp_path):
         run_id=None,
     )
     assert blank["reason"] == "unknown"
+    edited = update_match(conn, added["id"], reason="no_bench")
+    assert edited is not None
+    assert edited["reason"] == "no_bench"
+    cleared = update_match(conn, added["id"], reason="")
+    assert cleared is not None
+    assert cleared["reason"] == "unknown"
+    _logged(conn, "logged.txt", "2026-12-06T15:00:00", "Logged")
+    logged_id = conn.execute("SELECT id FROM matches WHERE source_file = 'logged.txt'").fetchone()["id"]
+    kept = update_match(conn, logged_id, reason="deck_out")
+    assert kept is not None
+    assert kept["reason"] == "concede"
+    with pytest.raises(ValueError):
+        update_match(conn, added["id"], reason="forfeit")
     with pytest.raises(ValueError):
         create_manual_match(
             conn,

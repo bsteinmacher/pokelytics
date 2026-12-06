@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, type Archetype, type Match } from "@/lib/api";
-import { deckLabel, endingMessage, isReason } from "@/lib/format";
+import { deckLabel, ENDINGS, endingMessage, isReason } from "@/lib/format";
 import { hrefWithQuery, useFilters } from "@/lib/filters";
 
 const MODES = ["ranked", "prerelease", "casual"] as const;
@@ -54,6 +54,7 @@ export function MatchDetail({ id }: { id: number }) {
   const [coinCall, setCoinCall] = useState("unset");
   const [coinResult, setCoinResult] = useState("unset");
   const [started, setStarted] = useState("unset");
+  const [reason, setReason] = useState("unknown");
 
   useEffect(() => {
     if (!match) return;
@@ -67,6 +68,7 @@ export function MatchDetail({ id }: { id: number }) {
     setCoinCall(match.coin_choice?.call || match.coin_call || "unset");
     setCoinResult(match.won_coin == null ? "unset" : match.won_coin ? "won" : "lost");
     setStarted(match.went_first == null ? "unset" : match.went_first ? "first" : "second");
+    setReason(match.reason || "unknown");
   }, [match]);
 
   const archetypes = useQuery({
@@ -120,6 +122,7 @@ export function MatchDetail({ id }: { id: number }) {
               coin_call: coinCall === "unset" ? "" : coinCall,
               won_coin: coinResult === "unset" ? null : coinResult === "won",
               went_first: started === "unset" ? null : started === "first",
+              reason,
             }
           : {}),
       });
@@ -388,6 +391,19 @@ export function MatchDetail({ id }: { id: number }) {
           )}
           {match.manual ? (
             <>
+              <Field label={history("ending")}>
+                <Choice
+                  value={reason}
+                  onChange={setReason}
+                  options={[
+                    { value: "unknown", label: "—" },
+                    ...ENDINGS.map((item) => ({
+                      value: item,
+                      label: history(endingMessage(item, match.result) ?? "endingWin.concede"),
+                    })),
+                  ]}
+                />
+              </Field>
               <Field label={t("whoCalled")}>
                 <Choice
                   value={coinCaller}
