@@ -230,7 +230,7 @@ def _ending(lines: list[str]) -> tuple[str, str | None]:
     for line in lines:
         if "conceded." in line:
             reason = "concede"
-        elif "no Benched" in line:
+        elif "no benched" in line.lower():
             reason = "no_bench"
         elif "inactive for too long" in line or "didn't take an action in time" in line:
             reason = "timeout"

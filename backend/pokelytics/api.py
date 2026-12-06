@@ -53,6 +53,7 @@ class MatchUpdate(BaseModel):
     coin_call: str | None = None
     coin_caller: str | None = None
     my_deck: int | None = None
+    reason: str | None = None
 
 
 class MyDeckBody(BaseModel):

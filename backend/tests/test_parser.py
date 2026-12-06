@@ -55,6 +55,20 @@ def test_running_out_of_cards_is_a_win_or_a_loss():
     assert win.result == "win"
 
 
+def test_no_benched_pokemon_for_backup_is_the_same_ending():
+    win = parse_battle_text("No Benched Pokémon for backup. DIDIZADA wins.\n", "DIDIZADA")
+    assert win.reason == "no_bench"
+    assert win.result == "win"
+    loss = parse_battle_text("Knocked Out with no Benched Pokémon. Kycm911 wins.\n", "DIDIZADA")
+    assert loss.reason == "no_bench"
+    assert loss.result == "loss"
+    switch = parse_battle_text(
+        "Opponent chose Switch your Active Pokémon with 1 of your Benched Pokémon.\nDIDIZADA wins.\n",
+        "DIDIZADA",
+    )
+    assert switch.reason == "unknown"
+
+
 def test_loss_with_no_bench():
     match = parse_battle_file(FIXTURES / "2026-11-27_1826_vs-that_bobby_loss.txt", "DIDIZADA")
     assert match.opponent == "that_bobby"

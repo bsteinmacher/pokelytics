@@ -215,6 +215,7 @@ export type MatchUpdate = {
   coin_call?: string | null;
   coin_caller?: string | null;
   my_deck?: number | null;
+  reason?: string;
 };
 
 export type ManualMatchInput = {

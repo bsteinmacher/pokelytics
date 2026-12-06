@@ -1012,6 +1012,12 @@ def update_match(conn: sqlite3.Connection, match_id: int, **changes: str | int |
                 continue
             _set_manual_flag(conn, match_id, key, value)
             continue
+        if key == "reason":
+            if not current["manual"]:
+                continue
+            stored_reason = _ending_reason(value if isinstance(value, str) else None)
+            conn.execute("UPDATE matches SET reason = ? WHERE id = ?", (stored_reason, match_id))
+            continue
         column = _MATCH_COLUMNS.get(key)
         if column is None:
             continue
