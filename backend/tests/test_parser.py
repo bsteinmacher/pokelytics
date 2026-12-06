@@ -46,6 +46,15 @@ def test_inactivity_is_not_read_as_prizes():
     assert match.result == "win"
 
 
+def test_running_out_of_cards_is_a_win_or_a_loss():
+    loss = parse_battle_text("Your deck ran out of cards. Kycm911 wins.\n", "DIDIZADA")
+    assert loss.reason == "deck_out"
+    assert loss.result == "loss"
+    win = parse_battle_text("Opponent's deck ran out of cards. DIDIZADA wins.\n", "DIDIZADA")
+    assert win.reason == "deck_out"
+    assert win.result == "win"
+
+
 def test_loss_with_no_bench():
     match = parse_battle_file(FIXTURES / "2026-11-27_1826_vs-that_bobby_loss.txt", "DIDIZADA")
     assert match.opponent == "that_bobby"

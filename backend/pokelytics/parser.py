@@ -234,7 +234,7 @@ def _ending(lines: list[str]) -> tuple[str, str | None]:
             reason = "no_bench"
         elif "inactive for too long" in line or "didn't take an action in time" in line:
             reason = "timeout"
-        elif "no cards" in line and "deck" in line.lower():
+        elif "ran out of cards" in line.lower() or ("no cards" in line.lower() and "deck" in line.lower()):
             reason = "deck_out"
         win = re.search(r"([^.]+) wins\.$", line)
         if win:
