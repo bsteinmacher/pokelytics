@@ -349,6 +349,41 @@ def test_rank_changes_land_on_the_ranked_matches_around_them(tmp_path):
     assert [item["points"] for item in home["rank_history"]] == [1433, 1419, 1432]
 
 
+def test_a_manual_ranked_match_takes_the_change_after_it(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _logged(conn, "loss.txt", "2026-12-05T14:59:00", "pedroshk")
+    _logged(conn, "pre.txt", "2026-12-05T21:00:00", "Bawbag666", mode="prerelease")
+    from pokelytics.db import create_manual_match
+
+    added = create_manual_match(
+        conn,
+        played_at="2026-12-06T14:13:00",
+        result="win",
+        opponent="unknown",
+        mode="ranked",
+        set_code=None,
+        prerelease_set=None,
+        run_id=None,
+    )
+    (tmp_path / "rank.csv").write_text(
+        """timestamp,league,points,delta,rgb
+2026-12-04 14:40:44,Master League,1429,+12,"168,80,192"
+2026-12-05 15:00:06,Master League,1415,-14,"169,81,192"
+2026-12-06 14:14:28,Master League,1427,+12,"169,81,192"
+""",
+        encoding="utf-8",
+    )
+    import_logs(conn, tmp_path, "DIDIZADA", [])
+    rows = {
+        row["opponent"]: row
+        for row in conn.execute("SELECT opponent, mode, rank_delta, rank_shared FROM matches")
+    }
+    assert (rows["pedroshk"]["rank_delta"], rows["pedroshk"]["rank_shared"]) == (-14, 1)
+    assert (rows["unknown"]["rank_delta"], rows["unknown"]["rank_shared"]) == (12, 1)
+    assert rows["Bawbag666"]["rank_delta"] is None
+    assert added["manual"] is True
+
+
 def test_the_latest_match_waits_before_it_becomes_casual(tmp_path):
     conn = connect(tmp_path / "pokelytics.sqlite")
     _logged(conn, "solo.txt", "2026-12-02T18:00:00", "Solo")
