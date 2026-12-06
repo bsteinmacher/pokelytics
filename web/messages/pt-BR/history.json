@@ -64,5 +64,12 @@
   "given": "cedidos",
   "lastMatches": "Últimas 10",
   "expand": "Mostrar partidas",
-  "collapse": "Ocultar partidas"
+  "collapse": "Ocultar partidas",
+  "editRunDeck": "Editar deck",
+  "otherDeck": "Outro",
+  "mainPokemon": "Pokémon principal",
+  "chooseArt": "Escolher arte",
+  "save": "Salvar",
+  "runDeckSaved": "Deck do bloco salvo",
+  "runDeckFailed": "Não foi possível salvar o deck"
 }

@@ -64,5 +64,12 @@
   "given": "given",
   "lastMatches": "Last 10",
   "expand": "Show matches",
-  "collapse": "Hide matches"
+  "collapse": "Hide matches",
+  "editRunDeck": "Edit deck",
+  "otherDeck": "Other",
+  "mainPokemon": "Main Pokémon",
+  "chooseArt": "Choose art",
+  "save": "Save",
+  "runDeckSaved": "Run deck saved",
+  "runDeckFailed": "Could not save the run deck"
 }

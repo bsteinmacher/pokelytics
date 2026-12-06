@@ -255,6 +255,8 @@ export type Run = {
   id: number;
   set_code: string;
   deck_name: string;
+  custom: boolean;
+  deck_chosen_by: string;
   started_at: string;
   games: number;
   wins: number;
@@ -316,8 +318,8 @@ export const api = {
   runs: (setCode: string) => get<Run[]>(`/api/prerelease/runs${statsQuery(setCode, "all")}`),
   createRun: (setCode: string, deckName: string) =>
     send<Run>("/api/prerelease/runs", "POST", { set_code: setCode, deck_name: deckName }),
-  updateRun: (id: number, deckName: string) =>
-    send<Run>(`/api/prerelease/runs/${id}`, "PATCH", { deck_name: deckName }),
+  updateRun: (id: number, deckName: string, custom = false) =>
+    send<Run>(`/api/prerelease/runs/${id}`, "PATCH", { deck_name: deckName, custom }),
   createMatch: (body: ManualMatchInput) => send<Match>("/api/matches", "POST", body),
   deleteMatch: (id: number) => send<{ deleted: number }>(`/api/matches/${id}`, "DELETE"),
   importLogs: () => send<{ imported: number }>("/api/import", "POST"),
