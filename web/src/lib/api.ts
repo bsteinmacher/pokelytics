@@ -231,6 +231,7 @@ export type ManualMatchInput = {
   coin_caller?: string | null;
   player_deck?: string;
   opponent_deck?: string;
+  reason?: string;
 };
 
 export type PrereleaseCard = {

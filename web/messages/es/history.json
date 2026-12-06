@@ -56,6 +56,21 @@
   "quickWin": "Victoria rápida",
   "conceded": "El rival se rindió",
   "youConceded": "Te rendiste",
+  "ending": "Final",
+  "endingWin": {
+    "concede": "El rival se rindió",
+    "no_bench": "El rival sin Pokémon en la Banca",
+    "timeout": "El rival inactivo demasiado tiempo",
+    "deck_out": "El mazo del rival se acabó",
+    "prize_out": "Te llevaste todos los premios"
+  },
+  "endingLoss": {
+    "concede": "Te rendiste",
+    "no_bench": "Tú sin Pokémon en la Banca",
+    "timeout": "Estuviste inactivo demasiado tiempo",
+    "deck_out": "Tu mazo se acabó",
+    "prize_out": "El rival se llevó todos los premios"
+  },
   "rankPoints": "{points} pts",
   "rankShared": "suma de {count} partidas",
   "mulliganCount": "{count, plural, one {# mulligan} other {# mulligans}}",

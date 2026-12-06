@@ -82,6 +82,7 @@ class ManualMatch(BaseModel):
     coin_caller: str | None = None
     player_deck: str | None = None
     opponent_deck: str | None = None
+    reason: str | None = None
 
 
 class PrereleaseDecksBody(BaseModel):
@@ -309,6 +310,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                     coin_caller=body.coin_caller,
                     player_deck=body.player_deck,
                     opponent_deck=body.opponent_deck,
+                    reason=body.reason,
                 )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc

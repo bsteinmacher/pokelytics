@@ -1,5 +1,25 @@
 const REASONS = ["concede", "no_bench", "timeout", "deck_out", "prize_out", "unknown"] as const;
 
+export const ENDINGS = ["concede", "no_bench", "timeout", "deck_out", "prize_out"] as const;
+
+export type EndingMessage =
+  | "endingWin.concede"
+  | "endingWin.no_bench"
+  | "endingWin.timeout"
+  | "endingWin.deck_out"
+  | "endingWin.prize_out"
+  | "endingLoss.concede"
+  | "endingLoss.no_bench"
+  | "endingLoss.timeout"
+  | "endingLoss.deck_out"
+  | "endingLoss.prize_out";
+
+export function endingMessage(reason: string, result: string): EndingMessage | null {
+  if (!(ENDINGS as readonly string[]).includes(reason)) return null;
+  const side = result === "loss" ? "endingLoss" : "endingWin";
+  return `${side}.${reason}` as EndingMessage;
+}
+
 export function isReason(value: string): value is (typeof REASONS)[number] {
   return (REASONS as readonly string[]).includes(value);
 }

@@ -56,6 +56,21 @@
   "quickWin": "Quick win",
   "conceded": "Opponent conceded",
   "youConceded": "You conceded",
+  "ending": "Ending",
+  "endingWin": {
+    "concede": "Opponent conceded",
+    "no_bench": "Opponent had no Benched Pokémon",
+    "timeout": "Opponent was inactive for too long",
+    "deck_out": "Opponent's deck ran out of cards",
+    "prize_out": "You took all the prizes"
+  },
+  "endingLoss": {
+    "concede": "You conceded",
+    "no_bench": "You had no Benched Pokémon",
+    "timeout": "You were inactive for too long",
+    "deck_out": "Your deck ran out of cards",
+    "prize_out": "Opponent took all the prizes"
+  },
   "rankPoints": "{points} pts",
   "rankShared": "sum of {count} matches",
   "mulliganCount": "{count, plural, one {# mulligan} other {# mulligans}}",

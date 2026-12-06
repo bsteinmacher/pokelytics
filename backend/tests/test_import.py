@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from pokelytics.db import apply_rank_changes, connect, home_view, import_logs, list_matches
 
 LOG = """Setup
@@ -347,6 +349,48 @@ def test_rank_changes_land_on_the_ranked_matches_around_them(tmp_path):
     home = home_view(conn, None, None)
     assert (home["rank"]["league"], home["rank"]["points"]) == ("master", 1432)
     assert [item["points"] for item in home["rank_history"]] == [1433, 1419, 1432]
+
+
+def test_a_manual_match_keeps_how_it_ended(tmp_path):
+    from pokelytics.db import create_manual_match
+
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    added = create_manual_match(
+        conn,
+        played_at="2026-12-06T14:13:00",
+        result="loss",
+        opponent="Kycm911",
+        mode="ranked",
+        set_code=None,
+        prerelease_set=None,
+        run_id=None,
+        reason="deck_out",
+    )
+    assert added["result"] == "loss"
+    assert added["reason"] == "deck_out"
+    blank = create_manual_match(
+        conn,
+        played_at="2026-12-06T14:20:00",
+        result="win",
+        opponent="Opp",
+        mode="casual",
+        set_code=None,
+        prerelease_set=None,
+        run_id=None,
+    )
+    assert blank["reason"] == "unknown"
+    with pytest.raises(ValueError):
+        create_manual_match(
+            conn,
+            played_at="2026-12-06T14:30:00",
+            result="win",
+            opponent="Opp",
+            mode="casual",
+            set_code=None,
+            prerelease_set=None,
+            run_id=None,
+            reason="forfeit",
+        )
 
 
 def test_a_manual_ranked_match_takes_the_change_after_it(tmp_path):

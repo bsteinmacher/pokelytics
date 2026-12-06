@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, type Archetype, type Match } from "@/lib/api";
-import { deckLabel, isReason } from "@/lib/format";
+import { deckLabel, endingMessage, isReason } from "@/lib/format";
 import { hrefWithQuery, useFilters } from "@/lib/filters";
 
 const MODES = ["ranked", "prerelease", "casual"] as const;
@@ -177,11 +177,14 @@ export function MatchDetail({ id }: { id: number }) {
   const setCode = match.mode === "prerelease" ? match.prerelease_set || match.detected_set : match.set_code;
   const setLabel = sets.find((item) => item.code === setCode)?.name ?? setCode;
   const when = new Date(match.played_at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
-  const ending = match.reason
-    ? isReason(match.reason)
-      ? common(`reason.${match.reason}`)
-      : match.reason
-    : null;
+  const sided = match.reason ? endingMessage(match.reason, match.result) : null;
+  const ending = sided
+    ? history(sided)
+    : match.reason
+      ? isReason(match.reason)
+        ? common(`reason.${match.reason}`)
+        : match.reason
+      : null;
   const you = sides?.player.name || common("you");
   const them = sides?.opponent.name || match.opponent;
 
