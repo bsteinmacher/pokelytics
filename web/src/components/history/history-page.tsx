@@ -112,6 +112,14 @@ function SummaryStrip({
 }) {
   const t = useTranslations("history");
   const wins = stats.games === 0 ? 0 : (stats.wins / stats.games) * 100;
+  const highlights = (
+    [
+      { key: "mostPlayed", deck: stats.most_played },
+      { key: "bestWinRate", deck: stats.best_deck },
+      { key: "worstWinRate", deck: stats.worst_deck },
+      { key: "mostFaced", deck: stats.most_faced },
+    ] as const
+  ).flatMap((item) => (item.deck == null ? [] : [{ key: item.key, deck: item.deck }]));
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -133,15 +141,16 @@ function SummaryStrip({
         {" · "}
         <span className="tabular-nums">{stats.avg_prizes_given ?? "—"}</span> {t("given")}
       </p>
-      {stats.top_decks.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {stats.top_decks.map((item) => (
-            <Card key={item.deck} size="sm">
-              <CardHeader>
-                <CardDescription>{t("topDecks")}</CardDescription>
-                <CardTitle>{label(item.deck)}</CardTitle>
+      {highlights.length > 0 ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {highlights.map((item) => (
+            <Card key={item.key} size="sm" className="relative">
+              <ArtWash artKey={item.deck.deck} />
+              <CardHeader className="relative">
+                <CardDescription>{t(item.key)}</CardDescription>
+                <CardTitle>{label(item.deck.deck)}</CardTitle>
                 <p className="text-sm tabular-nums text-muted-foreground">
-                  {record(item.win_rate, item.wins, item.losses)}
+                  {record(item.deck.win_rate, item.deck.wins, item.deck.losses)}
                 </p>
               </CardHeader>
             </Card>
