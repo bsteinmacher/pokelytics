@@ -68,6 +68,10 @@ export type Summary = {
   went_second_win_rate: number | null;
   streak: { result: "win" | "loss" | null; count: number };
   top_decks: DeckStat[];
+  most_played: DeckStat | null;
+  best_deck: DeckStat | null;
+  worst_deck: DeckStat | null;
+  most_faced: DeckStat | null;
   avg_prizes_taken: number | null;
   avg_prizes_given: number | null;
   results: ("win" | "loss")[];

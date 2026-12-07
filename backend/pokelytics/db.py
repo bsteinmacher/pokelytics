@@ -1457,6 +1457,7 @@ def summary(
     limit: int | None = None,
 ) -> dict:
     rows = _rows(conn, set_code, mode)
+    highlights = _deck_highlights(rows)
     if limit is not None and limit > 0:
         rows = rows[:limit]
     wins = sum(1 for row in rows if row["result"] == "win")
@@ -1480,6 +1481,7 @@ def summary(
         "went_second_win_rate": _rate(second_wins, len(second)),
         "streak": _streak(rows),
         "top_decks": _group(rows, lambda row: effective_deck(row, "player") or "unknown")[:3],
+        **highlights,
         "avg_prizes_taken": _average(row["player_prizes"] for row in rows if not row["manual"]),
         "avg_prizes_given": _average(row["opponent_prizes"] for row in rows if not row["manual"]),
         "results": [row["result"] for row in rows],
@@ -1670,6 +1672,39 @@ def _rows(conn: sqlite3.Connection, set_code: str | None, mode: str | None) -> l
         f"{_MATCH_FROM}{where} ORDER BY matches.played_at DESC, matches.id DESC",
         params,
     ).fetchall()
+
+
+def _deck_highlights(rows: list[sqlite3.Row]) -> dict:
+    player_rank = _first_seen(rows, "player")
+    opponent_rank = _first_seen(rows, "opponent")
+    yours = [item for item in _group(rows, lambda row: effective_deck(row, "player") or "unknown") if item["deck"] != "unknown"]
+    faced = [item for item in _group(rows, lambda row: effective_deck(row, "opponent") or "unknown") if item["deck"] != "unknown"]
+    rated = [item for item in yours if item["games"] >= 2]
+    best = max(rated, key=lambda item: (item["win_rate"], item["games"], item["wins"]), default=None)
+    worst = min(
+        (item for item in rated if best is None or item["deck"] != best["deck"]),
+        key=lambda item: (item["win_rate"], -item["games"]),
+        default=None,
+    )
+    return {
+        "most_played": _leading(yours, player_rank),
+        "best_deck": best,
+        "worst_deck": worst,
+        "most_faced": _leading(faced, opponent_rank),
+    }
+
+
+def _first_seen(rows: list[sqlite3.Row], side: str) -> dict[str, int]:
+    rank: dict[str, int] = {}
+    for index, row in enumerate(rows):
+        rank.setdefault(effective_deck(row, side) or "unknown", index)
+    return rank
+
+
+def _leading(stats: list[dict], recent: dict[str, int]) -> dict | None:
+    if not stats:
+        return None
+    return max(stats, key=lambda item: (item["games"], -recent.get(item["deck"], 0)))
 
 
 def _group(rows: list[sqlite3.Row], key) -> list[dict]:

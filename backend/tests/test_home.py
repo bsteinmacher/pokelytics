@@ -1,6 +1,6 @@
 import pytest
 
-from pokelytics.db import add_rank, connect, create_manual_match, home_view, import_logs, import_rank_log
+from pokelytics.db import add_rank, connect, create_manual_match, home_view, import_logs, import_rank_log, summary
 from pokelytics.ranklog import parse_rank_csv
 
 
@@ -40,6 +40,51 @@ def test_home_counts_the_record_activity_and_matchups(tmp_path):
     assert home["best_matchup"]["player_deck"] == "flygon"
     assert home["worst_matchup"]["player_deck"] == "ceruledge"
     assert {item["mode"] for item in home["modes"]} == {"ranked", "prerelease", "casual"}
+
+
+def test_history_cards_split_the_deck_you_play_from_the_one_you_face(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    for index in range(4):
+        _match(conn, f"2026-11-01T10:0{index}:00", "win", "flygon", "dragapult")
+    _match(conn, "2026-11-01T10:04:00", "loss", "flygon", "dragapult")
+    _match(conn, "2026-11-01T11:00:00", "win", "miraidon", "gardevoir")
+    _match(conn, "2026-11-01T11:01:00", "win", "miraidon", "gardevoir")
+    _match(conn, "2026-11-01T12:00:00", "loss", "ceruledge", "dragapult")
+    _match(conn, "2026-11-01T12:01:00", "loss", "ceruledge", "ceruledge")
+    _match(conn, "2026-11-01T13:00:00", "win", "pikachu", "dragapult")
+
+    stats = summary(conn, None, "ranked")
+    assert stats["most_played"]["deck"] == "flygon"
+    assert stats["best_deck"]["deck"] == "miraidon"
+    assert stats["worst_deck"]["deck"] == "ceruledge"
+    assert stats["most_faced"]["deck"] == "dragapult"
+
+
+def test_deck_cards_add_every_block_that_used_the_name(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    for index in range(5):
+        _match(conn, f"2026-11-01T10:0{index}:00", "win", "miraidon", "dhelmise")
+    for index, result in enumerate(("win", "win", "win", "loss", "loss")):
+        _match(conn, f"2026-11-02T10:0{index}:00", result, "slowbro", "dhelmise")
+    for index in range(4):
+        _match(conn, f"2026-11-03T10:0{index}:00", "win", "miraidon", "bastiodon")
+    _match(conn, "2026-11-03T10:04:00", "loss", "miraidon", "bastiodon")
+
+    stats = summary(conn, None, "ranked", 5)
+    assert stats["games"] == 5
+    assert (stats["most_played"]["deck"], stats["most_played"]["wins"], stats["most_played"]["losses"]) == (
+        "miraidon",
+        9,
+        1,
+    )
+    assert stats["best_deck"]["deck"] == "miraidon"
+    assert (stats["worst_deck"]["deck"], stats["worst_deck"]["wins"], stats["worst_deck"]["losses"]) == (
+        "slowbro",
+        3,
+        2,
+    )
+    assert stats["most_faced"]["games"] == 10
+    assert stats["most_faced"]["deck"] == "dhelmise"
 
 
 def test_one_matchup_is_not_both_best_and_worst(tmp_path):
