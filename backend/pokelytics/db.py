@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -21,7 +22,7 @@ from pokelytics.limitless import (
 from pokelytics.names import card_key
 from pokelytics.parser import ParsedMatch, UnfinishedLog, battle_identity, parse_battle_file
 from pokelytics.promos import Catalog
-from pokelytics.ranklog import clean_rank_readings, read_rank_csv
+from pokelytics.ranklog import clean_rank_readings, read_modes_csv, read_rank_csv
 from pokelytics.stats import opening_coin, prize_total, side_stats
 from pokelytics.sets import CardSet, load_sets, set_for_match
 
@@ -96,6 +97,7 @@ CREATE TABLE IF NOT EXISTS matches (
     player_deck_override TEXT,
     opponent_deck_override TEXT,
     mode_override TEXT,
+    screen_mode TEXT,
     rank_delta INTEGER,
     rank_shared INTEGER,
     my_deck_id INTEGER,
@@ -184,6 +186,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE matches ADD COLUMN manual INTEGER NOT NULL DEFAULT 0")
     if "coin_caller" not in columns:
         conn.execute("ALTER TABLE matches ADD COLUMN coin_caller TEXT")
+    if "screen_mode" not in columns:
+        conn.execute("ALTER TABLE matches ADD COLUMN screen_mode TEXT")
     if "rank_delta" not in columns:
         conn.execute("ALTER TABLE matches ADD COLUMN rank_delta INTEGER")
     if "rank_shared" not in columns:
@@ -233,7 +237,7 @@ def _relax_match_flags(conn: sqlite3.Connection) -> None:
         "turns", "player_prizes", "opponent_prizes", "mode", "set_code", "detected_set",
         "prerelease_set", "prerelease_deck", "run_id", "manual", "player_deck",
         "opponent_deck", "player_deck_override", "opponent_deck_override", "mode_override",
-        "battle_log", "client_errors", "client_log",
+        "screen_mode", "battle_log", "client_errors", "client_log",
     ]
     previous = set(names)
     select = []
@@ -521,6 +525,7 @@ def import_logs(
 ) -> int:
     added = 0
     folder = logs_dir / "matches"
+    modes = read_modes_csv(logs_dir / "modes.csv")
     if folder.is_dir():
         catalog = catalog or Catalog(families={}, promos=[])
         decks_by_set = _registered_decks(conn)
@@ -537,7 +542,10 @@ def import_logs(
             skip, dropped = _same_log_already_kept(conn, parsed)
             if skip:
                 continue
-            if _upsert(conn, parsed, sets, catalog, decks_by_set, deck_lists, usage) and dropped == 0:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            if _upsert(
+                conn, parsed, sets, catalog, decks_by_set, deck_lists, usage, modes.get(digest)
+            ) and dropped == 0:
                 added += 1
         conn.commit()
     import_rank_log(conn, logs_dir / "rank.csv")
@@ -570,6 +578,8 @@ def _in_rank_window(row: sqlite3.Row) -> bool:
     if override == "casual":
         return False
     if (override or row["mode"]) == "prerelease":
+        return False
+    if (row["screen_mode"] or "") in {"prerelease", "casual"} and override != "ranked":
         return False
     if row["manual"] and (override or row["mode"]) != "ranked":
         return False
@@ -605,7 +615,7 @@ def apply_rank_changes(conn: sqlite3.Connection, now: datetime | None = None) ->
     ]
     rows = conn.execute(
         """
-        SELECT id, played_at, mode, mode_override, manual
+        SELECT id, played_at, mode, mode_override, manual, screen_mode
         FROM matches
         ORDER BY played_at, id
         """
@@ -663,6 +673,8 @@ def apply_rank_changes(conn: sqlite3.Connection, now: datetime | None = None) ->
             continue
         for row in group["rows"]:
             if row["manual"] or row["mode_override"] is not None:
+                continue
+            if (row["screen_mode"] or "") == "ranked":
                 continue
             conn.execute("UPDATE matches SET mode = 'casual' WHERE id = ?", (row["id"],))
     conn.commit()
@@ -735,6 +747,7 @@ def _upsert(
     decks_by_set: dict[str, list[str]],
     deck_lists: dict | None = None,
     usage: dict[str, dict[str, dict[str, float]]] | None = None,
+    screen_mode: str | None = None,
 ) -> bool:
     played = datetime.fromisoformat(parsed.played_at).replace(tzinfo=timezone.utc)
     chosen = set_for_match(sets, played)
@@ -826,6 +839,16 @@ def _upsert(
         sets,
         deck_lists,
     )
+    if screen_mode in {"prerelease", "casual", "ranked"}:
+        _apply_screen_mode(conn, match_id, screen_mode, found)
+        override = ""
+        if existing is not None:
+            override = (existing["mode_override"] or "").strip()
+        if not override:
+            placed = conn.execute("SELECT run_id FROM matches WHERE id = ?", (match_id,)).fetchone()
+            if placed and placed["run_id"]:
+                _settle_run_deck(conn, int(placed["run_id"]))
+            return created
     if found and prerelease_available(conn, found["set_code"]):
         _apply_build_battle(conn, match_id, found)
     elif parsed.reason == "concede" and parsed.turns == 0:
@@ -846,6 +869,50 @@ def _upsert(
     if placed and placed["run_id"]:
         _settle_run_deck(conn, int(placed["run_id"]))
     return created
+
+
+def _apply_screen_mode(
+    conn: sqlite3.Connection,
+    match_id: int,
+    screen_mode: str,
+    found: dict | None,
+) -> None:
+    """The screen after Continue outranks the card guess and the open run.
+
+    A hand-set mode stays as the user left it. The screen is still recorded.
+    """
+    conn.execute("UPDATE matches SET screen_mode = ? WHERE id = ?", (screen_mode, match_id))
+    row = conn.execute("SELECT * FROM matches WHERE id = ?", (match_id,)).fetchone()
+    if (row["mode_override"] or "").strip():
+        return
+    if screen_mode == "prerelease":
+        conn.execute("UPDATE matches SET mode = 'prerelease' WHERE id = ?", (match_id,))
+        if found and prerelease_available(conn, found["set_code"]):
+            if not (row["prerelease_set"] or "").strip():
+                conn.execute(
+                    "UPDATE matches SET prerelease_set = ? WHERE id = ?",
+                    (found["set_code"], match_id),
+                )
+            if found["player_deck"] and not (row["prerelease_deck"] or "").strip():
+                conn.execute(
+                    "UPDATE matches SET prerelease_deck = ? WHERE id = ?",
+                    (found["player_deck"], match_id),
+                )
+            if found["opponent_deck"]:
+                conn.execute(
+                    "UPDATE matches SET opponent_deck = ? WHERE id = ?",
+                    (found["opponent_deck"], match_id),
+                )
+        _place_prerelease(conn, match_id)
+        return
+    conn.execute(
+        """
+        UPDATE matches
+        SET mode = ?, prerelease_set = NULL, prerelease_deck = NULL, run_id = NULL
+        WHERE id = ?
+        """,
+        (screen_mode, match_id),
+    )
 
 
 def _attach_cardless_log(conn: sqlite3.Connection, match_id: int, played_at: str) -> None:

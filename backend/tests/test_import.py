@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -460,6 +461,94 @@ def test_the_latest_match_waits_before_it_becomes_casual(tmp_path):
     apply_rank_changes(conn, now=start + timedelta(minutes=11))
     row = conn.execute("SELECT mode, rank_delta FROM matches").fetchone()
     assert (row["mode"], row["rank_delta"]) == ("casual", None)
+
+
+def _modes(folder, name: str, body: str, mode: str) -> None:
+    matches = folder / "matches"
+    matches.mkdir(exist_ok=True)
+    path = matches / name
+    path.write_text(body, encoding="utf-8")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    (folder / "modes.csv").write_text(
+        f"timestamp,mode,sha256\n2026-12-08 12:00:01,{mode},{digest}\n",
+        encoding="utf-8",
+    )
+
+
+_CONCEDE = """Setup
+Opponent chose heads for the opening coin flip.
+Opponent won the coin toss.
+Opponent conceded. DIDIZADA wins.
+"""
+
+
+def test_a_screen_prerelease_concede_opens_a_new_run(tmp_path):
+    from pokelytics.db import create_manual_match, create_run, save_prerelease
+    from pokelytics.sets import CardSet
+
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    save_prerelease(conn, "me5", ["Miraidon", "Slowbro", "Dhelmise", "Bastiodon"], True)
+    run = create_run(conn, "me5", "Miraidon")
+    for number in range(5):
+        create_manual_match(
+            conn,
+            played_at=f"2026-12-07T10:0{number}:00",
+            result="win",
+            opponent=f"Seat{number}",
+            mode="prerelease",
+            set_code="me5",
+            prerelease_set="me5",
+            run_id=run["id"],
+        )
+    _modes(tmp_path, "2026-12-08_1200_vs-Early_win.txt", _CONCEDE, "prerelease")
+    pitch = CardSet("me5", "Pitch Black", datetime(2026, 7, 16, 17, tzinfo=timezone.utc), None)
+    import_logs(conn, tmp_path, "DIDIZADA", [pitch])
+    row = conn.execute(
+        "SELECT mode, screen_mode, run_id, prerelease_set FROM matches WHERE opponent = 'Early'"
+    ).fetchone()
+    assert (row["mode"], row["screen_mode"], row["prerelease_set"]) == ("prerelease", "prerelease", "me5")
+    assert row["run_id"] not in (None, run["id"])
+    seated = conn.execute(
+        "SELECT COUNT(*) AS games FROM matches WHERE run_id = ?",
+        (row["run_id"],),
+    ).fetchone()
+    assert seated["games"] == 1
+
+
+def test_a_ranked_screen_does_not_become_casual(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _modes(tmp_path, "2026-12-02_1800_vs-RankedOpp_win.txt", _CONCEDE, "ranked")
+    recorded = (
+        datetime.fromisoformat("2026-12-02T17:40:00").astimezone().astimezone(timezone.utc).isoformat()
+    )
+    conn.execute(
+        "INSERT INTO rank_entries (recorded_at, league, tier, points) VALUES (?, 'master', 'master', 1432)",
+        (recorded,),
+    )
+    conn.commit()
+    import_logs(conn, tmp_path, "DIDIZADA", [])
+    row = conn.execute(
+        "SELECT mode, screen_mode, rank_delta FROM matches WHERE opponent = 'RankedOpp'"
+    ).fetchone()
+    assert (row["mode"], row["screen_mode"], row["rank_delta"]) == ("ranked", "ranked", None)
+
+
+def test_a_mode_override_stays_above_the_screen(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _modes(tmp_path, "2026-12-08_1205_vs-HandSet_win.txt", _CONCEDE, "casual")
+    import_logs(conn, tmp_path, "DIDIZADA", [])
+    match_id = conn.execute("SELECT id FROM matches WHERE opponent = 'HandSet'").fetchone()["id"]
+    conn.execute("UPDATE matches SET mode_override = 'ranked' WHERE id = ?", (match_id,))
+    conn.commit()
+    import_logs(conn, tmp_path, "DIDIZADA", [])
+    row = conn.execute(
+        "SELECT mode, mode_override, screen_mode, run_id FROM matches WHERE id = ?",
+        (match_id,),
+    ).fetchone()
+    assert row["screen_mode"] == "casual"
+    assert row["mode_override"] == "ranked"
+    assert (row["mode_override"] or row["mode"]) == "ranked"
+    assert row["run_id"] is None
 
 
 def test_a_climb_into_master_is_ranked_without_a_point_delta(tmp_path):
