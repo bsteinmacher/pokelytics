@@ -1,0 +1,208 @@
+#!/bin/bash
+# Copies Pokémon TCG Live client logs when they change, and saves an exported
+# battle log together with the client-log slice since the previous export.
+set -euo pipefail
+
+GAME_DIR="${HOME}/.local/share/Steam/steamapps/compatdata/2249336623/pfx/drive_c/users/steamuser/AppData/LocalLow/pokemon/Pokemon TCG Live"
+PLAYER_LOG="${GAME_DIR}/Player.log"
+PREV_LOG="${GAME_DIR}/Player-prev.log"
+ROOT="${HOME}/Games/ptcgl-logs"
+MATCHES="${ROOT}/matches"
+SESSIONS="${ROOT}/sessions"
+CACHE="${HOME}/.cache/ptcgl-logkeeper"
+
+mkdir -p "$MATCHES" "$SESSIONS" "$CACHE"
+
+session_id() {
+    local file="$1"
+    [[ -f "$file" ]] || return 0
+    sed -n 's/.*sessionId \([0-9a-fA-F-]\{36\}\).*/\1/p' "$file" | head -n 1
+}
+
+saved() {
+    printf 'saved %s\n' "${1#"$HOME/"}"
+}
+
+copy_if_changed() {
+    local src="$1" dest="$2"
+    if [[ -f "$dest" ]] && cmp -s "$src" "$dest"; then
+        return 0
+    fi
+    cp -a "$src" "$dest"
+    saved "$dest"
+}
+
+archive_player_log() {
+    local src="$1"
+    [[ -f "$src" ]] || return 0
+    local sid short dest existing existing_sid
+    sid="$(session_id "$src")"
+    [[ -n "$sid" ]] || return 0
+    if [[ -f "${CACHE}/baseline-sessions" ]] && grep -qx "$sid" "${CACHE}/baseline-sessions"; then
+        return 0
+    fi
+    short="${sid:0:8}"
+    existing="$(find "$SESSIONS" -maxdepth 1 -type f -name "*_${short}.log" -print -quit || true)"
+    dest=""
+    if [[ -n "$existing" ]]; then
+        existing_sid="$(session_id "$existing")"
+        if [[ "$existing_sid" == "$sid" ]]; then
+            dest="$existing"
+        fi
+    fi
+    if [[ -z "$dest" ]]; then
+        dest="${SESSIONS}/$(date +%Y-%m-%d_%H%M)_${short}.log"
+    fi
+    copy_if_changed "$src" "$dest"
+}
+
+archive_game_logs() {
+    local src base dest
+    shopt -s nullglob
+    for src in "$GAME_DIR"/Game*.log; do
+        if [[ -f "${CACHE}/started-at" && ! "$src" -nt "${CACHE}/started-at" ]]; then
+            continue
+        fi
+        base="$(basename "$src")"
+        dest="${SESSIONS}/${base}"
+        copy_if_changed "$src" "$dest"
+    done
+    shopt -u nullglob
+}
+
+archive_sessions() {
+    archive_player_log "$PLAYER_LOG"
+    archive_player_log "$PREV_LOG"
+    archive_game_logs
+}
+
+sanitize_name() {
+    local value="$1"
+    value="$(printf '%s' "$value" | tr -c 'A-Za-z0-9._-' '_')"
+    value="$(printf '%s' "$value" | sed 's/_\+/_/g; s/^_//; s/_$//')"
+    if [[ -z "$value" ]]; then
+        value="unknown"
+    fi
+    printf '%s' "$value"
+}
+
+save_battle() {
+    local src="$1"
+    local local_player opponent result sid short stamp stem client_log offset size offset_file
+
+    local_player="$(awk '
+        /drew 7 cards for the opening hand\./ {
+            name = $0
+            sub(/ drew 7 cards for the opening hand\.$/, "", name)
+            pending = name
+            next
+        }
+        pending != "" && /^[[:space:]]+•/ {
+            print pending
+            exit
+        }
+    ' "$src")"
+    # A concede during the coin flip never draws a hand, so the winner of
+    # "Opponent conceded" is the local player.
+    if [[ -z "$local_player" ]]; then
+        local_player="$(awk '
+            /Opponent conceded\./ && / wins\./ {
+                name = $0
+                sub(/^.*Opponent conceded\. /, "", name)
+                sub(/ wins\.$/, "", name)
+                print name
+                exit
+            }
+        ' "$src")"
+    fi
+
+    opponent="$(awk -v local_player="$local_player" '
+        function consider(name) {
+            if (name != "" && name != local_player && !(name in seen)) {
+                seen[name] = 1
+                if (found == "") found = name
+            }
+        }
+        /^(.+) chose .+ for the opening coin flip\.$/ {
+            name = $0
+            sub(/ chose .+ for the opening coin flip\.$/, "", name)
+            consider(name)
+        }
+        /^(.+) won the coin toss\.$/ {
+            name = $0
+            sub(/ won the coin toss\.$/, "", name)
+            consider(name)
+        }
+        /drew 7 cards for the opening hand\./ {
+            name = $0
+            sub(/ drew 7 cards for the opening hand\.$/, "", name)
+            consider(name)
+        }
+        END { print found }
+    ' "$src")"
+
+    result="unknown"
+    if [[ -n "$local_player" ]] && { grep -a -F -q "Opponent conceded" "$src" || grep -a -F -q "${local_player} wins" "$src"; }; then
+        result="win"
+    elif [[ -n "$local_player" ]] && grep -a -F -q "${local_player} conceded" "$src"; then
+        result="loss"
+    elif [[ -n "$opponent" ]] && grep -a -F -q "${opponent} wins" "$src"; then
+        result="loss"
+    fi
+
+    opponent="$(sanitize_name "$opponent")"
+    stamp="$(date +%Y-%m-%d_%H%M)"
+    stem="${MATCHES}/${stamp}_vs-${opponent}_${result}"
+    if [[ -e "${stem}.txt" || -e "${stem}_client.log" ]]; then
+        stem="${stem}_$(date +%S)"
+    fi
+
+    cat "$src" > "${stem}.txt"
+    saved "${stem}.txt"
+
+    sid="$(session_id "$PLAYER_LOG")"
+    short="nosession"
+    offset=0
+    if [[ -n "$sid" ]]; then
+        short="${sid:0:8}"
+        offset_file="${CACHE}/${sid}.offset"
+        if [[ -f "$offset_file" ]]; then
+            offset="$(tr -cd '0-9' < "$offset_file" || true)"
+            offset="${offset:-0}"
+        fi
+    fi
+    client_log="${stem}_client.log"
+    if [[ -f "$PLAYER_LOG" ]]; then
+        size="$(stat -c %s "$PLAYER_LOG")"
+        if (( offset > size )); then
+            offset=0
+        fi
+        dd if="$PLAYER_LOG" iflag=skip_bytes,fullblock skip="$offset" of="$client_log" status=none
+        if [[ -n "$sid" ]]; then
+            printf '%s\n' "$size" > "${CACHE}/${sid}.offset"
+        fi
+    else
+        : > "$client_log"
+    fi
+    saved "$client_log"
+    printf 'client slice session %s\n' "$short"
+}
+
+if [[ "${1:-}" == "--battle" ]]; then
+    tmp="$(mktemp)"
+    trap 'rm -f "$tmp"' EXIT
+    cat > "$tmp"
+    if ! grep -a -q -e 'Turn # ' -e 'drew 7 cards for the opening hand' -e 'opening coin flip' "$tmp"; then
+        exit 0
+    fi
+    digest="$(sha256sum "$tmp" | awk '{print $1}')"
+    last="${CACHE}/last-battle.sha256"
+    if [[ -f "$last" && "$(cat "$last")" == "$digest" ]]; then
+        exit 0
+    fi
+    save_battle "$tmp"
+    printf '%s\n' "$digest" > "$last"
+    exit 0
+fi
+
+archive_sessions

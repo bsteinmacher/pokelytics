@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Starts the battle-log autoclick, runs Pokémon TCG Live, and stops the
+# autoclick when the game exits. Steam launch options:
+#   ~/.local/bin/ptcgl-launch %command% --no-sandbox
+set -u
+
+HERE="$(dirname "$(readlink -f "$0")")"
+AUTOCLICK="${HERE}/ptcgl-autoclick"
+PIDFILE="${XDG_RUNTIME_DIR:-/tmp}/ptcgl-autoclick.pid"
+starter=0
+
+cleanup() {
+  trap - EXIT INT TERM
+  local _
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    if [[ -f "$PIDFILE" ]]; then
+      "$AUTOCLICK" --stop || true
+      return
+    fi
+    if ! kill -0 "$starter" 2>/dev/null; then
+      return
+    fi
+    sleep 0.1
+  done
+  kill "$starter" 2>/dev/null || true
+  wait "$starter" 2>/dev/null || true
+}
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 143' TERM
+
+# Steam does not export WAYLAND_DISPLAY. grim needs it. The game itself
+# keeps the environment Steam already gave it.
+declare -a autoclick_env=()
+runtime="${XDG_RUNTIME_DIR:-}"
+if [[ -z "${WAYLAND_DISPLAY:-}" && -n "$runtime" && -S "${runtime}/wayland-1" ]]; then
+  autoclick_env+=(WAYLAND_DISPLAY=wayland-1)
+fi
+if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" && -n "$runtime" && -S "${runtime}/bus" ]]; then
+  autoclick_env+=(DBUS_SESSION_BUS_ADDRESS="unix:path=${runtime}/bus")
+fi
+
+if ((${#autoclick_env[@]})); then
+  env "${autoclick_env[@]}" "$AUTOCLICK" --start &
+else
+  "$AUTOCLICK" --start &
+fi
+starter=$!
+
+status=0
+"$@" || status=$?
+exit "$status"

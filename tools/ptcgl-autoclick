@@ -1,0 +1,925 @@
+#!/usr/bin/env python3
+"""Liga ou desliga o autoclick do battle log do Pokémon TCG Live.
+
+Observa a janela do jogo, acha os botões por template matching e clica em
+BATTLE LOG, no ícone de copiar, no X e em CONTINUE. O texto copiado já é
+salvo pelo wl-paste que chama ptcgl-logkeeper --battle.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+import cv2
+import numpy as np
+from evdev import UInput, ecodes
+
+APP = "PTCGL Autoclick"
+THRESHOLD = 0.85
+POLL_S = 1.5
+AFTER_BATTLE_LOG_S = 1.5
+BEFORE_CLOSE_S = 1.0
+CLIPBOARD_TIMEOUT_S = 4.0
+STEP_TIMEOUT_S = 5.0
+STEP_POLL_S = 0.25
+MOVE_SETTLE_S = 0.08
+CLICK_HOLD_S = 0.12
+AFTER_CLOSE_S = 0.5
+
+TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+PIDFILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "ptcgl-autoclick.pid"
+TEMPLATE_NAMES = ("battle_log", "copy_log", "close", "continue")
+# ranked_active includes the yellow underline. The older ranked_tab matches
+# the same word in gray, so it cannot tell an active tab from an inactive one.
+MODE_TEMPLATE_NAMES = ("bb_header", "bb_matches", "casual_tab", "ranked_active")
+STEP_LABELS = {
+    "battle_log": "BATTLE LOG",
+    "copy_log": "ícone de copiar",
+    "close": "botão de fechar",
+    "continue": "CONTINUE",
+}
+# Proton expõe a classe steam_app_<appid>; o título varia com ou sem acento.
+BATTLE_LOG_MARKERS = (
+    "Turn # ",
+    "drew 7 cards for the opening hand",
+    "opening coin flip",
+)
+RANK_LOG = Path.home() / "Games" / "ptcgl-logs" / "rank.csv"
+MODE_LOG = Path.home() / "Games" / "ptcgl-logs" / "modes.csv"
+LOGKEEPER_DIGEST = Path.home() / ".cache" / "ptcgl-logkeeper" / "last-battle.sha256"
+# Fractions of the window, measured on the 1920x1080 Home > Ranked screen.
+POINTS_BOX = (0.7229, 0.4583, 0.7635, 0.5148)
+FRAME_BOX = (0.6391, 0.1815, 0.8109, 0.4806)
+LEAGUES = (
+    ("Master League", (144, 81, 228)),
+    ("Great League", (0, 108, 178)),
+    ("Nest League", (34, 165, 34)),
+    ("Poké League", (248, 61, 53)),
+    ("Ultra League", (244, 188, 50)),
+    ("Quick League", (69, 175, 240)),
+)
+GAME_MARKERS = (
+    "pokemon tcg live",
+    "pokémon tcg live",
+    "pokemon trading card game live",
+    "pokémon trading card game live",
+    "steam_app_2249336623",
+)
+
+
+@dataclass
+class Control:
+    stop: bool = False
+    sigint: bool = False
+    debug: bool = False
+    pending_digest: str | None = None
+
+
+CONTROL = Control()
+
+
+@dataclass
+class RankWatch:
+    last_sig: bytes | None = None
+    pending: int | None = None
+    repeats: int = 0
+    saved: tuple[str, int] | None = None
+
+
+@dataclass(frozen=True)
+class GameWindow:
+    x: int
+    y: int
+    w: int
+    h: int
+    visible: bool
+    label: str
+
+
+def request_stop(signum: int, _frame) -> None:
+    CONTROL.stop = True
+    CONTROL.sigint = signum == signal.SIGINT
+
+
+def log(message: str, *, debug_only: bool = False) -> None:
+    if debug_only and not CONTROL.debug:
+        return
+    print(message, flush=True)
+
+
+def notify(summary: str) -> None:
+    subprocess.run(
+        ["notify-send", "-a", APP, "--", summary],
+        check=False,
+    )
+
+
+def sleep_for(seconds: float) -> bool:
+    """Espera, mas acorda cedo se o processo foi pedido para parar."""
+    end = time.monotonic() + seconds
+    while not CONTROL.stop:
+        remaining = end - time.monotonic()
+        if remaining <= 0:
+            return True
+        time.sleep(min(0.05, remaining))
+    return False
+
+
+def instance_pid() -> int | None:
+    try:
+        pid = int(PIDFILE.read_text().strip())
+    except (FileNotFoundError, ValueError):
+        return None
+    if pid == os.getpid():
+        return None
+    try:
+        command = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except FileNotFoundError:
+        return None
+    if b"ptcgl-autoclick" not in command:
+        return None
+    return pid
+
+
+def acquire_pidfile() -> None:
+    PIDFILE.write_text(f"{os.getpid()}\n")
+
+
+def release_pidfile() -> None:
+    try:
+        current = int(PIDFILE.read_text().strip())
+    except (FileNotFoundError, ValueError):
+        return
+    if current == os.getpid():
+        PIDFILE.unlink(missing_ok=True)
+
+
+def stop_instance(pid: int) -> None:
+    os.kill(pid, signal.SIGTERM)
+    deadline = time.monotonic() + 1.5
+    while time.monotonic() < deadline:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return
+        time.sleep(0.05)
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        return
+
+
+def hypr_json(command: list[str]):
+    proc = subprocess.run(command, capture_output=True, timeout=2, check=True)
+    return json.loads(proc.stdout)
+
+
+def is_game(client: dict) -> bool:
+    blob = " ".join(
+        str(client.get(key) or "")
+        for key in ("class", "initialClass", "title", "initialTitle")
+    ).casefold()
+    return any(marker in blob for marker in GAME_MARKERS)
+
+
+def find_game() -> GameWindow | None:
+    matches = [client for client in hypr_json(["hyprctl", "clients", "-j"]) if is_game(client)]
+    if not matches:
+        return None
+
+    def rank(client: dict) -> tuple[bool, int]:
+        size = client.get("size") or [0, 0]
+        visible = window_visible(client)
+        return visible, int(size[0]) * int(size[1])
+
+    client = max(matches, key=rank)
+    at = client.get("at") or [0, 0]
+    size = client.get("size") or [0, 0]
+    width, height = int(size[0]), int(size[1])
+    return GameWindow(
+        x=int(at[0]),
+        y=int(at[1]),
+        w=width,
+        h=height,
+        visible=window_visible(client) and width > 0 and height > 0,
+        label=str(client.get("class") or client.get("title") or "Pokémon TCG Live"),
+    )
+
+
+def window_visible(client: dict) -> bool:
+    return bool(client.get("mapped")) and not client.get("hidden") and bool(client.get("visible", True))
+
+
+def decode_ppm(data: bytes) -> np.ndarray:
+    """Lê o PPM P6 que o grim escreve no stdout (RGB, maxval 255)."""
+    if not data.startswith(b"P6"):
+        raise ValueError("o grim não devolveu um PPM")
+    tokens: list[bytes] = []
+    index = 0
+    size = len(data)
+    while len(tokens) < 4 and index < size:
+        char = data[index]
+        if char in b" \t\r\n":
+            index += 1
+            continue
+        if char == ord("#"):
+            while index < size and data[index] != ord("\n"):
+                index += 1
+            continue
+        end = index
+        while end < size and data[end] not in b" \t\r\n":
+            end += 1
+        tokens.append(data[index:end])
+        index = end
+    if len(tokens) < 4 or tokens[0] != b"P6" or tokens[3] != b"255":
+        raise ValueError("cabeçalho PPM inválido")
+    if index >= size or data[index] not in b" \t\r\n":
+        raise ValueError("PPM sem separador antes dos pixels")
+    index += 1
+    width, height = int(tokens[1]), int(tokens[2])
+    count = width * height * 3
+    rgb = np.frombuffer(data, dtype=np.uint8, count=count, offset=index)
+    if rgb.size != count:
+        raise ValueError("PPM incompleto")
+    return cv2.cvtColor(rgb.reshape((height, width, 3)), cv2.COLOR_RGB2BGR)
+
+
+def capture(window: GameWindow) -> np.ndarray:
+    geometry = f"{window.x},{window.y} {window.w}x{window.h}"
+    proc = subprocess.run(
+        ["grim", "-g", geometry, "-t", "ppm", "-"],
+        capture_output=True,
+        timeout=3,
+        check=False,
+    )
+    if proc.returncode != 0:
+        detail = proc.stderr.decode(errors="replace").strip()
+        raise RuntimeError(detail or f"grim saiu com código {proc.returncode}")
+    return decode_ppm(proc.stdout)
+
+
+def load_templates() -> dict[str, np.ndarray]:
+    loaded: dict[str, np.ndarray] = {}
+    missing: list[str] = []
+    for name in (*TEMPLATE_NAMES, *MODE_TEMPLATE_NAMES):
+        path = TEMPLATES_DIR / f"{name}.png"
+        image = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+        if image is None:
+            missing.append(str(path))
+        else:
+            loaded[name] = image
+    if missing:
+        raise RuntimeError("Templates ausentes: " + ", ".join(missing))
+    return loaded
+
+
+def locate(screen_bgr: np.ndarray, template_gray: np.ndarray) -> tuple[float, int | None, int | None]:
+    if screen_bgr.shape[0] < template_gray.shape[0] or screen_bgr.shape[1] < template_gray.shape[1]:
+        return 0.0, None, None
+    gray = cv2.cvtColor(screen_bgr, cv2.COLOR_BGR2GRAY)
+    result = cv2.matchTemplate(gray, template_gray, cv2.TM_CCOEFF_NORMED)
+    _min_value, score, _min_loc, loc = cv2.minMaxLoc(result)
+    height, width = template_gray.shape[:2]
+    return float(score), int(loc[0] + width // 2), int(loc[1] + height // 2)
+
+
+def match_names(
+    screen_bgr: np.ndarray,
+    templates: dict[str, np.ndarray],
+    names: tuple[str, ...] | list[str],
+) -> dict[str, tuple[float, int | None, int | None]]:
+    found: dict[str, tuple[float, int | None, int | None]] = {}
+    gray = None
+    for name in names:
+        template = templates[name]
+        if screen_bgr.shape[0] < template.shape[0] or screen_bgr.shape[1] < template.shape[1]:
+            found[name] = (0.0, None, None)
+            continue
+        if gray is None:
+            gray = cv2.cvtColor(screen_bgr, cv2.COLOR_BGR2GRAY)
+        result = cv2.matchTemplate(gray, template, cv2.TM_CCOEFF_NORMED)
+        _min_value, score, _min_loc, loc = cv2.minMaxLoc(result)
+        height, width = template.shape[:2]
+        found[name] = (float(score), int(loc[0] + width // 2), int(loc[1] + height // 2))
+    return found
+
+
+def open_mouse() -> UInput:
+    try:
+        mouse = UInput(
+            {
+                ecodes.EV_KEY: [ecodes.BTN_LEFT],
+                ecodes.EV_REL: [ecodes.REL_X, ecodes.REL_Y],
+            },
+            name="ptcgl-autoclick",
+        )
+    except OSError as exc:
+        raise RuntimeError(f"Não consegui abrir /dev/uinput ({exc}).") from exc
+    # Um evento relativo faz o Hyprland tratar o device como mouse.
+    mouse.write(ecodes.EV_REL, ecodes.REL_X, 0)
+    mouse.syn()
+    time.sleep(0.2)
+    return mouse
+
+
+def move_cursor(x: int, y: int) -> None:
+    # Hyprland 0.57 não tem mais o dispatcher movecursor. Este é o equivalente.
+    lua = f"hl.dsp.cursor.move({{ x = {int(x)}, y = {int(y)} }})"
+    proc = subprocess.run(
+        ["hyprctl", "dispatch", lua],
+        capture_output=True,
+        text=True,
+        timeout=2,
+        check=False,
+    )
+    output = (proc.stdout or proc.stderr).strip()
+    if proc.returncode != 0 or output.startswith("error"):
+        raise RuntimeError(output or "falha ao mover o cursor")
+
+
+def click_at(mouse: UInput, x: int, y: int) -> None:
+    move_cursor(x, y)
+    time.sleep(MOVE_SETTLE_S)
+    # A small move from this device makes Hyprland accept the following click.
+    mouse.write(ecodes.EV_REL, ecodes.REL_X, 1)
+    mouse.syn()
+    time.sleep(0.02)
+    try:
+        mouse.write(ecodes.EV_KEY, ecodes.BTN_LEFT, 1)
+        mouse.syn()
+        time.sleep(CLICK_HOLD_S)
+    finally:
+        mouse.write(ecodes.EV_KEY, ecodes.BTN_LEFT, 0)
+        mouse.syn()
+        mouse.write(ecodes.EV_REL, ecodes.REL_X, -1)
+        mouse.syn()
+
+
+def wait_for(
+    name: str,
+    templates: dict[str, np.ndarray],
+    timeout: float,
+) -> tuple[int, int] | None:
+    deadline = time.monotonic() + timeout
+    while not CONTROL.stop:
+        window = find_game()
+        if window is not None and window.visible:
+            try:
+                screen = capture(window)
+            except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+                log(f"captura falhou: {exc}", debug_only=True)
+            else:
+                score, cx, cy = locate(screen, templates[name])
+                log(f"{name} {score:.3f}", debug_only=True)
+                if cx is not None and cy is not None and score >= THRESHOLD:
+                    return window.x + cx, window.y + cy
+        if time.monotonic() >= deadline:
+            return None
+        if not sleep_for(STEP_POLL_S):
+            return None
+    return None
+
+
+def read_clipboard() -> str | None:
+    """The clipboard text, or None when the read itself failed."""
+    try:
+        proc = subprocess.run(
+            ["wl-paste", "--no-newline", "--type", "text"],
+            capture_output=True,
+            timeout=1,
+            check=False,
+        )
+    except subprocess.SubprocessError:
+        return None
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.decode("utf-8", errors="replace")
+
+
+def logkeeper_digest() -> str | None:
+    try:
+        text = LOGKEEPER_DIGEST.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return text or None
+
+
+def wait_for_exported_log(
+    previous: str | None,
+    previous_digest: str | None,
+    timeout: float = CLIPBOARD_TIMEOUT_S,
+) -> bool:
+    """True only after the logkeeper has saved a battle log that was not there before.
+
+    A failed clipboard read used to look like an empty clipboard, so the previous
+    match still sitting there counted as a new export and CONTINUE was clicked.
+    """
+    deadline = time.monotonic() + timeout
+    while not CONTROL.stop:
+        text = read_clipboard()
+        digest = logkeeper_digest()
+        saved = digest is not None and digest != previous_digest
+        copied = (
+            text is not None
+            and text != previous
+            and any(marker in text for marker in BATTLE_LOG_MARKERS)
+        )
+        if saved and copied:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        if not sleep_for(STEP_POLL_S):
+            return False
+    return False
+
+
+def click_button(mouse: UInput, templates: dict[str, np.ndarray], name: str) -> str:
+    found = wait_for(name, templates, STEP_TIMEOUT_S)
+    if CONTROL.stop:
+        return "stopped"
+    if found is None:
+        log(f"não encontrei o botão: {STEP_LABELS[name]}")
+        return "fail"
+    log(f"clique {STEP_LABELS[name]} em {found[0]},{found[1]}")
+    click_at(mouse, *found)
+    return "ok"
+
+
+def wait_until_missing(name: str, templates: dict[str, np.ndarray], timeout: float) -> bool:
+    deadline = time.monotonic() + timeout
+    while not CONTROL.stop:
+        visible = False
+        window = find_game()
+        if window is not None and window.visible:
+            try:
+                screen = capture(window)
+            except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+                screen = None
+            if screen is not None:
+                score, _, _ = locate(screen, templates[name])
+                visible = score >= THRESHOLD
+        if not visible:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        if not sleep_for(0.1):
+            return False
+    return False
+
+
+def click_if_present(
+    mouse: UInput,
+    templates: dict[str, np.ndarray],
+    name: str,
+    timeout: float,
+) -> str:
+    found = wait_for(name, templates, timeout)
+    if CONTROL.stop:
+        return "stopped"
+    if found is None:
+        return "absent"
+    log(f"clique {STEP_LABELS[name]} em {found[0]},{found[1]}")
+    click_at(mouse, *found)
+    return "ok"
+
+
+def template_score(screen: np.ndarray, template: np.ndarray) -> float:
+    score, _cx, _cy = locate(screen, template)
+    return score
+
+
+def detect_mode_screen(screen: np.ndarray, templates: dict[str, np.ndarray]) -> str | None:
+    """The screen that follows the second Continue, when one of the three is clear."""
+    header = template_score(screen, templates["bb_header"])
+    matches = template_score(screen, templates["bb_matches"])
+    casual = template_score(screen, templates["casual_tab"])
+    ranked = template_score(screen, templates["ranked_active"])
+    log(
+        f"modo bb {header:.3f}/{matches:.3f} casual {casual:.3f} ranked {ranked:.3f}",
+        debug_only=True,
+    )
+    if header >= THRESHOLD and matches >= THRESHOLD:
+        return "prerelease"
+    if casual >= THRESHOLD and ranked < THRESHOLD:
+        return "casual"
+    if ranked >= THRESHOLD and casual < THRESHOLD:
+        return "ranked"
+    return None
+
+
+def record_mode(mode: str, digest: str) -> None:
+    MODE_LOG.parent.mkdir(parents=True, exist_ok=True)
+    known: set[str] = set()
+    if MODE_LOG.exists() and MODE_LOG.stat().st_size:
+        with MODE_LOG.open(newline="") as handle:
+            known = {row.get("sha256", "") for row in csv.DictReader(handle)}
+    if digest in known:
+        return
+    new_file = not MODE_LOG.exists() or MODE_LOG.stat().st_size == 0
+    with MODE_LOG.open("a", newline="") as handle:
+        writer = csv.writer(handle)
+        if new_file:
+            writer.writerow(["timestamp", "mode", "sha256"])
+        writer.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), mode, digest])
+    log(f"modo {mode} {digest[:12]}")
+
+
+def remember_mode(digest: str | None) -> None:
+    if digest:
+        CONTROL.pending_digest = digest
+
+
+def note_mode(screen: np.ndarray, templates: dict[str, np.ndarray]) -> None:
+    """The next Ranked, Casual, or Build & Battle screen belongs to the exported log."""
+    digest = CONTROL.pending_digest
+    if not digest:
+        return
+    mode = detect_mode_screen(screen, templates)
+    if mode:
+        record_mode(mode, digest)
+        CONTROL.pending_digest = None
+
+
+def finish_after_export(
+    mouse: UInput,
+    templates: dict[str, np.ndarray],
+    digest: str | None,
+) -> str:
+    notify("Log copied")
+    if not sleep_for(BEFORE_CLOSE_S):
+        return "stopped"
+    outcome = click_button(mouse, templates, "close")
+    if outcome != "ok":
+        return "copied"
+    if not sleep_for(AFTER_CLOSE_S):
+        return "stopped"
+    outcome = click_button(mouse, templates, "continue")
+    if outcome != "ok":
+        return "copied"
+    for _ in range(2):
+        if not sleep_for(0.4):
+            return "stopped"
+        if wait_until_missing("continue", templates, 0.3):
+            break
+        outcome = click_button(mouse, templates, "continue")
+        if outcome != "ok":
+            return "copied"
+    else:
+        if CONTROL.stop:
+            return "stopped"
+        log("o primeiro Continuar não trocou de tela")
+        return "copied"
+    outcome = click_button(mouse, templates, "continue")
+    remember_mode(digest)
+    return outcome
+
+
+def run_sequence(
+    mouse: UInput,
+    templates: dict[str, np.ndarray],
+    battle_log_at: tuple[int, int],
+) -> str:
+    point: tuple[int, int] | None = battle_log_at
+    CONTROL.pending_digest = None
+    for attempt in range(3):
+        if point is None:
+            point = wait_for("battle_log", templates, STEP_TIMEOUT_S)
+            if CONTROL.stop:
+                return "stopped"
+            if point is None:
+                log("BATTLE LOG sumiu antes de exportar")
+                return "fail"
+        log(f"clique {STEP_LABELS['battle_log']} em {point[0]},{point[1]}")
+        click_at(mouse, *point)
+        if not sleep_for(AFTER_BATTLE_LOG_S):
+            return "stopped"
+        # Baseline after the panel is open, before any copy click. CONTINUE
+        # only runs when both this text and the saved hash change.
+        previous = read_clipboard()
+        digest = logkeeper_digest()
+        outcome = click_if_present(mouse, templates, "copy_log", STEP_TIMEOUT_S)
+        if outcome == "stopped":
+            return "stopped"
+        if outcome == "ok" and wait_for_exported_log(previous, digest, timeout=2.0):
+            return finish_after_export(mouse, templates, logkeeper_digest())
+        if CONTROL.stop:
+            return "stopped"
+        # The copy click did not confirm. Try the icon once more if it is still there.
+        outcome = click_if_present(mouse, templates, "copy_log", 1.0)
+        if outcome == "stopped":
+            return "stopped"
+        if outcome == "ok" and wait_for_exported_log(previous, digest, timeout=2.0):
+            return finish_after_export(mouse, templates, logkeeper_digest())
+        if CONTROL.stop:
+            return "stopped"
+        log(f"exportação não confirmada, tentativa {attempt + 1}")
+        closed = click_if_present(mouse, templates, "close", 1.0)
+        if closed == "stopped":
+            return "stopped"
+        if closed == "ok" and not sleep_for(0.4):
+            return "stopped"
+        point = None
+    return "fail"
+
+
+def crop_box(screen: np.ndarray, box: tuple[float, float, float, float]) -> np.ndarray:
+    height, width = screen.shape[:2]
+    x0, y0, x1, y1 = box
+    left, top = int(x0 * width), int(y0 * height)
+    right, bottom = int(x1 * width), int(y1 * height)
+    if right <= left or bottom <= top:
+        return screen[0:0, 0:0]
+    return screen[top:bottom, left:right]
+
+
+def read_points(screen: np.ndarray) -> int | None:
+    crop = crop_box(screen, POINTS_BOX)
+    if crop.size == 0:
+        return None
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    white = np.where(gray > 180, 255, 0).astype(np.uint8)
+    if int(white.sum()) < 255 * 20:
+        return None
+    enlarged = cv2.resize(white, None, fx=3, fy=3, interpolation=cv2.INTER_NEAREST)
+    ok, encoded = cv2.imencode(".png", enlarged)
+    if not ok:
+        return None
+    try:
+        proc = subprocess.run(
+            [
+                "tesseract",
+                "stdin",
+                "stdout",
+                "--psm",
+                "7",
+                "-c",
+                "tessedit_char_whitelist=0123456789",
+            ],
+            input=encoded.tobytes(),
+            capture_output=True,
+            timeout=3,
+            check=False,
+        )
+    except subprocess.SubprocessError:
+        return None
+    text = proc.stdout.decode("utf-8", errors="replace").strip()
+    if not text.isdigit():
+        return None
+    value = int(text)
+    if not 0 <= value <= 9999:
+        return None
+    return value
+
+
+def _lab(colors_bgr: np.ndarray) -> np.ndarray:
+    shaped = np.ascontiguousarray(colors_bgr, dtype=np.uint8).reshape(-1, 1, 3)
+    return cv2.cvtColor(shaped, cv2.COLOR_BGR2LAB).reshape(-1, 3).astype(np.float32)
+
+
+def classify_rgb(rgb: tuple[int, int, int]) -> str:
+    pixel = _lab(np.array([[rgb[2], rgb[1], rgb[0]]], np.uint8))[0]
+    best_name = LEAGUES[0][0]
+    best_distance = float("inf")
+    for name, color in LEAGUES:
+        distance = float(np.linalg.norm(pixel - _lab(np.array([[color[2], color[1], color[0]]], np.uint8))[0]))
+        if distance < best_distance:
+            best_name = name
+            best_distance = distance
+    return best_name
+
+
+def read_league(screen: np.ndarray) -> tuple[str, tuple[int, int, int]] | None:
+    frame = crop_box(screen, FRAME_BOX)
+    if frame.size == 0:
+        return None
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    height, width = frame.shape[:2]
+    yy, xx = np.mgrid[0:height, 0:width]
+    edge = np.minimum(np.minimum(xx, width - 1 - xx), np.minimum(yy, height - 1 - yy))
+    ring = edge < int(0.18 * min(height, width))
+    keep = ring & (hsv[:, :, 1] > 80) & (hsv[:, :, 2] > 90)
+    colors = frame[keep]
+    if colors.shape[0] < 50:
+        return None
+    pixels = _lab(colors)
+    references = _lab(np.array([[color[2], color[1], color[0]] for _name, color in LEAGUES], np.uint8))
+    votes = np.linalg.norm(pixels[:, None, :] - references[None, :, :], axis=2).argmin(axis=1)
+    winner = int(np.bincount(votes, minlength=len(LEAGUES)).argmax())
+    chosen = colors[votes == winner]
+    median = np.median(chosen, axis=0)
+    rgb = (int(median[2]), int(median[1]), int(median[0]))
+    return LEAGUES[winner][0], rgb
+
+
+def load_rank_watch() -> RankWatch:
+    watch = RankWatch()
+    if not RANK_LOG.exists():
+        return watch
+    with RANK_LOG.open(newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    if not rows:
+        return watch
+    last = rows[-1]
+    try:
+        watch.saved = (last["league"], int(last["points"]))
+    except (KeyError, TypeError, ValueError):
+        return watch
+    return watch
+
+
+def record_rank(league: str, points: int, rgb: tuple[int, int, int], previous: tuple[str, int] | None) -> None:
+    RANK_LOG.parent.mkdir(parents=True, exist_ok=True)
+    new_file = not RANK_LOG.exists() or RANK_LOG.stat().st_size == 0
+    delta = "" if previous is None else f"{points - previous[1]:+d}"
+    with RANK_LOG.open("a", newline="") as handle:
+        writer = csv.writer(handle)
+        if new_file:
+            writer.writerow(["timestamp", "league", "points", "delta", "rgb"])
+        writer.writerow([
+            time.strftime("%Y-%m-%d %H:%M:%S"),
+            league,
+            points,
+            delta,
+            f"{rgb[0]},{rgb[1]},{rgb[2]}",
+        ])
+    detail = f"Rank {delta}" if delta else f"Rank {points}"
+    notify(detail)
+    log(f"rank {league} {points} {delta}".strip())
+
+
+def consider_rank(screen: np.ndarray, tab: np.ndarray, watch: RankWatch) -> None:
+    score, _cx, _cy = locate(screen, tab)
+    if score < THRESHOLD:
+        watch.pending = None
+        watch.repeats = 0
+        watch.last_sig = None
+        return
+    crop = crop_box(screen, POINTS_BOX)
+    signature = crop.tobytes()
+    if signature != watch.last_sig:
+        watch.last_sig = signature
+        points = read_points(screen)
+        if points is None:
+            watch.pending = None
+            watch.repeats = 0
+            return
+        watch.repeats = watch.repeats + 1 if points == watch.pending else 1
+        watch.pending = points
+    elif watch.pending is not None:
+        watch.repeats += 1
+    if watch.pending is None or watch.repeats < 2:
+        return
+    found = read_league(screen)
+    if found is None:
+        return
+    league, rgb = found
+    # Same score is not a new reading, even if the league color flickers.
+    if watch.saved is not None and watch.saved[1] == watch.pending:
+        return
+    # A fragment like "1" instead of "1432" is a bad crop, not a real result.
+    if watch.saved is not None:
+        previous_points = watch.saved[1]
+        if len(str(watch.pending)) + 1 < len(str(previous_points)):
+            log(f"rank ignorado: {watch.pending} não cabe depois de {previous_points}")
+            return
+        if abs(watch.pending - previous_points) > 200:
+            log(f"rank ignorado: salto de {previous_points} para {watch.pending}")
+            return
+    record_rank(league, watch.pending, rgb, watch.saved)
+    watch.saved = (league, watch.pending)
+
+
+def run(debug: bool) -> None:
+    CONTROL.debug = debug
+    templates = load_templates()
+    rank_tab = cv2.imread(str(TEMPLATES_DIR / "ranked_tab.png"), cv2.IMREAD_GRAYSCALE)
+    rank_watch = load_rank_watch()
+    signal.signal(signal.SIGTERM, request_stop)
+    signal.signal(signal.SIGINT, request_stop)
+    acquire_pidfile()
+    mouse: UInput | None = None
+    try:
+        mouse = open_mouse()
+        notify("On")
+        locked = False
+        while not CONTROL.stop:
+            try:
+                window = find_game()
+            except (OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:
+                log(f"hyprctl falhou: {exc}", debug_only=True)
+                if not sleep_for(POLL_S):
+                    break
+                continue
+            if window is None:
+                locked = False
+                log("sem janela do Pokémon TCG Live", debug_only=True)
+                if not sleep_for(POLL_S):
+                    break
+                continue
+            if not window.visible:
+                log(f"janela fora da tela ({window.label})", debug_only=True)
+                if not sleep_for(POLL_S):
+                    break
+                continue
+            try:
+                screen = capture(window)
+            except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+                log(f"captura falhou: {exc}", debug_only=True)
+                if not sleep_for(POLL_S):
+                    break
+                continue
+            if rank_tab is not None:
+                try:
+                    consider_rank(screen, rank_tab, rank_watch)
+                except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+                    log(f"rank falhou: {exc}", debug_only=True)
+            try:
+                note_mode(screen, templates)
+            except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+                log(f"modo falhou: {exc}", debug_only=True)
+            names = (*TEMPLATE_NAMES, *MODE_TEMPLATE_NAMES) if debug else ("battle_log",)
+            scores = match_names(screen, templates, names)
+            if debug:
+                log(" ".join(f"{name} {scores[name][0]:.3f}" for name in names))
+            score, cx, cy = scores["battle_log"]
+            if cx is None or cy is None or score < THRESHOLD:
+                locked = False
+                if not sleep_for(POLL_S):
+                    break
+                continue
+            if locked:
+                log("BATTLE LOG visível, aguardando sumir (trava)", debug_only=True)
+                if not sleep_for(POLL_S):
+                    break
+                continue
+            try:
+                outcome = run_sequence(mouse, templates, (window.x + cx, window.y + cy))
+            except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+                log(f"sequência falhou: {exc}")
+                outcome = "fail"
+            if outcome == "stopped" or CONTROL.stop:
+                break
+            locked = True
+            if not sleep_for(POLL_S):
+                break
+    finally:
+        if mouse is not None:
+            mouse.close()
+        release_pidfile()
+    if CONTROL.sigint:
+        notify("Off")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Clica no battle log do Pokémon TCG Live.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--debug",
+        action="store_true",
+        help="Roda em primeiro plano e imprime o score de cada template a cada ciclo.",
+    )
+    mode.add_argument(
+        "--start",
+        action="store_true",
+        help="Liga se ainda estiver desligado. Não faz nada se já estiver rodando.",
+    )
+    mode.add_argument(
+        "--stop",
+        action="store_true",
+        help="Desliga se estiver rodando.",
+    )
+    args = parser.parse_args()
+    existing = instance_pid()
+    if args.stop:
+        if existing is not None:
+            stop_instance(existing)
+            notify("Off")
+        return
+    if args.start and existing is not None:
+        return
+    if args.debug and existing is not None:
+        print("Já existe uma instância rodando. Rode sem --debug para desligar.", file=sys.stderr)
+        sys.exit(1)
+    if existing is not None:
+        stop_instance(existing)
+        notify("Off")
+        return
+    try:
+        run(debug=args.debug)
+    except RuntimeError as exc:
+        log(f"falha ao iniciar: {exc}")
+        notify("Failed")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
