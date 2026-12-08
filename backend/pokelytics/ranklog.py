@@ -1,4 +1,4 @@
-"""Read the rank log written beside the battle logs."""
+"""Read the rank log and the screen-mode log written beside the battle logs."""
 
 from __future__ import annotations
 
@@ -104,6 +104,22 @@ def clean_rank_readings(readings: list[dict]) -> list[dict]:
             continue
         kept.append({**reading, "delta": None if promotion else points - before})
     return kept
+
+
+_SCREEN_MODES = {"prerelease", "casual", "ranked"}
+
+
+def read_modes_csv(path: Path) -> dict[str, str]:
+    """Map a battle-log sha256 to the screen shown after that export."""
+    if not path.is_file():
+        return {}
+    found: dict[str, str] = {}
+    for row in csv.DictReader(StringIO(path.read_text(encoding="utf-8"))):
+        mode = str(row.get("mode") or "").strip()
+        digest = str(row.get("sha256") or "").strip().lower()
+        if mode in _SCREEN_MODES and len(digest) == 64 and all(char in "0123456789abcdef" for char in digest):
+            found[digest] = mode
+    return found
 
 
 def _tier(league: str, points: int) -> str:
