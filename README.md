@@ -33,3 +33,14 @@ cd web && npm run dev
 ```bash
 .venv/bin/pytest
 ```
+
+## Screen tools
+
+`tools/` holds the programs that export a match and start the game. They use the system Python, not the virtualenv above. The reader needs OpenCV, NumPy, and evdev, plus `grim`, Hyprland, `notify-send`, and `wl-paste`. The clipboard bridge needs `libX11`.
+
+- `ptcgl-autoclick` watches the game window, clicks through the battle log, and records the rank and the mode of the screen after Continue. Button and tab images live in `tools/templates/`.
+- `ptcgl-logkeeper` saves the exported battle log and the client-log slice since the previous export.
+- `ptcgl-clipboard-bridge` reads the X11 clipboard, where the game's copy lands, and hands a new battle log to the keeper.
+- `ptcgl-launch` starts the reader, runs the game, and stops the reader when the game exits.
+
+Link the four programs into `~/.local/bin`. The Steam launch option stays `~/.local/bin/ptcgl-launch %command% --no-sandbox`.
