@@ -34,6 +34,7 @@ STEP_POLL_S = 0.25
 MOVE_SETTLE_S = 0.08
 CLICK_HOLD_S = 0.12
 AFTER_CLOSE_S = 0.5
+NOTIFY_MS = 3000
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 PIDFILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "ptcgl-autoclick.pid"
@@ -118,7 +119,7 @@ def log(message: str, *, debug_only: bool = False) -> None:
 
 def notify(summary: str) -> None:
     subprocess.run(
-        ["notify-send", "-a", APP, "--", summary],
+        ["notify-send", "-a", APP, "-t", str(NOTIFY_MS), "--", summary],
         check=False,
     )
 
