@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -p 3100",
     "lint": "eslint",
-    "test": "node --test src/lib/*.test.ts"
+    "test": "node --test src/lib/*.test.ts src/components/stats/*.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
