@@ -27,14 +27,19 @@ export function SelectChoice({
   onChange,
   options,
   triggerClassName = "w-full",
+  fallbackValue,
 }: {
   value: string;
   onChange: (value: string) => void;
   options: SelectOption[];
   triggerClassName?: string;
+  fallbackValue?: string | null;
 }) {
   const labels = new Map(options.map((item) => [item.value, item.label]));
-  const current = options.some((item) => item.value === value) ? value : (options[0]?.value ?? "");
+  const current =
+    options.some((item) => item.value === value) || fallbackValue === null
+      ? value
+      : (fallbackValue ?? options[0]?.value ?? "");
   return (
     <Select
       value={current}

@@ -64,7 +64,7 @@ export function RunDeckButton({ run }: { run: Run }) {
             <DialogTitle>{t("editRunDeck")}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-3">
-            <SelectChoice value={choice} onChange={setChoice} options={options} />
+            <SelectChoice value={choice} onChange={setChoice} options={options} fallbackValue="other" />
             <Field label={t("mainPokemon")}>
               <Input
                 value={pokemon}

@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Field, SelectChoice as Choice } from "@/components/ui/form-field";
+import { Field, SelectChoice } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { ENDINGS, endingMessage, GAME_MODES as MODES } from "@/lib/format";
@@ -192,14 +192,14 @@ export function AddMatchDialog({
             <Input type="datetime-local" value={playedAt} onChange={(event) => setPlayedAt(event.target.value)} required />
           </Field>
           <Field label={t("mode")}>
-            <Choice
+            <SelectChoice
               value={mode}
               onChange={changeMode}
               options={MODES.map((item) => ({ value: item, label: common(`modes.${item}`) }))}
             />
           </Field>
           <Field label={t("set")}>
-            <Choice
+            <SelectChoice
               value={chosenSet}
               onChange={changeSet}
               options={sets.map((item) => ({ value: item.code, label: item.name }))}
@@ -207,7 +207,7 @@ export function AddMatchDialog({
           </Field>
           {mode === "prerelease" ? (
             <Field label={t("run")}>
-              <Choice
+              <SelectChoice
                 value={runChoice}
                 onChange={(value) => {
                   setRunTouched(true);
@@ -224,7 +224,7 @@ export function AddMatchDialog({
             </Field>
           ) : (
             <Field label={t("deck")}>
-              <Choice
+              <SelectChoice
                 value={deck || "none"}
                 onChange={(value) => setDeck(value === "none" ? "" : value)}
                 options={mode === "prerelease" ? prereleaseDeckOptions : archetypeOptions}
@@ -232,14 +232,14 @@ export function AddMatchDialog({
             </Field>
           )}
           <Field label={t("opponentDeck")}>
-            <Choice
+            <SelectChoice
               value={opponentDeck || "none"}
               onChange={(value) => setOpponentDeck(value === "none" ? "" : value)}
               options={mode === "prerelease" ? prereleaseDeckOptions : archetypeOptions}
             />
           </Field>
           <Field label={t("result")}>
-            <Choice
+            <SelectChoice
               value={result}
               onChange={(value) => setResult(value as "win" | "loss")}
               options={[
@@ -249,7 +249,7 @@ export function AddMatchDialog({
             />
           </Field>
           <Field label={t("ending")}>
-            <Choice
+            <SelectChoice
               value={reason}
               onChange={setReason}
               options={[
@@ -269,7 +269,7 @@ export function AddMatchDialog({
             />
           </Field>
           <Field label={t("whoCalled")}>
-            <Choice
+            <SelectChoice
               value={coinCaller}
               onChange={setCoinCaller}
               options={[
@@ -280,7 +280,7 @@ export function AddMatchDialog({
             />
           </Field>
           <Field label={t("choice")}>
-            <Choice
+            <SelectChoice
               value={coinCall}
               onChange={setCoinCall}
               options={[
@@ -291,7 +291,7 @@ export function AddMatchDialog({
             />
           </Field>
           <Field label={t("coinResult")}>
-            <Choice
+            <SelectChoice
               value={coinResult}
               onChange={setCoinResult}
               options={[
@@ -302,7 +302,7 @@ export function AddMatchDialog({
             />
           </Field>
           <Field label={t("whoStarted")}>
-            <Choice
+            <SelectChoice
               value={started}
               onChange={setStarted}
               options={[

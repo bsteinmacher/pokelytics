@@ -21,6 +21,7 @@ export function Filters() {
             value={setCode}
             onChange={(value) => setFilter("set", value)}
             triggerClassName="min-w-44"
+            fallbackValue={null}
             options={[
               { value: "all", label: t("allSets") },
               ...sets.map((item) => ({ value: item.code, label: item.name })),
@@ -32,6 +33,7 @@ export function Filters() {
             value={mode}
             onChange={(value) => setFilter("mode", value)}
             triggerClassName="min-w-44"
+            fallbackValue={null}
             options={FILTER_MODES.map((item) => ({
               value: item,
               label: item === "all" ? t("allModes") : t(`modes.${item}`),
