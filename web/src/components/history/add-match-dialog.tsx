@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,18 +14,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Field, SelectChoice as Choice } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { api } from "@/lib/api";
-import { ENDINGS, endingMessage } from "@/lib/format";
-
-const MODES = ["ranked", "prerelease", "casual"] as const;
+import { ENDINGS, endingMessage, GAME_MODES as MODES } from "@/lib/format";
+import { invalidateMatchQueries } from "@/lib/query";
 
 function nowLocal() {
   const date = new Date();
@@ -119,12 +112,7 @@ export function AddMatchDialog({
       });
     },
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["matches"] });
-      void client.invalidateQueries({ queryKey: ["runs"] });
-      void client.invalidateQueries({ queryKey: ["summary"] });
-      void client.invalidateQueries({ queryKey: ["decks"] });
-      void client.invalidateQueries({ queryKey: ["matchups"] });
-      void client.invalidateQueries({ queryKey: ["opponents"] });
+      invalidateMatchQueries(client);
       setOpen(false);
       toast.success(t("added"));
     },
@@ -145,21 +133,36 @@ export function AddMatchDialog({
   ];
   const prereleaseDeckOptions = [blank, ...registered.map((item) => ({ value: item.name, label: item.name }))];
 
-  function changeMode(value: string) {
-    setMode(value);
-    setSetCode("");
+  function resetRunAndDecks() {
     setRunChoice("new");
     setRunTouched(false);
     setDeck("");
     setOpponentDeck("");
   }
 
+  function changeMode(value: string) {
+    setMode(value);
+    setSetCode("");
+    resetRunAndDecks();
+  }
+
   function changeSet(value: string) {
     setSetCode(value);
-    setRunChoice("new");
-    setRunTouched(false);
-    setDeck("");
-    setOpponentDeck("");
+    resetRunAndDecks();
+  }
+
+  function resetForm() {
+    setPlayedAt(nowLocal());
+    setMode(defaultMode === "all" ? "ranked" : defaultMode);
+    setSetCode(defaultSet === "all" ? "" : defaultSet);
+    resetRunAndDecks();
+    setResult("win");
+    setReason("unknown");
+    setOpponent("");
+    setCoinCaller("unset");
+    setCoinCall("unset");
+    setCoinResult("unset");
+    setStarted("unset");
   }
 
   return (
@@ -167,22 +170,7 @@ export function AddMatchDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) {
-          setPlayedAt(nowLocal());
-          setMode(defaultMode === "all" ? "ranked" : defaultMode);
-          setSetCode(defaultSet === "all" ? "" : defaultSet);
-          setRunChoice("new");
-          setRunTouched(false);
-          setDeck("");
-          setOpponentDeck("");
-          setResult("win");
-          setReason("unknown");
-          setOpponent("");
-          setCoinCaller("unset");
-          setCoinCall("unset");
-          setCoinResult("unset");
-          setStarted("unset");
-        }
+        if (next) resetForm();
       }}
     >
       <DialogTrigger render={<Button variant="outline" />}>
@@ -332,41 +320,5 @@ export function AddMatchDialog({
         </form>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="grid gap-1 text-xs text-muted-foreground">
-      {label}
-      {children}
-    </label>
-  );
-}
-
-function Choice({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  const labels = new Map(options.map((item) => [item.value, item.label]));
-  const current = options.some((item) => item.value === value) ? value : (options[0]?.value ?? "");
-  return (
-    <Select value={current} onValueChange={(next) => { if (next) onChange(next); }}>
-      <SelectTrigger className="w-full">
-        <SelectValue>{(selected: string | null) => labels.get(selected ?? "") ?? selected}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }

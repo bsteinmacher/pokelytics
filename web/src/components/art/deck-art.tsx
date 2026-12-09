@@ -30,6 +30,17 @@ export function useArtRevision(key: string | null | undefined) {
   return query.data ?? 0;
 }
 
+function useArtImage(artKey: string | null | undefined) {
+  const revision = useArtRevision(artKey);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [artKey, revision]);
+  const src = artSrc(artKey, revision);
+  return {
+    src: src && !failed ? src : null,
+    onError: () => setFailed(true),
+  };
+}
+
 export function ArtImage({
   artKey,
   className,
@@ -37,17 +48,14 @@ export function ArtImage({
   artKey: string | null | undefined;
   className?: string;
 }) {
-  const revision = useArtRevision(artKey);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [artKey, revision]);
-  const src = artSrc(artKey, revision);
-  if (!src || failed) return null;
+  const { src, onError } = useArtImage(artKey);
+  if (!src) return null;
   return (
     <img
       src={src}
       alt=""
       className={cn("pointer-events-none object-cover object-top", className)}
-      onError={() => setFailed(true)}
+      onError={onError}
     />
   );
 }
@@ -61,11 +69,8 @@ export function ArtWash({
   align?: "left" | "right";
   bottom?: boolean;
 }) {
-  const revision = useArtRevision(artKey);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [artKey, revision]);
-  const src = artSrc(artKey, revision);
-  if (!src || failed) return null;
+  const { src, onError } = useArtImage(artKey);
+  if (!src) return null;
   const side =
     align === "right"
       ? "linear-gradient(to left, black 30%, transparent)"
@@ -82,7 +87,7 @@ export function ArtWash({
         maskComposite: bottom ? "intersect" : "add",
         WebkitMaskComposite: bottom ? "source-in" : "source-over",
       }}
-      onError={() => setFailed(true)}
+      onError={onError}
     />
   );
 }

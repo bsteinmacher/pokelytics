@@ -1,5 +1,7 @@
 const REASONS = ["concede", "no_bench", "timeout", "deck_out", "prize_out", "unknown"] as const;
 
+export const GAME_MODES = ["ranked", "prerelease", "casual"] as const;
+export const FILTER_MODES = ["all", ...GAME_MODES] as const;
 export const ENDINGS = ["concede", "no_bench", "timeout", "deck_out", "prize_out"] as const;
 
 export type EndingMessage =
@@ -22,6 +24,26 @@ export function endingMessage(reason: string, result: string): EndingMessage | n
 
 export function isReason(value: string): value is (typeof REASONS)[number] {
   return (REASONS as readonly string[]).includes(value);
+}
+
+/** Return cleaned non-empty value, or fallback when empty or "unknown". */
+export function named(value: string | null | undefined, fallback: string) {
+  const cleaned = (value || "").trim();
+  if (!cleaned || cleaned === "unknown") return fallback;
+  return cleaned;
+}
+
+/** Resolve localized match ending label from reason and result. */
+export function formatEnding(
+  reason: string | null | undefined,
+  result: string,
+  historyT: (key: EndingMessage) => string,
+  commonT: (key: `reason.${(typeof REASONS)[number]}`) => string,
+): string | null {
+  if (!reason) return null;
+  const sided = endingMessage(reason, result);
+  if (sided) return historyT(sided);
+  return isReason(reason) ? commonT(`reason.${reason}`) : reason;
 }
 
 export function deckLabel(

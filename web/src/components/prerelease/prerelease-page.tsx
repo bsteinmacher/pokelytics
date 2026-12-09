@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { useFilters } from "@/lib/filters";
@@ -68,8 +69,7 @@ export function PrereleasePage() {
             </span>
           </label>
           {names.map((name, index) => (
-            <label key={index} className="grid gap-1 text-xs text-muted-foreground">
-              {t("slot", { slot: index + 1 })}
+            <Field key={index} label={t("slot", { slot: index + 1 })}>
               <Input
                 value={name}
                 disabled={unavailable}
@@ -79,7 +79,7 @@ export function PrereleasePage() {
                   setNames(next);
                 }}
               />
-            </label>
+            </Field>
           ))}
           <Button type="submit" disabled={save.isPending} className="w-fit">
             {t("save")}

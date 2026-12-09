@@ -18,19 +18,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Field, SelectChoice as Choice } from "@/components/ui/form-field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, type Archetype, type Match } from "@/lib/api";
-import { deckLabel, ENDINGS, endingMessage, isReason } from "@/lib/format";
+import { deckLabel, ENDINGS, endingMessage, formatEnding, GAME_MODES as MODES, named } from "@/lib/format";
 import { hrefWithQuery, useFilters } from "@/lib/filters";
-
-const MODES = ["ranked", "prerelease", "casual"] as const;
+import { invalidateMatchQueries } from "@/lib/query";
 
 export function MatchDetail({ id }: { id: number }) {
   const t = useTranslations("match");
@@ -129,12 +122,7 @@ export function MatchDetail({ id }: { id: number }) {
     },
     onSuccess: (updated) => {
       client.setQueryData(["match", id], updated);
-      void client.invalidateQueries({ queryKey: ["matches"] });
-      void client.invalidateQueries({ queryKey: ["runs"] });
-      void client.invalidateQueries({ queryKey: ["summary"] });
-      void client.invalidateQueries({ queryKey: ["decks"] });
-      void client.invalidateQueries({ queryKey: ["matchups"] });
-      void client.invalidateQueries({ queryKey: ["opponents"] });
+      invalidateMatchQueries(client);
       toast.success(t("saved"));
       setEditing(false);
     },
@@ -143,9 +131,7 @@ export function MatchDetail({ id }: { id: number }) {
   const remove = useMutation({
     mutationFn: () => api.deleteMatch(id),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["matches"] });
-      void client.invalidateQueries({ queryKey: ["runs"] });
-      void client.invalidateQueries({ queryKey: ["summary"] });
+      invalidateMatchQueries(client);
       toast.success(t("deleted"));
       router.push(hrefWithQuery("/history", query));
     },
@@ -180,14 +166,7 @@ export function MatchDetail({ id }: { id: number }) {
   const setCode = match.mode === "prerelease" ? match.prerelease_set || match.detected_set : match.set_code;
   const setLabel = sets.find((item) => item.code === setCode)?.name ?? setCode;
   const when = new Date(match.played_at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
-  const sided = match.reason ? endingMessage(match.reason, match.result) : null;
-  const ending = sided
-    ? history(sided)
-    : match.reason
-      ? isReason(match.reason)
-        ? common(`reason.${match.reason}`)
-        : match.reason
-      : null;
+  const ending = formatEnding(match.reason, match.result, history, common);
   const you = sides?.player.name || common("you");
   const them = sides?.opponent.name || match.opponent;
 
@@ -494,12 +473,6 @@ export function MatchDetail({ id }: { id: number }) {
   );
 }
 
-function named(value: string | null | undefined, fallback: string) {
-  const cleaned = (value || "").trim();
-  if (!cleaned || cleaned === "unknown") return fallback;
-  return cleaned;
-}
-
 function Highlights({ match, you, them }: { match: Match; you: string; them: string }) {
   const t = useTranslations("match");
   const history = useTranslations("history");
@@ -624,47 +597,6 @@ function PokemonUsed({ name, pokemon, title }: { name: string; pokemon: string[]
         ))}
       </CardContent>
     </Card>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="grid gap-1 text-xs text-muted-foreground">
-      {label}
-      {children}
-    </label>
-  );
-}
-
-function Choice({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  const labels = new Map(options.map((item) => [item.value, item.label]));
-  const current = options.some((item) => item.value === value) ? value : options[0]?.value ?? "";
-  return (
-    <Select
-      value={current}
-      onValueChange={(next) => {
-        if (next) onChange(next);
-      }}
-    >
-      <SelectTrigger className="min-w-44">
-        <SelectValue>{(selected: string | null) => labels.get(selected ?? "") ?? selected}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }
 
