@@ -4,7 +4,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ClipboardPaste } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { toast } from "sonner";
+import {
+  DeckListTextarea,
+  DeckVariantInput,
+  notifyDeckError,
+  notifyDeckSaved,
+} from "@/components/decks/deck-list-fields";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,12 +37,9 @@ export function ImportDeckButton() {
       setOpen(false);
       void client.invalidateQueries({ queryKey: ["my-decks"] });
       void client.invalidateQueries({ queryKey: ["decks"] });
-      toast.success(t("saved"));
-      if (saved.warning) toast.message(t("totalWarning", { count: saved.total, stated: saved.stated ?? 60 }));
+      notifyDeckSaved(saved, t);
     },
-    onError: (error: Error) => {
-      toast.error(error.message.startsWith("400") ? t("notAList") : t("saveFailed"));
-    },
+    onError: (error: Error) => notifyDeckError(error, t),
   });
 
   return (
@@ -67,33 +69,14 @@ export function ImportDeckButton() {
             save.mutate({ name: variant ? name.trim() : "", text });
           }}
         >
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            {t("list")}
-            <textarea
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              rows={12}
-              autoFocus
-              className="rounded-lg border border-input bg-transparent px-2.5 py-2 font-mono text-xs"
-            />
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              className="size-4 shrink-0"
-              checked={variant}
-              aria-label={t("variantName")}
-              onChange={(event) => setVariant(event.target.checked)}
-            />
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              disabled={!variant}
-              placeholder={t("variantName")}
-              aria-label={t("variantName")}
-              className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2.5 text-sm text-foreground disabled:opacity-50"
-            />
-          </div>
+          <DeckListTextarea label={t("list")} value={text} onChange={setText} autoFocus />
+          <DeckVariantInput
+            variant={variant}
+            onVariantChange={setVariant}
+            name={name}
+            onNameChange={setName}
+            label={t("variantName")}
+          />
           <DialogFooter>
             <Button type="submit" disabled={save.isPending || !text.trim() || (variant && !name.trim())}>
               {t("save")}

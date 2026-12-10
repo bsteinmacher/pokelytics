@@ -74,7 +74,7 @@ export function HomePage() {
             <div key={deck.deck} className="relative overflow-hidden rounded-lg bg-muted/40 px-3 py-3">
               <ArtWash artKey={deck.deck} />
               <div className="relative">
-                <div className="truncate font-medium">{deckLabel(deck.deck, names, common("unknown"))}</div>
+                <div className="truncate font-medium">{label(deck.deck)}</div>
                 <div className="text-sm text-muted-foreground tabular-nums">
                   {record(deck.win_rate, deck.wins, deck.losses)}
                 </div>

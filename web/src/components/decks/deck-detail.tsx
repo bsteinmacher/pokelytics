@@ -6,6 +6,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  DeckListTextarea,
+  DeckVariantInput,
+  notifyDeckError,
+  notifyDeckSaved,
+} from "@/components/decks/deck-list-fields";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SelectChoice } from "@/components/ui/form-field";
 import { api, type MyDeckCard } from "@/lib/api";
 import { deckLabel } from "@/lib/format";
 import { hrefWithQuery, useFilters } from "@/lib/filters";
@@ -79,12 +86,9 @@ export function DeckDetail({ id }: { id: number }) {
       setEditing(false);
       void client.invalidateQueries({ queryKey: ["my-deck", id] });
       void client.invalidateQueries({ queryKey: ["my-decks"] });
-      toast.success(t("saved"));
-      if (saved.warning) toast.message(t("totalWarning", { count: saved.total, stated: saved.stated ?? 60 }));
+      notifyDeckSaved(saved, t);
     },
-    onError: (error: Error) => {
-      toast.error(error.message.startsWith("400") ? t("notAList") : t("saveFailed"));
-    },
+    onError: (error: Error) => notifyDeckError(error, t),
   });
   if (!deck) {
     return <p className="text-sm text-muted-foreground">{query.isLoading ? "…" : t("empty")}</p>;
@@ -170,46 +174,23 @@ export function DeckDetail({ id }: { id: number }) {
               save.mutate();
             }}
           >
-            <label className="grid gap-1 text-xs text-muted-foreground">
-              <select
-                className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm text-foreground"
-                value={slug}
-                onChange={(event) => setSlug(event.target.value)}
-              >
-                {options.some((item) => item.slug === slug) || !slug ? null : <option value={slug}>{slug}</option>}
-                {options.map((item) => (
-                  <option key={item.slug} value={item.slug}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="size-4 shrink-0"
-                checked={variant}
-                aria-label={t("variantName")}
-                onChange={(event) => setVariant(event.target.checked)}
-              />
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                disabled={!variant}
-                placeholder={t("variantName")}
-                aria-label={t("variantName")}
-                className="h-8 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2.5 text-sm text-foreground disabled:opacity-50"
-              />
-            </div>
-            <label className="grid gap-1 text-xs text-muted-foreground">
-              {t("list")}
-              <textarea
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                rows={12}
-                className="rounded-lg border border-input bg-transparent px-2.5 py-2 font-mono text-xs"
-              />
-            </label>
+            <SelectChoice
+              value={slug}
+              onChange={setSlug}
+              fallbackValue={null}
+              options={[
+                ...(options.some((item) => item.slug === slug) || !slug ? [] : [{ value: slug, label: slug }]),
+                ...options.map((item) => ({ value: item.slug, label: item.name })),
+              ]}
+            />
+            <DeckVariantInput
+              variant={variant}
+              onVariantChange={setVariant}
+              name={name}
+              onNameChange={setName}
+              label={t("variantName")}
+            />
+            <DeckListTextarea label={t("list")} value={text} onChange={setText} />
             <DialogFooter>
               <Button
                 type="button"

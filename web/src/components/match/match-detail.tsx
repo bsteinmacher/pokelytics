@@ -18,19 +18,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Field, SelectChoice } from "@/components/ui/form-field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, type Archetype, type Match } from "@/lib/api";
-import { deckLabel, ENDINGS, endingMessage, isReason } from "@/lib/format";
+import { deckLabel, ENDINGS, endingMessage, formatEnding, GAME_MODES as MODES, named } from "@/lib/format";
 import { hrefWithQuery, useFilters } from "@/lib/filters";
-
-const MODES = ["ranked", "prerelease", "casual"] as const;
+import { invalidateMatchQueries } from "@/lib/query";
 
 export function MatchDetail({ id }: { id: number }) {
   const t = useTranslations("match");
@@ -129,12 +122,7 @@ export function MatchDetail({ id }: { id: number }) {
     },
     onSuccess: (updated) => {
       client.setQueryData(["match", id], updated);
-      void client.invalidateQueries({ queryKey: ["matches"] });
-      void client.invalidateQueries({ queryKey: ["runs"] });
-      void client.invalidateQueries({ queryKey: ["summary"] });
-      void client.invalidateQueries({ queryKey: ["decks"] });
-      void client.invalidateQueries({ queryKey: ["matchups"] });
-      void client.invalidateQueries({ queryKey: ["opponents"] });
+      invalidateMatchQueries(client);
       toast.success(t("saved"));
       setEditing(false);
     },
@@ -143,9 +131,7 @@ export function MatchDetail({ id }: { id: number }) {
   const remove = useMutation({
     mutationFn: () => api.deleteMatch(id),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["matches"] });
-      void client.invalidateQueries({ queryKey: ["runs"] });
-      void client.invalidateQueries({ queryKey: ["summary"] });
+      invalidateMatchQueries(client);
       toast.success(t("deleted"));
       router.push(hrefWithQuery("/history", query));
     },
@@ -180,14 +166,7 @@ export function MatchDetail({ id }: { id: number }) {
   const setCode = match.mode === "prerelease" ? match.prerelease_set || match.detected_set : match.set_code;
   const setLabel = sets.find((item) => item.code === setCode)?.name ?? setCode;
   const when = new Date(match.played_at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
-  const sided = match.reason ? endingMessage(match.reason, match.result) : null;
-  const ending = sided
-    ? history(sided)
-    : match.reason
-      ? isReason(match.reason)
-        ? common(`reason.${match.reason}`)
-        : match.reason
-      : null;
+  const ending = formatEnding(match.reason, match.result, history, common);
   const you = sides?.player.name || common("you");
   const them = sides?.opponent.name || match.opponent;
 
@@ -328,7 +307,7 @@ export function MatchDetail({ id }: { id: number }) {
           </DialogHeader>
           <div className="flex flex-wrap items-end gap-3">
           <Field label={t("mode")}>
-            <Choice
+            <SelectChoice triggerClassName="min-w-44"
               value={mode}
               onChange={(value) => {
                 setMode(value);
@@ -342,7 +321,7 @@ export function MatchDetail({ id }: { id: number }) {
           {mode === "prerelease" ? (
             <>
               <Field label={t("set")}>
-                <Choice
+                <SelectChoice triggerClassName="min-w-44"
                   value={preSet}
                   onChange={(value) => {
                     setPreSet(value);
@@ -354,11 +333,11 @@ export function MatchDetail({ id }: { id: number }) {
                 />
               </Field>
               <Field label={t("run")}>
-                <Choice value={runChoice} onChange={setRunChoice} options={runOptions} />
+                <SelectChoice triggerClassName="min-w-44" value={runChoice} onChange={setRunChoice} options={runOptions} />
               </Field>
               {runChoice === "new" ? (
                 <Field label={t("prereleaseDeck")}>
-                  <Choice
+                  <SelectChoice triggerClassName="min-w-44"
                     value={preDeck || "none"}
                     onChange={(value) => setPreDeck(value === "none" ? "" : value)}
                     options={[
@@ -392,7 +371,7 @@ export function MatchDetail({ id }: { id: number }) {
           {match.manual ? (
             <>
               <Field label={history("ending")}>
-                <Choice
+                <SelectChoice triggerClassName="min-w-44"
                   value={reason}
                   onChange={setReason}
                   options={[
@@ -405,7 +384,7 @@ export function MatchDetail({ id }: { id: number }) {
                 />
               </Field>
               <Field label={t("whoCalled")}>
-                <Choice
+                <SelectChoice triggerClassName="min-w-44"
                   value={coinCaller}
                   onChange={setCoinCaller}
                   options={[
@@ -416,7 +395,7 @@ export function MatchDetail({ id }: { id: number }) {
                 />
               </Field>
               <Field label={t("choice")}>
-                <Choice
+                <SelectChoice triggerClassName="min-w-44"
                   value={coinCall}
                   onChange={setCoinCall}
                   options={[
@@ -427,7 +406,7 @@ export function MatchDetail({ id }: { id: number }) {
                 />
               </Field>
               <Field label={t("coinResult")}>
-                <Choice
+                <SelectChoice triggerClassName="min-w-44"
                   value={coinResult}
                   onChange={setCoinResult}
                   options={[
@@ -438,7 +417,7 @@ export function MatchDetail({ id }: { id: number }) {
                 />
               </Field>
               <Field label={t("whoStarted")}>
-                <Choice
+                <SelectChoice triggerClassName="min-w-44"
                   value={started}
                   onChange={setStarted}
                   options={[
@@ -452,7 +431,7 @@ export function MatchDetail({ id }: { id: number }) {
           ) : null}
           <Field label={t("oppDeck")}>
             {mode === "prerelease" ? (
-              <Choice
+              <SelectChoice triggerClassName="min-w-44"
                 value={registered.some((item) => item.name === opponentChoice) ? opponentChoice : "auto"}
                 onChange={setOpponentChoice}
                 options={[
@@ -492,12 +471,6 @@ export function MatchDetail({ id }: { id: number }) {
       </Dialog>
     </div>
   );
-}
-
-function named(value: string | null | undefined, fallback: string) {
-  const cleaned = (value || "").trim();
-  if (!cleaned || cleaned === "unknown") return fallback;
-  return cleaned;
 }
 
 function Highlights({ match, you, them }: { match: Match; you: string; them: string }) {
@@ -627,47 +600,6 @@ function PokemonUsed({ name, pokemon, title }: { name: string; pokemon: string[]
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="grid gap-1 text-xs text-muted-foreground">
-      {label}
-      {children}
-    </label>
-  );
-}
-
-function Choice({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  const labels = new Map(options.map((item) => [item.value, item.label]));
-  const current = options.some((item) => item.value === value) ? value : options[0]?.value ?? "";
-  return (
-    <Select
-      value={current}
-      onValueChange={(next) => {
-        if (next) onChange(next);
-      }}
-    >
-      <SelectTrigger className="min-w-44">
-        <SelectValue>{(selected: string | null) => labels.get(selected ?? "") ?? selected}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
 function DeckChoice({
   value,
   onChange,
@@ -695,7 +627,7 @@ function DeckChoice({
   if (value !== "auto" && !options.some((item) => item.value === value)) {
     options.push({ value, label: deckLabel(value, new Map(archetypes.map((item) => [item.slug, item.name])), unknown) });
   }
-  return <Choice value={value} onChange={onChange} options={options} />;
+  return <SelectChoice triggerClassName="min-w-44" value={value} onChange={onChange} options={options} />;
 }
 
 function LogView({
