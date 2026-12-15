@@ -222,6 +222,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     _retarget_cards(conn)
     conn.execute("UPDATE rank_entries SET league = 'master', tier = 'master' WHERE league = 'arceus'")
     _seed_prerelease_lists(conn)
+    _drop_empty_auto_runs(conn)
     conn.commit()
 
 
@@ -725,8 +726,11 @@ def _export_rank(source_file: str, text: str) -> tuple[int, int, str]:
 
 
 def _delete_match_row(conn: sqlite3.Connection, match_id: int) -> None:
+    row = conn.execute("SELECT run_id FROM matches WHERE id = ?", (match_id,)).fetchone()
     conn.execute("DELETE FROM cards_seen WHERE match_id = ?", (match_id,))
     conn.execute("DELETE FROM matches WHERE id = ?", (match_id,))
+    if row is not None:
+        _drop_empty_auto_run(conn, row["run_id"])
 
 
 def _registered_decks(conn: sqlite3.Connection) -> dict[str, list[str]]:
@@ -910,6 +914,10 @@ def _apply_screen_mode(
                     "UPDATE matches SET opponent_deck = ? WHERE id = ?",
                     (found["opponent_deck"], match_id),
                 )
+            _place_prerelease(conn, match_id)
+            return
+        if _join_unfinished_run(conn, match_id):
+            return
         _place_prerelease(conn, match_id)
         return
     conn.execute(
@@ -920,6 +928,38 @@ def _apply_screen_mode(
         """,
         (screen_mode, match_id),
     )
+
+
+def _join_unfinished_run(conn: sqlite3.Connection, match_id: int) -> bool:
+    """A cardless prerelease game continues the block that still has room.
+
+    The log has no cards, so the date only knows the legal set. That set is
+    often not the Build & Battle set of the block already in progress.
+    """
+    run = conn.execute(
+        """
+        SELECT prerelease_runs.id, prerelease_runs.set_code, prerelease_runs.deck_name
+        FROM prerelease_runs
+        JOIN matches ON matches.run_id = prerelease_runs.id
+        GROUP BY prerelease_runs.id
+        HAVING COUNT(matches.id) < 5
+        ORDER BY MAX(matches.played_at) DESC, prerelease_runs.id DESC
+        LIMIT 1
+        """
+    ).fetchone()
+    if run is None:
+        return False
+    conn.execute(
+        """
+        UPDATE matches
+        SET prerelease_set = ?,
+            prerelease_deck = COALESCE(NULLIF(prerelease_deck, ''), NULLIF(?, '')),
+            run_id = ?
+        WHERE id = ? AND mode_override IS NULL
+        """,
+        (run["set_code"], run["deck_name"], run["id"], match_id),
+    )
+    return True
 
 
 def _attach_cardless_log(conn: sqlite3.Connection, match_id: int, played_at: str) -> None:
@@ -1100,10 +1140,13 @@ def update_match(conn: sqlite3.Connection, match_id: int, **changes: str | int |
             f"UPDATE matches SET {column} = ? WHERE id = ?",
             (stored or None, match_id),
         )
+    previous = conn.execute("SELECT run_id FROM matches WHERE id = ?", (match_id,)).fetchone()
+    previous_run = int(previous["run_id"]) if previous and previous["run_id"] else None
     if "run_id" in changes and changes["run_id"]:
         _assign_run(conn, match_id, int(changes["run_id"]))
     elif "run_id" in changes:
         conn.execute("UPDATE matches SET run_id = NULL WHERE id = ?", (match_id,))
+        _drop_empty_auto_run(conn, previous_run)
     else:
         _place_prerelease(conn, match_id)
     conn.commit()
@@ -1166,13 +1209,14 @@ def create_manual_match(
 
 
 def delete_match(conn: sqlite3.Connection, match_id: int) -> bool | None:
-    row = conn.execute("SELECT manual FROM matches WHERE id = ?", (match_id,)).fetchone()
+    row = conn.execute("SELECT manual, run_id FROM matches WHERE id = ?", (match_id,)).fetchone()
     if row is None:
         return None
     if not row["manual"]:
         return False
     conn.execute("DELETE FROM cards_seen WHERE match_id = ?", (match_id,))
     conn.execute("DELETE FROM matches WHERE id = ?", (match_id,))
+    _drop_empty_auto_run(conn, row["run_id"])
     conn.commit()
     return True
 
@@ -1327,9 +1371,37 @@ def _assign_run(conn: sqlite3.Connection, match_id: int, run_id: int) -> None:
         raise ValueError("run not found")
     if not prerelease_available(conn, run["set_code"]):
         raise ValueError("this set has no prerelease")
+    previous = conn.execute("SELECT run_id FROM matches WHERE id = ?", (match_id,)).fetchone()
     conn.execute(
         "UPDATE matches SET run_id = ?, prerelease_set = ? WHERE id = ?",
         (run_id, run["set_code"], match_id),
+    )
+    if previous and previous["run_id"] and int(previous["run_id"]) != run_id:
+        _drop_empty_auto_run(conn, int(previous["run_id"]))
+
+
+def _drop_empty_auto_run(conn: sqlite3.Connection, run_id: int | None) -> None:
+    """An automatic block with no matches left is not a block."""
+    if not run_id:
+        return
+    conn.execute(
+        """
+        DELETE FROM prerelease_runs
+        WHERE id = ?
+          AND deck_chosen_by != 'user'
+          AND NOT EXISTS (SELECT 1 FROM matches WHERE run_id = ?)
+        """,
+        (run_id, run_id),
+    )
+
+
+def _drop_empty_auto_runs(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        DELETE FROM prerelease_runs
+        WHERE deck_chosen_by != 'user'
+          AND NOT EXISTS (SELECT 1 FROM matches WHERE run_id = prerelease_runs.id)
+        """
     )
 
 

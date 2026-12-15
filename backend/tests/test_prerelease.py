@@ -140,6 +140,53 @@ def test_the_sixth_prerelease_match_opens_a_new_run(tmp_path):
     assert sizes == [1, 5]
 
 
+def test_moving_the_last_match_removes_the_empty_automatic_block(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    conn.execute(
+        "INSERT INTO sets (code, name, released_at) VALUES ('me5', 'Pitch Black', '2026-07-16T17:00:00+00:00')"
+    )
+    save_prerelease(conn, "me5", ["Miraidon", "Slowbro", "Dhelmise", "Bastiodon"], True)
+    kept = create_run(conn, "me5", "Slowbro")
+    phantom = _insert_run(conn, "me5", "")
+    conn.execute(
+        """
+        INSERT INTO matches (
+            source_file, played_at, opponent, result, reason, won_coin, went_first,
+            player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
+            mode, set_code, prerelease_set, run_id, battle_log
+        ) VALUES (
+            'coin.txt', '2026-12-15T17:53:00', 'zitronentee', 'win', 'concede', 0, 0,
+            0, 0, 0, 0, 0, 'prerelease', 'me6', 'me6', ?, 'log'
+        )
+        """,
+        (phantom,),
+    )
+    conn.commit()
+    update_match(conn, 1, mode="prerelease", prerelease_set="me5", run_id=kept["id"])
+    assert [run["id"] for run in list_runs(conn, "me5")] == [kept["id"]]
+    assert list_runs(conn, "me5")[0]["games"] == 1
+
+
+def test_an_empty_automatic_block_is_removed_when_the_database_opens(tmp_path):
+    path = tmp_path / "pokelytics.sqlite"
+    conn = connect(path)
+    conn.execute(
+        "INSERT INTO sets (code, name, released_at) VALUES ('me5', 'Pitch Black', '2026-07-16T17:00:00+00:00')"
+    )
+    save_prerelease(conn, "me5", ["Miraidon", "Slowbro", "Dhelmise", "Bastiodon"], True)
+    kept = create_run(conn, "me5", "Slowbro")
+    conn.execute(
+        """
+        INSERT INTO prerelease_runs (set_code, deck_name, started_at, deck_chosen_by)
+        VALUES ('me6', '', '2026-12-15T20:53:36+00:00', 'auto')
+        """
+    )
+    conn.commit()
+    conn.close()
+    again = connect(path)
+    assert [run["id"] for run in list_runs(again, None)] == [kept["id"]]
+
+
 def test_manual_match_joins_a_run_and_only_manual_matches_can_be_deleted(tmp_path):
     conn = connect(tmp_path / "pokelytics.sqlite")
     conn.execute(
