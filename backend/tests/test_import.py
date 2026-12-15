@@ -515,6 +515,47 @@ def test_a_screen_prerelease_concede_opens_a_new_run(tmp_path):
     assert seated["games"] == 1
 
 
+def test_a_coin_concede_joins_the_unfinished_block_even_when_the_legal_set_changed(tmp_path):
+    from pokelytics.db import create_manual_match, create_run, list_runs, save_prerelease
+    from pokelytics.sets import CardSet
+
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    save_prerelease(conn, "me5", ["Miraidon", "Slowbro", "Dhelmise", "Bastiodon"], True)
+    save_prerelease(conn, "me6", ["Miraidon", "Slowbro", "Dhelmise", "Bastiodon"], True)
+    run = create_run(conn, "me5", "Slowbro")
+    create_manual_match(
+        conn,
+        played_at="2026-12-15T06:09:00",
+        result="loss",
+        opponent="unknown",
+        mode="prerelease",
+        set_code="me6",
+        prerelease_set="me5",
+        run_id=run["id"],
+    )
+    _modes(tmp_path, "2026-12-15_1753_vs-zitronentee_win.txt", _CONCEDE, "prerelease")
+    sets = [
+        CardSet("me5", "Pitch Black", datetime(2026, 7, 16, 17, tzinfo=timezone.utc), None),
+        CardSet("me6", "Delta Reign", datetime(2026, 11, 5, 17, tzinfo=timezone.utc), "DLR"),
+    ]
+    import_logs(conn, tmp_path, "DIDIZADA", sets)
+    row = conn.execute(
+        """
+        SELECT mode, screen_mode, run_id, prerelease_set, prerelease_deck, set_code
+        FROM matches WHERE opponent = 'zitronentee'
+        """
+    ).fetchone()
+    assert row["set_code"] == "me6"
+    assert (row["mode"], row["screen_mode"], row["run_id"], row["prerelease_set"], row["prerelease_deck"]) == (
+        "prerelease",
+        "prerelease",
+        run["id"],
+        "me5",
+        "Slowbro",
+    )
+    assert [item["id"] for item in list_runs(conn, None)] == [run["id"]]
+
+
 def test_a_ranked_screen_does_not_become_casual(tmp_path):
     conn = connect(tmp_path / "pokelytics.sqlite")
     _modes(tmp_path, "2026-12-02_1800_vs-RankedOpp_win.txt", _CONCEDE, "ranked")
