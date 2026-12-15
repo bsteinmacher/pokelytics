@@ -1,47 +1,77 @@
 #!/usr/bin/env bash
-# Starts the battle-log autoclick, runs Pokémon TCG Live, and stops the
-# autoclick when the game exits. Steam launch options:
+# Sobe o autoclick e os leitores de log, roda o Pokémon TCG Live e derruba
+# tudo quando o jogo fecha. Opção de inicialização da Steam:
 #   ~/.local/bin/ptcgl-launch %command% --no-sandbox
 set -u
 
 HERE="$(dirname "$(readlink -f "$0")")"
 AUTOCLICK="${HERE}/ptcgl-autoclick"
+LOGKEEPER="${HOME}/.local/bin/ptcgl-logkeeper"
 PIDFILE="${XDG_RUNTIME_DIR:-/tmp}/ptcgl-autoclick.pid"
+WATCH_PIDFILE="${XDG_RUNTIME_DIR:-/tmp}/ptcgl-wl-paste.pid"
 starter=0
+watcher=0
 
-cleanup() {
-  trap - EXIT INT TERM
+stop_watchers() {
+  systemctl --user stop ptcgl-clipboard.service ptcgl-logkeeper.path >/dev/null 2>&1 || true
+  local wpid
+  wpid="$(cat "$WATCH_PIDFILE" 2>/dev/null || true)"
+  if [[ "$wpid" =~ ^[1-9][0-9]*$ ]]; then
+    kill "$wpid" 2>/dev/null || true
+    wait "$wpid" 2>/dev/null || true
+  fi
+  rm -f "$WATCH_PIDFILE"
+  watcher=0
+}
+
+stop_autoclick() {
   local _
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     if [[ -f "$PIDFILE" ]]; then
       "$AUTOCLICK" --stop || true
-      return
+      return 0
     fi
-    if ! kill -0 "$starter" 2>/dev/null; then
-      return
+    if [[ ! "$starter" =~ ^[1-9][0-9]*$ ]] || ! kill -0 "$starter" 2>/dev/null; then
+      return 0
     fi
     sleep 0.1
   done
   kill "$starter" 2>/dev/null || true
   wait "$starter" 2>/dev/null || true
 }
+
+cleanup() {
+  trap - EXIT INT TERM
+  stop_autoclick
+  stop_watchers
+}
 trap cleanup EXIT
 trap 'cleanup; exit 130' INT
 trap 'cleanup; exit 143' TERM
 
-# Steam does not export WAYLAND_DISPLAY. grim needs it. The game itself
-# keeps the environment Steam already gave it.
-declare -a autoclick_env=()
+# A Steam não exporta WAYLAND_DISPLAY. O grim do autoclick e o wl-paste
+# precisam dele. O jogo em si fica com o ambiente que a Steam já passou.
 runtime="${XDG_RUNTIME_DIR:-}"
+declare -a child_env=()
 if [[ -z "${WAYLAND_DISPLAY:-}" && -n "$runtime" && -S "${runtime}/wayland-1" ]]; then
-  autoclick_env+=(WAYLAND_DISPLAY=wayland-1)
+  child_env+=(WAYLAND_DISPLAY=wayland-1)
 fi
 if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" && -n "$runtime" && -S "${runtime}/bus" ]]; then
-  autoclick_env+=(DBUS_SESSION_BUS_ADDRESS="unix:path=${runtime}/bus")
+  export DBUS_SESSION_BUS_ADDRESS="unix:path=${runtime}/bus"
 fi
 
-if ((${#autoclick_env[@]})); then
-  env "${autoclick_env[@]}" "$AUTOCLICK" --start &
+systemctl --user start ptcgl-clipboard.service ptcgl-logkeeper.path
+
+if ((${#child_env[@]})); then
+  env "${child_env[@]}" wl-paste --type text --watch "$LOGKEEPER" --battle &
+else
+  wl-paste --type text --watch "$LOGKEEPER" --battle &
+fi
+watcher=$!
+printf '%s\n' "$watcher" >"$WATCH_PIDFILE"
+
+if ((${#child_env[@]})); then
+  env "${child_env[@]}" "$AUTOCLICK" --start &
 else
   "$AUTOCLICK" --start &
 fi
