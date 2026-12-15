@@ -877,14 +877,21 @@ def _apply_screen_mode(
     screen_mode: str,
     found: dict | None,
 ) -> None:
-    """The screen after Continue outranks the card guess and the open run.
+    """The screen after the match outranks the card guess and the open run.
 
     A hand-set mode stays as the user left it. The screen is still recorded.
+    A Ranked home does not pull a recognized Build & Battle match out of its run.
     """
     conn.execute("UPDATE matches SET screen_mode = ? WHERE id = ?", (screen_mode, match_id))
     row = conn.execute("SELECT * FROM matches WHERE id = ?", (match_id,)).fetchone()
     if (row["mode_override"] or "").strip():
         return
+    if (
+        screen_mode == "ranked"
+        and found
+        and prerelease_available(conn, found["set_code"])
+    ):
+        screen_mode = "prerelease"
     if screen_mode == "prerelease":
         conn.execute("UPDATE matches SET mode = 'prerelease' WHERE id = ?", (match_id,))
         if found and prerelease_available(conn, found["set_code"]):

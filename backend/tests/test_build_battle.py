@@ -270,6 +270,51 @@ def _pitch():
 _PITCH = CardSet("me5", "Pitch Black", datetime(2026, 7, 16, 17, tzinfo=timezone.utc), None)
 
 
+def test_a_ranked_screen_keeps_a_build_and_battle_match_in_the_run(tmp_path):
+    import hashlib
+
+    from pokelytics.db import create_manual_match, create_run
+
+    logs = tmp_path / "matches"
+    logs.mkdir()
+    source = FIXTURES / "2026-11-28_2358_vs-Dude4673_win.txt"
+    dest = logs / source.name
+    shutil.copy(source, dest)
+    digest = hashlib.sha256(dest.read_bytes()).hexdigest()
+    (tmp_path / "modes.csv").write_text(
+        f"timestamp,mode,sha256\n2026-11-28 23:59:00,ranked,{digest}\n",
+        encoding="utf-8",
+    )
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    save_prerelease(conn, "me2", DECKS["me2"], True)
+    run = create_run(conn, "me2", "Flygon")
+    create_manual_match(
+        conn,
+        played_at="2026-11-28T22:00:00",
+        result="win",
+        opponent="Earlier",
+        mode="prerelease",
+        set_code="me2",
+        prerelease_set="me2",
+        run_id=run["id"],
+    )
+    import_logs(conn, tmp_path, "DIDIZADA", [ME2, ME6], _catalog())
+    row = conn.execute(
+        "SELECT mode, screen_mode, run_id, rank_delta FROM matches WHERE opponent = 'Dude4673'"
+    ).fetchone()
+    assert (row["mode"], row["screen_mode"], row["run_id"], row["rank_delta"]) == (
+        "prerelease",
+        "ranked",
+        run["id"],
+        None,
+    )
+    seated = conn.execute(
+        "SELECT COUNT(*) AS games FROM matches WHERE run_id = ?",
+        (run["id"],),
+    ).fetchone()
+    assert seated["games"] == 2
+
+
 def test_a_casual_screen_keeps_build_and_battle_cards_out_of_the_run(tmp_path):
     import hashlib
 

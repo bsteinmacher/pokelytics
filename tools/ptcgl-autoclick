@@ -41,7 +41,7 @@ PIDFILE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "ptcgl-autoclick.pid
 TEMPLATE_NAMES = ("battle_log", "copy_log", "close", "continue")
 # ranked_active includes the yellow underline. The older ranked_tab matches
 # the same word in gray, so it cannot tell an active tab from an inactive one.
-MODE_TEMPLATE_NAMES = ("bb_header", "bb_matches", "casual_tab", "ranked_active")
+MODE_TEMPLATE_NAMES = ("bb_header", "casual_tab", "ranked_active")
 STEP_LABELS = {
     "battle_log": "BATTLE LOG",
     "copy_log": "ícone de copiar",
@@ -83,6 +83,9 @@ class Control:
     sigint: bool = False
     debug: bool = False
     pending_digest: str | None = None
+    saved_points: int | None = None
+    points_at_export: int | None = None
+    mode_hold: bool = False
 
 
 CONTROL = Control()
@@ -379,6 +382,7 @@ def wait_for(
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
                 log(f"captura falhou: {exc}", debug_only=True)
             else:
+                note_mode(screen, templates)
                 score, cx, cy = locate(screen, templates[name])
                 log(f"{name} {score:.3f}", debug_only=True)
                 if cx is not None and cy is not None and score >= THRESHOLD:
@@ -466,6 +470,7 @@ def wait_until_missing(name: str, templates: dict[str, np.ndarray], timeout: flo
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
                 screen = None
             if screen is not None:
+                note_mode(screen, templates)
                 score, _, _ = locate(screen, templates[name])
                 visible = score >= THRESHOLD
         if not visible:
@@ -499,21 +504,46 @@ def template_score(screen: np.ndarray, template: np.ndarray) -> float:
 
 
 def detect_mode_screen(screen: np.ndarray, templates: dict[str, np.ndarray]) -> str | None:
-    """The screen that follows the second Continue, when one of the three is clear."""
+    """The Build & Battle title, or the selected Casual or Ranked tab."""
     header = template_score(screen, templates["bb_header"])
-    matches = template_score(screen, templates["bb_matches"])
     casual = template_score(screen, templates["casual_tab"])
     ranked = template_score(screen, templates["ranked_active"])
     log(
-        f"modo bb {header:.3f}/{matches:.3f} casual {casual:.3f} ranked {ranked:.3f}",
+        f"modo bb {header:.3f} casual {casual:.3f} ranked {ranked:.3f}",
         debug_only=True,
     )
-    if header >= THRESHOLD and matches >= THRESHOLD:
+    if header >= THRESHOLD:
         return "prerelease"
     if casual >= THRESHOLD and ranked < THRESHOLD:
         return "casual"
     if ranked >= THRESHOLD and casual < THRESHOLD:
         return "ranked"
+    return None
+
+
+def screen_watch(
+    detected: str | None,
+    points: int | None,
+    points_at_export: int | None,
+    *,
+    holding: bool,
+) -> str | None:
+    """A mode to record, "drop" to stop watching, or None to keep looking.
+
+    The Ranked home is the screen you land on after collecting a block reward.
+    The same score as the export does not count, and it does not replace a
+    mode already recorded. While Close and Continue are still being clicked,
+    that home does not end the watch, because the result screen may still appear.
+    """
+    if detected in {"prerelease", "casual"}:
+        return detected
+    if detected != "ranked":
+        return None
+    changed = points is not None and (points_at_export is None or points != points_at_export)
+    if changed:
+        return "ranked"
+    if points is not None and not holding:
+        return "drop"
     return None
 
 
@@ -537,17 +567,31 @@ def record_mode(mode: str, digest: str) -> None:
 def remember_mode(digest: str | None) -> None:
     if digest:
         CONTROL.pending_digest = digest
+        CONTROL.points_at_export = CONTROL.saved_points
 
 
 def note_mode(screen: np.ndarray, templates: dict[str, np.ndarray]) -> None:
-    """The next Ranked, Casual, or Build & Battle screen belongs to the exported log."""
+    """The first clear result screen belongs to the exported log.
+
+    Frames captured while closing the battle log count. A later Ranked home
+    with the same score does not.
+    """
     digest = CONTROL.pending_digest
     if not digest:
         return
-    mode = detect_mode_screen(screen, templates)
-    if mode:
-        record_mode(mode, digest)
-        CONTROL.pending_digest = None
+    detected = detect_mode_screen(screen, templates)
+    points = read_points(screen) if detected == "ranked" else None
+    action = screen_watch(
+        detected,
+        points,
+        CONTROL.points_at_export,
+        holding=CONTROL.mode_hold,
+    )
+    if action is None:
+        return
+    if action != "drop":
+        record_mode(action, digest)
+    CONTROL.pending_digest = None
 
 
 def finish_after_export(
@@ -556,32 +600,35 @@ def finish_after_export(
     digest: str | None,
 ) -> str:
     notify("Log copied")
-    if not sleep_for(BEFORE_CLOSE_S):
-        return "stopped"
-    outcome = click_button(mouse, templates, "close")
-    if outcome != "ok":
-        return "copied"
-    if not sleep_for(AFTER_CLOSE_S):
-        return "stopped"
-    outcome = click_button(mouse, templates, "continue")
-    if outcome != "ok":
-        return "copied"
-    for _ in range(2):
-        if not sleep_for(0.4):
+    remember_mode(digest)
+    CONTROL.mode_hold = True
+    try:
+        if not sleep_for(BEFORE_CLOSE_S):
             return "stopped"
-        if wait_until_missing("continue", templates, 0.3):
-            break
+        outcome = click_button(mouse, templates, "close")
+        if outcome != "ok":
+            return "copied"
+        if not sleep_for(AFTER_CLOSE_S):
+            return "stopped"
         outcome = click_button(mouse, templates, "continue")
         if outcome != "ok":
             return "copied"
-    else:
-        if CONTROL.stop:
-            return "stopped"
-        log("o primeiro Continuar não trocou de tela")
-        return "copied"
-    outcome = click_button(mouse, templates, "continue")
-    remember_mode(digest)
-    return outcome
+        for _ in range(2):
+            if not sleep_for(0.4):
+                return "stopped"
+            if wait_until_missing("continue", templates, 0.3):
+                break
+            outcome = click_button(mouse, templates, "continue")
+            if outcome != "ok":
+                return "copied"
+        else:
+            if CONTROL.stop:
+                return "stopped"
+            log("o primeiro Continuar não trocou de tela")
+            return "copied"
+        return click_button(mouse, templates, "continue")
+    finally:
+        CONTROL.mode_hold = False
 
 
 def run_sequence(
@@ -804,6 +851,7 @@ def run(debug: bool) -> None:
     templates = load_templates()
     rank_tab = cv2.imread(str(TEMPLATES_DIR / "ranked_tab.png"), cv2.IMREAD_GRAYSCALE)
     rank_watch = load_rank_watch()
+    CONTROL.saved_points = None if rank_watch.saved is None else rank_watch.saved[1]
     signal.signal(signal.SIGTERM, request_stop)
     signal.signal(signal.SIGINT, request_stop)
     acquire_pidfile()
@@ -843,6 +891,7 @@ def run(debug: bool) -> None:
                     consider_rank(screen, rank_tab, rank_watch)
                 except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
                     log(f"rank falhou: {exc}", debug_only=True)
+            CONTROL.saved_points = None if rank_watch.saved is None else rank_watch.saved[1]
             try:
                 note_mode(screen, templates)
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
