@@ -226,37 +226,20 @@ def set_my_deck_archived(conn: sqlite3.Connection, deck_id: int, archived: bool)
 
 
 def link_my_decks(conn: sqlite3.Connection) -> None:
-    """Point each non-Build & Battle match at the saved deck it played the most cards from.
+    """Point each non-Build & Battle match at the saved deck it played.
 
     A newer list of the same archetype is a variation. It stays empty until a
     match is chosen by hand, so it does not take the games of the older list.
+
+    A list that contains every registered Pokémon the player showed explains
+    the match on its own, even when only one of those Pokémon appeared. A
+    ranked match then takes that list's archetype, unless the name was chosen
+    by hand.
     """
-    decks = []
-    for deck in conn.execute(
-        "SELECT id, created_at, archetype FROM my_decks WHERE archived = 0 ORDER BY created_at, id"
-    ):
-        keys = {
-            card_key(row["name"])
-            for row in conn.execute("SELECT name FROM my_deck_cards WHERE deck_id = ?", (deck["id"],))
-            if not _basic(card_key(row["name"]))
-        }
-        decks.append(
-            {
-                "id": deck["id"],
-                "created_at": deck["created_at"],
-                "archetype": deck["archetype"],
-                "keys": keys,
-            }
-        )
-    oldest: dict[str, int] = {}
-    for deck in decks:
-        slug = deck["archetype"]
-        if slug and slug not in oldest:
-            oldest[slug] = deck["id"]
-    decks = [deck for deck in decks if not deck["archetype"] or oldest[deck["archetype"]] == deck["id"]]
+    decks = _eligible_decks(conn)
     rows = conn.execute(
         """
-        SELECT id FROM matches
+        SELECT id, mode, mode_override, player_deck_override FROM matches
         WHERE my_deck_override IS NULL
           AND COALESCE(mode_override, mode) != 'prerelease'
         """
@@ -270,20 +253,85 @@ def link_my_decks(conn: sqlite3.Connection) -> None:
             )
             if not _basic(card_key(card["name"]))
         }
-        best_id = None
-        best_score = 0
-        best_at = ""
-        for deck in decks:
-            score = len(seen & deck["keys"])
-            if score > best_score or (score == best_score and score > 0 and deck["created_at"] >= best_at):
-                best_score = score
-                best_id = deck["id"]
-                best_at = deck["created_at"]
-        conn.execute(
-            "UPDATE matches SET my_deck_id = ? WHERE id = ?",
-            (best_id if best_score >= _MIN_CARDS else None, row["id"]),
-        )
+        chosen = _deck_for_cards(seen, decks)
+        ranked = (row["mode_override"] or row["mode"]) == "ranked"
+        archetype = (chosen or {}).get("archetype") or ""
+        if ranked and not (row["player_deck_override"] or "").strip() and archetype.strip():
+            conn.execute(
+                "UPDATE matches SET my_deck_id = ?, player_deck = ? WHERE id = ?",
+                (chosen["id"], archetype.strip(), row["id"]),
+            )
+        else:
+            conn.execute(
+                "UPDATE matches SET my_deck_id = ? WHERE id = ?",
+                (chosen["id"] if chosen else None, row["id"]),
+            )
     conn.commit()
+
+
+def _eligible_decks(conn: sqlite3.Connection) -> list[dict]:
+    decks = []
+    for deck in conn.execute(
+        "SELECT id, created_at, archetype FROM my_decks WHERE archived = 0 ORDER BY created_at, id"
+    ):
+        keys: set[str] = set()
+        pokemon: set[str] = set()
+        for card in conn.execute(
+            "SELECT name, section FROM my_deck_cards WHERE deck_id = ?",
+            (deck["id"],),
+        ):
+            key = card_key(card["name"])
+            if _basic(key):
+                continue
+            keys.add(key)
+            if card["section"] == "pokemon":
+                pokemon.add(key)
+        decks.append(
+            {
+                "id": deck["id"],
+                "created_at": deck["created_at"],
+                "archetype": deck["archetype"],
+                "keys": keys,
+                "pokemon": pokemon,
+            }
+        )
+    oldest: dict[str, int] = {}
+    for deck in decks:
+        slug = deck["archetype"]
+        if slug and slug not in oldest:
+            oldest[slug] = deck["id"]
+    return [deck for deck in decks if not deck["archetype"] or oldest[deck["archetype"]] == deck["id"]]
+
+
+def _deck_for_cards(seen: set[str], decks: list[dict]) -> dict | None:
+    """Prefer the one list that contains every registered Pokémon that was seen.
+
+    Two lists that explain the same cards fall back to the shared-card count,
+    which still needs four cards. A Pokémon that is not in any saved list does
+    not block a list that contains the rest.
+    """
+    known = set().union(*(deck["pokemon"] for deck in decks)) if decks else set()
+    seen_pokemon = seen & known
+    explaining = [deck for deck in decks if seen_pokemon and seen_pokemon <= deck["pokemon"]]
+    if len(explaining) == 1:
+        return explaining[0]
+    if len(explaining) > 1:
+        best_hits = max(len(seen & deck["keys"]) for deck in explaining)
+        leaders = [deck for deck in explaining if len(seen & deck["keys"]) == best_hits]
+        if len(leaders) == 1 and best_hits > 0:
+            return leaders[0]
+    best: dict | None = None
+    best_score = 0
+    best_at = ""
+    for deck in decks:
+        score = len(seen & deck["keys"])
+        if score > best_score or (score == best_score and score > 0 and deck["created_at"] >= best_at):
+            best = deck
+            best_score = score
+            best_at = deck["created_at"]
+    if best is None or best_score < _MIN_CARDS:
+        return None
+    return best
 
 
 def my_deck_detail(conn: sqlite3.Connection, deck_id: int) -> dict | None:
