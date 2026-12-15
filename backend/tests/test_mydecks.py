@@ -261,6 +261,36 @@ def test_a_newer_variation_does_not_take_the_older_lists_matches(tmp_path):
     assert chosen[second["id"]]["games"] == 1
 
 
+def test_a_ranked_match_takes_the_saved_list_before_the_limitless_name(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    _archetype(conn, "mega-lopunny-ex", "Mega Lopunny", 24)
+    _archetype(conn, "lopunny-dudunsparce", "Lopunny Dudunsparce", 371)
+    _match(conn, 1, "win", ["Mega Lopunny ex"])
+    _match(conn, 2, "loss", ["Dragapult ex"])
+    _match(conn, 3, "win", ["Mega Lopunny ex", "Buneary"])
+    conn.execute(
+        """
+        UPDATE matches
+        SET player_deck = CASE id WHEN 2 THEN 'dragapult' ELSE 'mega-lopunny-ex' END,
+            player_deck_override = CASE id WHEN 3 THEN 'ceruledge' ELSE NULL END
+        """
+    )
+    conn.commit()
+    saved = save_my_deck(conn, "", LOPUNNY)
+    rows = {
+        row["id"]: row
+        for row in conn.execute(
+            "SELECT id, my_deck_id, player_deck, player_deck_override FROM matches"
+        )
+    }
+    assert rows[1]["my_deck_id"] == saved["id"]
+    assert rows[1]["player_deck"] == "lopunny-dudunsparce"
+    assert rows[2]["my_deck_id"] is None
+    assert rows[2]["player_deck"] == "dragapult"
+    assert rows[3]["player_deck"] == "mega-lopunny-ex"
+    assert rows[3]["player_deck_override"] == "ceruledge"
+
+
 def _archetype(conn, slug: str, name: str, count: int) -> None:
     conn.execute(
         """
