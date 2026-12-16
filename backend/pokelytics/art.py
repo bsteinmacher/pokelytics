@@ -74,6 +74,8 @@ def image_url(set_code: str, number: str, size: str = "LG") -> str:
 def best_print(prints: list[CardPrint], query: str) -> CardPrint | None:
     exact = _best([item for item in prints if _fit(query, item.name) == 0])
     broader = _best([item for item in prints if _fit(query, item.name) == 1])
+    if exact is None and broader is None:
+        return _best([item for item in prints if _fit(query, item.name) == 2])
     if exact is None:
         return broader
     if broader is not None and _rarity(exact) >= 3 and _rarity(broader) <= 2:
@@ -165,8 +167,11 @@ def _search_name(conn: sqlite3.Connection, key: str) -> str:
 
 
 def _icon_name(icon: str) -> str:
-    if icon.endswith("-mega"):
-        return f"Mega {icon.removesuffix('-mega').replace('-', ' ').title()}"
+    mega = re.fullmatch(r"(.+)-mega(?:-([a-z]))?", icon)
+    if mega:
+        base = mega.group(1).replace("-", " ").title()
+        form = f" {mega.group(2).upper()}" if mega.group(2) else ""
+        return f"Mega {base}{form}"
     if icon.endswith("-alola"):
         return f"Alolan {icon.removesuffix('-alola').replace('-', ' ').title()}"
     return icon.replace("-", " ").title()
@@ -179,9 +184,11 @@ def _fit(query: str, name: str) -> int:
         return 3
     if left == right:
         return 0
-    if right.startswith(left):
+    if right.startswith(f"{left} "):
         return 1
-    if left in right:
+    left_words = left.split()
+    right_words = set(right.split())
+    if all(word in right_words for word in left_words):
         return 2
     return 3
 
