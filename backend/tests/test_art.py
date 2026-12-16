@@ -1,6 +1,6 @@
 from urllib.error import URLError
 
-from pokelytics.art import CardPrint, art_file, best_print, choose_print, parse_prints
+from pokelytics.art import CardPrint, _icon_name, art_file, best_print, choose_print, parse_prints
 from pokelytics.db import connect
 
 HTML = """
@@ -37,6 +37,62 @@ def test_the_rarest_print_of_the_named_card_wins():
     ex = best_print(prints, "Flygon ex")
     assert ex is not None
     assert ex.rarity == "Special Illustration Rare"
+
+
+def _table(*rows: tuple[str, str, str, str]) -> str:
+    body = []
+    for set_code, number, name, rarity in rows:
+        body.append(
+            f'<tr data-hover="https://example.test/{set_code}.png">'
+            f"<td>{set_code}</td><td>{number}</td><td>{name}</td><td>Stage 2</td><td>{rarity}</td></tr>"
+        )
+    return "<table>" + "".join(body) + "</table>"
+
+
+def test_ogerpon_picks_the_teal_mask_ultra_rare_ahead_of_other_masks():
+    prints = parse_prints(
+        _table(
+            ("TWM", "25", "Teal Mask Ogerpon ex", "Double Rare"),
+            ("TWM", "190", "Teal Mask Ogerpon ex", "Ultra Rare"),
+            ("TWM", "199", "Cornerstone Mask Ogerpon ex", "Ultra Rare"),
+        )
+    )
+    chosen = best_print(prints, "Ogerpon")
+    assert chosen is not None
+    assert chosen.name == "Teal Mask Ogerpon ex"
+    assert chosen.number == "190"
+    cornerstone = best_print(prints, "Ogerpon Cornerstone")
+    assert cornerstone is not None
+    assert cornerstone.name == "Cornerstone Mask Ogerpon ex"
+    assert cornerstone.number == "199"
+
+
+def test_a_mega_form_with_a_letter_searches_as_mega_first():
+    assert _icon_name("charizard-mega-x") == "Mega Charizard X"
+    assert _icon_name("charizard-mega-y") == "Mega Charizard Y"
+    assert _icon_name("venusaur-mega") == "Mega Venusaur"
+    prints = parse_prints(
+        _table(
+            ("PFL", "13", "Mega Charizard X ex", "Double Rare"),
+            ("PFL", "109", "Mega Charizard X ex", "Ultra Rare"),
+        )
+    )
+    chosen = best_print(prints, _icon_name("charizard-mega-x"))
+    assert chosen is not None
+    assert chosen.number == "109"
+
+
+def test_mew_does_not_take_mewtwo():
+    prints = parse_prints(
+        _table(
+            ("MEW", "1", "Mewtwo", "Ultra Rare"),
+            ("MEW", "2", "Mew ex", "Ultra Rare"),
+        )
+    )
+    chosen = best_print(prints, "Mew")
+    assert chosen is not None
+    assert chosen.name == "Mew ex"
+    assert best_print(parse_prints(_table(("MEW", "1", "Mewtwo", "Ultra Rare"))), "Mew") is None
 
 
 def test_a_plain_card_gives_way_to_the_full_art_ex():
