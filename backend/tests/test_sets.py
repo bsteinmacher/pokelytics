@@ -27,6 +27,31 @@ def test_set_for_match_uses_the_latest_released_set(tmp_path):
     assert set_for_match(sets, before).code == "me5"
 
 
+def test_a_listed_build_and_battle_set_joins_the_mega_evolution_block(tmp_path):
+    cache = tmp_path / "config-cache"
+    cache.mkdir()
+    (cache / "item-set-database-sv2_0.0.json").write_text(
+        '{"date": {"from": "2023-06-08T17:00:00Z"}}',
+        encoding="utf-8",
+    )
+    (cache / "item-set-database-me6_0.0.json").write_text(
+        '{"date": {"from": "2026-11-05T17:00:00Z"}}',
+        encoding="utf-8",
+    )
+    (cache / "booster-me6_0.0.json").write_text("{}", encoding="utf-8")
+    folder = tmp_path / "localization-cache" / "20200101_0000"
+    folder.mkdir(parents=True)
+    (folder / "en").write_text(
+        '{"tcg_sv2": "<i>Scarlet & Violet—Paldea Evolved</i>"}',
+        encoding="utf-8",
+    )
+    sets = load_sets(cache)
+    assert [(item.code, item.name, item.limitless_code) for item in sets] == [
+        ("sv2", "Paldea Evolved", "PAL"),
+        ("me6", "ME6", "DLR"),
+    ]
+
+
 def test_load_sets_keeps_mega_evolution_boosters_only(tmp_path):
     samples = {
         "sv10": "2025-05-15T17:00:00Z",

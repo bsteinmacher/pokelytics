@@ -166,7 +166,13 @@ def test_table_strings_give_the_promo_name_family_and_date(tmp_path):
 
 def test_official_lists_cover_the_six_boxes():
     decks = load_deck_lists()
-    assert len(decks) == 24
+    assert len(decks) == 28
+    paldea = [deck.name for deck in decks if deck.set_code == "sv2"]
+    assert paldea == ["Baxcalibur", "Tinkaton", "Murkrow", "Pelipper"]
+    baxcalibur = next(deck for deck in decks if deck.name == "Baxcalibur")
+    promo = next(card for card in baxcalibur.cards if card.printed == "019")
+    assert promo.set_code == "svbsp"
+    assert promo.number == "19"
     totals = {}
     for deck in decks:
         totals[deck.name] = sum(card.count for card in deck.cards)
@@ -236,6 +242,35 @@ def test_cards_shared_by_every_deck_do_not_name_one():
     found = detect(cards, 0, 0, _catalog(), _pitch(), [ME2, _PITCH], lists_by_set())
     assert found["player_deck"] == "Miraidon"
     assert found["opponent_deck"] is None
+
+
+def test_paldea_lines_name_baxcalibur_and_pelipper():
+    from pokelytics.parser import SeenCard
+
+    released = datetime(2023, 6, 8, 17, tzinfo=timezone.utc)
+    paldea = CardSet("sv2", "Paldea Evolved", released, "PAL")
+    catalog = Catalog(
+        families={"sv2_58": "Frigibax", "svbsp_19": "Frigibax", "svbsp_22": "Wingull"},
+        promos=[
+            Promo("svbsp_19", "Baxcalibur", "Frigibax", released),
+            Promo("svbsp_22", "Pelipper", "Wingull", released),
+        ],
+    )
+    cards = [
+        SeenCard("player", "sv2", "58", "Frigibax", "pokemon"),
+        SeenCard("player", "sv2", "59", "Arctibax", "pokemon"),
+        SeenCard("opponent", "svbsp", "22", "Pelipper", "pokemon"),
+    ]
+    found = detect(
+        cards,
+        0,
+        0,
+        catalog,
+        {"sv2": ["Baxcalibur", "Tinkaton", "Murkrow", "Pelipper"]},
+        [paldea],
+        lists_by_set(),
+    )
+    assert found == {"set_code": "sv2", "player_deck": "Baxcalibur", "opponent_deck": "Pelipper"}
 
 
 def test_the_log_energy_name_matches_the_printed_list():
