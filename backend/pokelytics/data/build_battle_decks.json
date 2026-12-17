@@ -3158,5 +3158,269 @@
         "number": "6"
       }
     ]
+  },
+  {
+    "set_code": "sv2",
+    "name": "Baxcalibur",
+    "cards": [
+      {
+        "name": "Baxcalibur",
+        "printed": "019",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "svbsp",
+        "number": "19"
+      },
+      {
+        "name": "Frigibax",
+        "printed": "058/193",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "58"
+      },
+      {
+        "name": "Arctibax",
+        "printed": "059/193",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "59"
+      },
+      {
+        "name": "Baxcalibur",
+        "printed": "060/193",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "60"
+      },
+      {
+        "name": "Paldean Tauros",
+        "printed": "041/193",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "41"
+      },
+      {
+        "name": "Nest Ball",
+        "printed": "181/198",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Dendra",
+        "printed": "179/193",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "sv2",
+        "number": "179"
+      },
+      {
+        "name": "Superior Energy Retrieval",
+        "printed": "189/193",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "sv2",
+        "number": "189"
+      }
+    ]
+  },
+  {
+    "set_code": "sv2",
+    "name": "Tinkaton",
+    "cards": [
+      {
+        "name": "Tinkaton",
+        "printed": "020",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "svbsp",
+        "number": "20"
+      },
+      {
+        "name": "Tinkatink",
+        "printed": "100/193",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "100"
+      },
+      {
+        "name": "Tinkatuff",
+        "printed": "103/193",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "103"
+      },
+      {
+        "name": "Tinkaton",
+        "printed": "105/193",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "105"
+      },
+      {
+        "name": "Nemona",
+        "printed": "180/198",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Artazon",
+        "printed": "171/193",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "sv2",
+        "number": "171"
+      },
+      {
+        "name": "Super Rod",
+        "printed": "188/193",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "sv2",
+        "number": "188"
+      },
+      {
+        "name": "Luminous Energy",
+        "printed": "191/193",
+        "count": 1,
+        "section": "energy",
+        "set_code": "sv2",
+        "number": "191"
+      }
+    ]
+  },
+  {
+    "set_code": "sv2",
+    "name": "Murkrow",
+    "cards": [
+      {
+        "name": "Murkrow",
+        "printed": "021",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "svbsp",
+        "number": "21"
+      },
+      {
+        "name": "Murkrow",
+        "printed": "131/193",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "131"
+      },
+      {
+        "name": "Flamigo",
+        "printed": "170/193",
+        "count": 4,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "170"
+      },
+      {
+        "name": "Professor's Research",
+        "printed": "189/198",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Ultra Ball",
+        "printed": "196/198",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Clavell",
+        "printed": "177/193",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "sv2",
+        "number": "177"
+      }
+    ]
+  },
+  {
+    "set_code": "sv2",
+    "name": "Pelipper",
+    "cards": [
+      {
+        "name": "Pelipper",
+        "printed": "022",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "svbsp",
+        "number": "22"
+      },
+      {
+        "name": "Wingull",
+        "printed": "158/193",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "158"
+      },
+      {
+        "name": "Pelipper",
+        "printed": "159/193",
+        "count": 1,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "159"
+      },
+      {
+        "name": "Nymble",
+        "printed": "020/193",
+        "count": 3,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "20"
+      },
+      {
+        "name": "Lokix",
+        "printed": "021/193",
+        "count": 2,
+        "section": "pokemon",
+        "set_code": "sv2",
+        "number": "21"
+      },
+      {
+        "name": "Jacq",
+        "printed": "175/198",
+        "count": 1,
+        "section": "trainer",
+        "set_code": null,
+        "number": null
+      },
+      {
+        "name": "Boss's Orders",
+        "printed": "172/193",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "sv2",
+        "number": "172"
+      },
+      {
+        "name": "Grusha",
+        "printed": "184/193",
+        "count": 1,
+        "section": "trainer",
+        "set_code": "sv2",
+        "number": "184"
+      }
+    ]
   }
 ]

@@ -6,7 +6,7 @@ The game log does not name your deck or the mode. Pokelytics guesses the deck fr
 
 Build & Battle rotates a set every two weeks and always uses four decks. Register those four names once per set, then pick the set and the deck on the match. The set is preselected from the cards in the log when that is possible.
 
-The set list is the Mega Evolution block only: a set is included when the game cache has a booster file for it. Older blocks, basic energy, and cosmetic lists stay out.
+The set list is the Mega Evolution block, plus any older set that has a Build & Battle list. A Mega Evolution set is included when the game cache has a booster file for it. Basic energy and cosmetic lists stay out.
 
 ## Run
 

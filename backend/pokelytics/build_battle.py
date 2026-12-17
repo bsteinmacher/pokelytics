@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 
 from pokelytics.build_battle_lists import DeckList, ListCard
@@ -97,7 +98,7 @@ def _set_code(
 
 
 def _counts_toward_set(card: SeenCard) -> bool:
-    if card.set_code in {"mee", "mebsp"}:
+    if card.set_code in {"mee", "sve"} or card.set_code.endswith("bsp"):
         return False
     if card.kind == "energy" and "Basic" in card.name and "Energy" in card.name:
         return False
@@ -210,7 +211,9 @@ def _set_from_lists(
 
 
 def _only_set_cards(deck: DeckList, set_code: str) -> DeckList:
-    kept = tuple(card for card in deck.cards if card.set_code in {set_code, "mebsp"})
+    era = re.match(r"[a-z]+", set_code)
+    promo_set = f"{era.group()}bsp" if era else ""
+    kept = tuple(card for card in deck.cards if card.set_code in {set_code, promo_set})
     return DeckList(set_code=deck.set_code, name=deck.name, cards=kept)
 
 

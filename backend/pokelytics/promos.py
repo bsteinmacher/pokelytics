@@ -16,7 +16,9 @@ _FAMILY = re.compile(r"^([A-Za-z][A-Za-z' .-]*)_\d+$")
 # A fossil line is stored as one marker plus a comma-separated chain:
 # "MAntique Armor Fossil_2007,Armor Fossil Shieldon_2007".
 _CHAIN = re.compile(r"^.([A-Z][A-Za-z' .-]*?)_\d+")
-_PROMO_ID = re.compile(r"([A-Za-z][A-Za-z0-9]*)_(mebsp_\d+)_")
+_PROMO_CODE = re.compile(r"^[a-z]+bsp_\d+$")
+_PROMO_ID = re.compile(r"([A-Za-z][A-Za-z0-9]*)_([a-z]+bsp_\d+)_")
+_ERA = re.compile(r"^[a-z]+")
 _DATE = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})")
 
 
@@ -37,9 +39,15 @@ class Catalog:
 def load_catalog(cache_dir: Path, sets: list[CardSet]) -> Catalog:
     families: dict[str, str] = {}
     promos: dict[str, Promo] = {}
-    paths = sorted(cache_dir.glob("card-database-mebsp_*.json"))
+    paths: list[Path] = []
+    eras = set()
     for item in sets:
         paths.extend(sorted(cache_dir.glob(f"card-database-{item.code}_*.json")))
+        era = _ERA.match(item.code)
+        if era:
+            eras.add(era.group())
+    for era in sorted(eras):
+        paths.extend(sorted(cache_dir.glob(f"card-database-{era}bsp_*.json")))
     for path in paths:
         _read_table(path, families, promos)
     return Catalog(families=families, promos=list(promos.values()))
@@ -66,7 +74,7 @@ def _read_strings(strings: list[str], families: dict[str, str], promos: dict[str
         family = _family_after(strings, index)
         if family:
             families[code] = family
-        if not code.startswith("mebsp_"):
+        if not _PROMO_CODE.match(code):
             continue
         name, released = _promo_details(strings, index, code)
         if name is None or released is None:
