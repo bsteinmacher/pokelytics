@@ -899,11 +899,7 @@ def _apply_screen_mode(
     if screen_mode == "prerelease":
         conn.execute("UPDATE matches SET mode = 'prerelease' WHERE id = ?", (match_id,))
         if found and prerelease_available(conn, found["set_code"]):
-            if not (row["prerelease_set"] or "").strip():
-                conn.execute(
-                    "UPDATE matches SET prerelease_set = ? WHERE id = ?",
-                    (found["set_code"], match_id),
-                )
+            _write_detected_set(conn, match_id, found["set_code"], row["prerelease_set"])
             if found["player_deck"] and not (row["prerelease_deck"] or "").strip():
                 conn.execute(
                     "UPDATE matches SET prerelease_deck = ? WHERE id = ?",
@@ -930,24 +926,71 @@ def _apply_screen_mode(
     )
 
 
+def _write_detected_set(
+    conn: sqlite3.Connection,
+    match_id: int,
+    set_code: str,
+    current: str | None,
+) -> None:
+    """Replace an automatic set when the game was played before that block existed."""
+    if (current or "").strip() and not _stale_auto_set(conn, match_id, set_code):
+        return
+    conn.execute(
+        "UPDATE matches SET prerelease_set = ? WHERE id = ?",
+        (set_code, match_id),
+    )
+
+
+def _stale_auto_set(conn: sqlite3.Connection, match_id: int, set_code: str) -> bool:
+    match = conn.execute(
+        "SELECT played_at, run_id FROM matches WHERE id = ?",
+        (match_id,),
+    ).fetchone()
+    if match is None or not match["run_id"]:
+        return False
+    run = conn.execute(
+        """
+        SELECT prerelease_runs.set_code, prerelease_runs.deck_chosen_by,
+               MIN(matches.played_at) AS first_at
+        FROM prerelease_runs
+        LEFT JOIN matches
+            ON matches.run_id = prerelease_runs.id AND matches.id != ?
+        WHERE prerelease_runs.id = ?
+        GROUP BY prerelease_runs.id
+        """,
+        (match_id, match["run_id"]),
+    ).fetchone()
+    if run is None or run["deck_chosen_by"] == "user" or run["set_code"] == set_code:
+        return False
+    if run["first_at"] is None:
+        return True
+    return match["played_at"] < run["first_at"]
+
+
 def _join_unfinished_run(conn: sqlite3.Connection, match_id: int) -> bool:
-    """A cardless prerelease game continues the block that still has room.
+    """A cardless prerelease game continues the block already open when it was played.
 
     The log has no cards, so the date only knows the legal set. That set is
     often not the Build & Battle set of the block already in progress.
+    A block that started later does not take a game from before it.
     """
-    run = conn.execute(
+    match = conn.execute("SELECT played_at FROM matches WHERE id = ?", (match_id,)).fetchone()
+    if match is None:
+        return False
+    runs = conn.execute(
         """
-        SELECT prerelease_runs.id, prerelease_runs.set_code, prerelease_runs.deck_name
+        SELECT prerelease_runs.id, prerelease_runs.set_code, prerelease_runs.deck_name,
+               MIN(matches.played_at) AS first_at,
+               COUNT(matches.id) AS games
         FROM prerelease_runs
-        JOIN matches ON matches.run_id = prerelease_runs.id
+        JOIN matches ON matches.run_id = prerelease_runs.id AND matches.id != ?
         GROUP BY prerelease_runs.id
-        HAVING COUNT(matches.id) < 5
-        ORDER BY MAX(matches.played_at) DESC, prerelease_runs.id DESC
-        LIMIT 1
-        """
-    ).fetchone()
-    if run is None:
+        ORDER BY MIN(matches.played_at) DESC, prerelease_runs.id DESC
+        """,
+        (match_id,),
+    ).fetchall()
+    run = next((item for item in runs if item["first_at"] <= match["played_at"]), None)
+    if run is None or run["games"] >= 5:
         return False
     conn.execute(
         """
@@ -1010,11 +1053,7 @@ def _apply_build_battle(conn: sqlite3.Connection, match_id: int, found: dict) ->
         (match_id,),
     ).fetchone()
     conn.execute("UPDATE matches SET mode = 'prerelease' WHERE id = ?", (match_id,))
-    if not (row["prerelease_set"] or "").strip():
-        conn.execute(
-            "UPDATE matches SET prerelease_set = ? WHERE id = ?",
-            (found["set_code"], match_id),
-        )
+    _write_detected_set(conn, match_id, found["set_code"], row["prerelease_set"])
     if found["player_deck"] and not (row["prerelease_deck"] or "").strip():
         conn.execute(
             "UPDATE matches SET prerelease_deck = ? WHERE id = ?",
@@ -1425,6 +1464,7 @@ def _place_prerelease(conn: sqlite3.Connection, match_id: int) -> None:
         if run and run["set_code"] == set_code:
             return
     deck = _known_deck(conn, set_code, row["prerelease_deck"])
+    previous = row["run_id"]
     run_id = _open_run(conn, set_code)
     if run_id is None:
         run_id = _insert_run(conn, set_code, deck)
@@ -1434,6 +1474,8 @@ def _place_prerelease(conn: sqlite3.Connection, match_id: int) -> None:
             (deck, run_id),
         )
     conn.execute("UPDATE matches SET run_id = ? WHERE id = ?", (run_id, match_id))
+    if previous and int(previous) != int(run_id):
+        _drop_empty_auto_run(conn, int(previous))
 
 
 def _settle_run_deck(conn: sqlite3.Connection, run_id: int) -> None:

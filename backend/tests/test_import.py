@@ -556,6 +556,132 @@ def test_a_coin_concede_joins_the_unfinished_block_even_when_the_legal_set_chang
     assert [item["id"] for item in list_runs(conn, None)] == [run["id"]]
 
 
+_PIOLIS = """Setup
+DIDIZADA chose tails for the opening coin flip.
+Piolis14 won the coin toss.
+Piolis14 decided to go first.
+DIDIZADA drew 7 cards for the opening hand.
+- 7 drawn cards.
+   • (mee_8) Basic Metal Energy, (me5_62_ph) Bastiodon, (me3_81) Poké Pad, (me4_79) Philippe, (me5_60) Skarmory
+Piolis14 drew 7 cards for the opening hand.
+- 7 drawn cards.
+DIDIZADA played (me5_60) Skarmory to the Active Spot.
+Piolis14 played (me5_2) Grubbin to the Active Spot.
+Piolis14 played (me5_28) Miraidon to the Bench.
+
+Piolis14's Turn
+Piolis14 drew a card.
+You conceded. Piolis14 wins.
+"""
+
+
+def test_a_concede_does_not_join_a_block_that_started_later(tmp_path):
+    from pokelytics.db import _insert_run, create_manual_match, save_prerelease
+
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    save_prerelease(conn, "me5", ["Miraidon", "Slowbro", "Dhelmise", "Bastiodon"], True)
+    save_prerelease(conn, "sv2", ["Baxcalibur", "Tinkaton", "Murkrow", "Pelipper"], True)
+    older = _insert_run(conn, "me5", "Bastiodon", "auto")
+    newer = _insert_run(conn, "sv2", "Murkrow", "auto")
+    create_manual_match(
+        conn,
+        played_at="2026-12-16T15:43:00",
+        result="loss",
+        opponent="Steelhammer1190",
+        mode="prerelease",
+        set_code="me5",
+        prerelease_set="me5",
+        run_id=older,
+    )
+    create_manual_match(
+        conn,
+        played_at="2026-12-17T18:33:00",
+        result="loss",
+        opponent="jariados37",
+        mode="prerelease",
+        set_code="sv2",
+        prerelease_set="sv2",
+        run_id=newer,
+    )
+    _modes(tmp_path, "2026-12-16_1550_vs-Piolis14_win.txt", _CONCEDE, "prerelease")
+    import_logs(conn, tmp_path, "DIDIZADA", [])
+    row = conn.execute(
+        "SELECT run_id, prerelease_set, prerelease_deck FROM matches WHERE opponent = 'Piolis14'"
+    ).fetchone()
+    assert row["run_id"] == older
+    assert row["prerelease_set"] == "me5"
+    assert row["prerelease_deck"] == "Bastiodon"
+
+
+def test_a_misplaced_short_concede_returns_to_its_block(tmp_path):
+    from pokelytics.db import _insert_run, create_manual_match, save_prerelease
+    from pokelytics.sets import CardSet
+
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    save_prerelease(conn, "me5", ["Miraidon", "Slowbro", "Dhelmise", "Bastiodon"], True)
+    save_prerelease(conn, "sv2", ["Baxcalibur", "Tinkaton", "Murkrow", "Pelipper"], True)
+    older = _insert_run(conn, "me5", "Bastiodon", "auto")
+    newer = _insert_run(conn, "sv2", "Murkrow", "auto")
+    create_manual_match(
+        conn,
+        played_at="2026-12-16T15:43:00",
+        result="loss",
+        opponent="Steelhammer1190",
+        mode="prerelease",
+        set_code="me5",
+        prerelease_set="me5",
+        run_id=older,
+    )
+    create_manual_match(
+        conn,
+        played_at="2026-12-17T18:33:00",
+        result="loss",
+        opponent="jariados37",
+        mode="prerelease",
+        set_code="sv2",
+        prerelease_set="sv2",
+        run_id=newer,
+    )
+    source = "2026-12-16_1550_vs-Piolis14_loss.txt"
+    conn.execute(
+        """
+        INSERT INTO matches (
+            source_file, played_at, opponent, result, reason, player_mulligans,
+            opponent_mulligans, turns, player_prizes, opponent_prizes, mode,
+            set_code, detected_set, prerelease_set, prerelease_deck, run_id,
+            screen_mode, opponent_deck, battle_log
+        ) VALUES (
+            ?, '2026-12-16T15:50:00', 'Piolis14', 'loss', 'concede', 0, 0, 0, 0, 0,
+            'prerelease', 'me6', 'me5', 'sv2', 'Bastiodon', ?, 'prerelease',
+            'miraidon-ex', 'old'
+        )
+        """,
+        (source, newer),
+    )
+    conn.commit()
+    _modes(tmp_path, source, _PIOLIS, "prerelease")
+    sets = [
+        CardSet("sv2", "Paldea Evolved", datetime(2023, 6, 8, 17, tzinfo=timezone.utc), "PAL"),
+        CardSet("me5", "Pitch Black", datetime(2026, 7, 16, 17, tzinfo=timezone.utc), None),
+    ]
+    import_logs(conn, tmp_path, "DIDIZADA", sets)
+    row = conn.execute(
+        """
+        SELECT run_id, prerelease_set, prerelease_deck, opponent_deck
+        FROM matches WHERE opponent = 'Piolis14'
+        """
+    ).fetchone()
+    assert row["run_id"] == older
+    assert row["prerelease_set"] == "me5"
+    assert row["prerelease_deck"] == "Bastiodon"
+    assert row["opponent_deck"] == "Miraidon"
+    stayed = conn.execute(
+        "SELECT COUNT(*) AS games FROM matches WHERE run_id = ?",
+        (newer,),
+    ).fetchone()
+    assert stayed["games"] == 1
+
+
 def test_a_ranked_screen_does_not_become_casual(tmp_path):
     conn = connect(tmp_path / "pokelytics.sqlite")
     _modes(tmp_path, "2026-12-02_1800_vs-RankedOpp_win.txt", _CONCEDE, "ranked")
