@@ -83,7 +83,8 @@ def _set_code(
         if len(leaders) == 1 and counts[leader] >= _MIN_CARDS and counts[leader] / total >= _SHARE:
             dominant = leader
     if dominant in registered:
-        return dominant
+        named = _list_beats_count(cards, registered, deck_lists, dominant, counts)
+        return named or dominant
     promo_sets = []
     for code, names in registered.items():
         linked = _linked(code, names, catalog, sets)
@@ -92,9 +93,12 @@ def _set_code(
             promo_sets.append(code)
     if len(promo_sets) == 1:
         return promo_sets[0]
-    if total >= _MIN_CARDS:
-        return None
-    return _set_from_lists(cards, registered, deck_lists)
+    listed = _set_from_lists(cards, registered, deck_lists)
+    if total < _MIN_CARDS:
+        return listed
+    if listed is not None and counts.get(listed, 0) / total >= _SHARE:
+        return listed
+    return None
 
 
 def _counts_toward_set(card: SeenCard) -> bool:
@@ -186,14 +190,13 @@ def _known_lists(
     return [by_name[name] for name in names]
 
 
-def _set_from_lists(
+def _set_scores(
     cards: list[SeenCard],
     registered: dict[str, list[str]],
     deck_lists: dict[str, list[DeckList]] | None,
-) -> str | None:
-    """A few cards from one Build & Battle list are enough to name the set."""
+) -> dict[str, int]:
     if not deck_lists:
-        return None
+        return {}
     scores: dict[str, int] = {}
     for code, names in registered.items():
         known = _known_lists(code, names, deck_lists)
@@ -201,6 +204,16 @@ def _set_from_lists(
             continue
         narrowed = [_only_set_cards(deck, code) for deck in known]
         scores[code] = sum(_exclusive_hits(cards, None, narrowed).values())
+    return scores
+
+
+def _set_from_lists(
+    cards: list[SeenCard],
+    registered: dict[str, list[str]],
+    deck_lists: dict[str, list[DeckList]] | None,
+) -> str | None:
+    """A few cards from one Build & Battle list are enough to name the set."""
+    scores = _set_scores(cards, registered, deck_lists)
     best = max(scores.values(), default=0)
     if best <= 0:
         return None
@@ -208,6 +221,27 @@ def _set_from_lists(
     if len(winners) != 1:
         return None
     return winners[0]
+
+
+def _list_beats_count(
+    cards: list[SeenCard],
+    registered: dict[str, list[str]],
+    deck_lists: dict[str, list[DeckList]] | None,
+    dominant: str,
+    counts: dict[str, int],
+) -> str | None:
+    """Staples from an older set can outnumber the cards of the deck that was played."""
+    scores = _set_scores(cards, registered, deck_lists)
+    best = max(scores.values(), default=0)
+    if best <= 0 or scores.get(dominant, 0) >= best:
+        return None
+    winners = [code for code, score in scores.items() if score == best]
+    if len(winners) != 1:
+        return None
+    listed = winners[0]
+    if counts.get(listed, 0) + 1 < counts.get(dominant, 0):
+        return None
+    return listed
 
 
 def _only_set_cards(deck: DeckList, set_code: str) -> DeckList:

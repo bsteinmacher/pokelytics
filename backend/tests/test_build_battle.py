@@ -197,6 +197,54 @@ def test_official_lists_cover_the_six_boxes():
     assert fighting.number == "6"
 
 
+def test_a_short_concede_still_names_bastiodon_against_miraidon():
+    from pokelytics.parser import SeenCard
+
+    cards = [
+        SeenCard("player", "mee", "8", "Basic Metal Energy", "other"),
+        SeenCard("player", "me5", "62", "Bastiodon", "other"),
+        SeenCard("player", "me3", "81", "Poké Pad", "other"),
+        SeenCard("player", "me4", "79", "Philippe", "other"),
+        SeenCard("player", "me5", "60", "Skarmory", "other"),
+        SeenCard("opponent", "me5", "2", "Grubbin", "pokemon"),
+        SeenCard("opponent", "me5", "28", "Miraidon", "pokemon"),
+    ]
+    found = detect(cards, 0, 0, _catalog(), _pitch(), [ME2, _PITCH], lists_by_set())
+    assert found == {"set_code": "me5", "player_deck": "Bastiodon", "opponent_deck": "Miraidon"}
+
+
+def test_mega_evolution_staples_do_not_rename_a_ceruledge_game():
+    from pokelytics.parser import SeenCard
+
+    cards = [
+        SeenCard("player", "me1", "119", "Lillie's Determination", "other"),
+        SeenCard("player", "me1", "131", "Ultra Ball", "other"),
+        SeenCard("player", "mee", "2", "Basic Fire Energy", "other"),
+        SeenCard("player", "me2", "20", "Ceruledge", "other"),
+        SeenCard("player", "rsv10-5", "82", "Energy Retrieval", "other"),
+        SeenCard("player", "me2", "89", "Firebreather", "other"),
+        SeenCard("opponent", "mee", "6", "Basic Fighting Energy", "other"),
+        SeenCard("opponent", "me1", "119", "Lillie's Determination", "other"),
+        SeenCard("opponent", "me1", "124", "Premium Power Pro", "other"),
+        SeenCard("player", "me2", "19", "Charcadet", "pokemon"),
+        SeenCard("opponent", "me2", "51", "Trapinch", "pokemon"),
+        SeenCard("opponent", "me1", "116", "Fighting Gong", "other"),
+        SeenCard("player", "rsv10-5", "84", "Hilda", "other"),
+        SeenCard("player", "me2", "20", "Ceruledge used Infernal Slash", "other"),
+        SeenCard("opponent", "me1", "125", "Rare Candy", "other"),
+        SeenCard("opponent", "me2", "53", "Flygon", "pokemon"),
+        SeenCard("opponent", "me2", "53", "Flygon used Cutting Wind", "other"),
+        SeenCard("opponent", "me1", "124", "Premium Power Pro: 30 damage", "other"),
+    ]
+    decks = {
+        "me1": ["Meganium", "Inteleon", "Alakazam", "Lunatone"],
+        "me2": ["Ceruledge", "Zacian", "Flygon", "Toxtricity"],
+    }
+    mega = CardSet("me1", "Mega Evolution", datetime(2025, 9, 25, 17, tzinfo=timezone.utc), None)
+    found = detect(cards, 1, 1, _catalog(), decks, [mega, ME2], lists_by_set())
+    assert found == {"set_code": "me2", "player_deck": "Ceruledge", "opponent_deck": "Flygon"}
+
+
 def test_a_fossil_line_without_the_promo_is_bastiodon():
     from pokelytics.parser import SeenCard
 
