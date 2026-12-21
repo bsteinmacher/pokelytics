@@ -84,6 +84,7 @@ class Control:
     debug: bool = False
     pending_digest: str | None = None
     saved_points: int | None = None
+    stable_points: int | None = None
     points_at_export: int | None = None
     mode_hold: bool = False
 
@@ -524,6 +525,7 @@ def detect_mode_screen(screen: np.ndarray, templates: dict[str, np.ndarray]) -> 
 def screen_watch(
     detected: str | None,
     points: int | None,
+    saved: int | None,
     points_at_export: int | None,
     *,
     holding: bool,
@@ -531,18 +533,19 @@ def screen_watch(
     """A mode to record, "drop" to stop watching, or None to keep looking.
 
     The Ranked home is the screen you land on after collecting a block reward.
-    The same score as the export does not count, and it does not replace a
-    mode already recorded. While Close and Continue are still being clicked,
-    that home does not end the watch, because the result screen may still appear.
+    Points are the score read the same on two frames. Ranked needs that score
+    already saved in the rank log and different from the export, because a
+    single misread frame used to turn a Build & Battle match into Ranked.
+    While Close and Continue are still being clicked, that home does not end
+    the watch, because the result screen may still appear.
     """
     if detected in {"prerelease", "casual"}:
         return detected
-    if detected != "ranked":
+    if detected != "ranked" or points is None:
         return None
-    changed = points is not None and (points_at_export is None or points != points_at_export)
-    if changed:
+    if points == saved and points != points_at_export:
         return "ranked"
-    if points is not None and not holding:
+    if points == points_at_export and not holding:
         return "drop"
     return None
 
@@ -580,10 +583,10 @@ def note_mode(screen: np.ndarray, templates: dict[str, np.ndarray]) -> None:
     if not digest:
         return
     detected = detect_mode_screen(screen, templates)
-    points = read_points(screen) if detected == "ranked" else None
     action = screen_watch(
         detected,
-        points,
+        CONTROL.stable_points,
+        CONTROL.saved_points,
         CONTROL.points_at_export,
         holding=CONTROL.mode_hold,
     )
@@ -892,6 +895,7 @@ def run(debug: bool) -> None:
                 except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
                     log(f"rank falhou: {exc}", debug_only=True)
             CONTROL.saved_points = None if rank_watch.saved is None else rank_watch.saved[1]
+            CONTROL.stable_points = rank_watch.pending if rank_watch.repeats >= 2 else None
             try:
                 note_mode(screen, templates)
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:

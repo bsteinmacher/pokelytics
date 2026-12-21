@@ -527,6 +527,7 @@ def import_logs(
     added = 0
     folder = logs_dir / "matches"
     modes = read_modes_csv(logs_dir / "modes.csv")
+    import_rank_log(conn, logs_dir / "rank.csv")
     if folder.is_dir():
         catalog = catalog or Catalog(families={}, promos=[])
         decks_by_set = _registered_decks(conn)
@@ -549,7 +550,6 @@ def import_logs(
             ) and dropped == 0:
                 added += 1
         conn.commit()
-    import_rank_log(conn, logs_dir / "rank.csv")
     apply_rank_changes(conn)
     from pokelytics.mydecks import link_my_decks
 
@@ -679,6 +679,25 @@ def apply_rank_changes(conn: sqlite3.Connection, now: datetime | None = None) ->
                 continue
             conn.execute("UPDATE matches SET mode = 'casual' WHERE id = ?", (row["id"],))
     conn.commit()
+
+
+_RANK_AFTER_MATCH = timedelta(minutes=10)
+
+
+def _rank_moved_after(conn: sqlite3.Connection, played_at: str) -> bool:
+    start = _local_time(played_at).replace(second=0, microsecond=0)
+    readings = clean_rank_readings(
+        [
+            dict(row)
+            for row in conn.execute(
+                "SELECT id, recorded_at, league, tier, points FROM rank_entries ORDER BY recorded_at, id"
+            )
+        ]
+    )
+    return any(
+        start <= _local_time(item["recorded_at"]) <= start + _RANK_AFTER_MATCH
+        for item in readings[1:]
+    )
 
 
 def _local_time(value: str) -> datetime:
@@ -884,7 +903,9 @@ def _apply_screen_mode(
     """The screen after the match outranks the card guess and the open run.
 
     A hand-set mode stays as the user left it. The screen is still recorded.
-    A Ranked home does not pull a recognized Build & Battle match out of its run.
+    The Ranked screen can misread a score, so against recognized Build & Battle
+    cards it only counts when the rank log also moved right after the match.
+    A Build & Battle promo in a Ranked deck then stays out of the run.
     """
     conn.execute("UPDATE matches SET screen_mode = ? WHERE id = ?", (screen_mode, match_id))
     row = conn.execute("SELECT * FROM matches WHERE id = ?", (match_id,)).fetchone()
@@ -894,6 +915,7 @@ def _apply_screen_mode(
         screen_mode == "ranked"
         and found
         and prerelease_available(conn, found["set_code"])
+        and not _rank_moved_after(conn, row["played_at"])
     ):
         screen_mode = "prerelease"
     if screen_mode == "prerelease":
@@ -924,6 +946,7 @@ def _apply_screen_mode(
         """,
         (screen_mode, match_id),
     )
+    _drop_empty_auto_run(conn, row["run_id"])
 
 
 def _write_detected_set(

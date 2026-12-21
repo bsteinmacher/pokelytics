@@ -398,6 +398,37 @@ def test_a_ranked_screen_keeps_a_build_and_battle_match_in_the_run(tmp_path):
     assert seated["games"] == 2
 
 
+def test_a_ranked_screen_with_a_rank_change_beats_build_and_battle_cards(tmp_path):
+    import hashlib
+
+    logs = tmp_path / "matches"
+    logs.mkdir()
+    source = FIXTURES / "2026-11-28_2358_vs-Dude4673_win.txt"
+    dest = logs / source.name
+    shutil.copy(source, dest)
+    digest = hashlib.sha256(dest.read_bytes()).hexdigest()
+    (tmp_path / "modes.csv").write_text(
+        f"timestamp,mode,sha256\n2026-11-28 23:59:00,ranked,{digest}\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "rank.csv").write_text(
+        "timestamp,league,points\n"
+        "2026-11-28 20:00:00,Master League,1430\n"
+        "2026-11-28 23:59:10,Master League,1443\n",
+        encoding="utf-8",
+    )
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    save_prerelease(conn, "me2", DECKS["me2"], True)
+    import_logs(conn, tmp_path, "DIDIZADA", [ME2, ME6], _catalog())
+    row = conn.execute("SELECT mode, screen_mode, run_id, rank_delta FROM matches").fetchone()
+    assert (row["mode"], row["screen_mode"], row["run_id"], row["rank_delta"]) == (
+        "ranked",
+        "ranked",
+        None,
+        13,
+    )
+
+
 def test_a_casual_screen_keeps_build_and_battle_cards_out_of_the_run(tmp_path):
     import hashlib
 
