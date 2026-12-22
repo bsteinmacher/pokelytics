@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 
 _WORD = re.compile(r"[a-z0-9']+")
 _TYPE_WORDS = {
@@ -30,6 +31,7 @@ _SYMBOLS = {
 }
 
 
+@lru_cache(maxsize=None)
 def card_key(name: str) -> str:
     """Fold a card name so a log and a printed list name of the same card agree.
 

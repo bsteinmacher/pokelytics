@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException
@@ -117,14 +118,19 @@ class RankEntry(BaseModel):
 def create_app(config: Config | None = None) -> FastAPI:
     settings = config or load_config()
     app = FastAPI(title="Pokelytics")
+    prepare_lock = threading.Lock()
+
+    def run_prepare() -> int:
+        with prepare_lock:
+            return _prepare(settings)
 
     @app.on_event("startup")
     def startup() -> None:
-        _prepare(settings)
+        threading.Thread(target=run_prepare, daemon=True).start()
 
     @app.post("/api/import")
     def import_now() -> dict:
-        return {"imported": _prepare(settings)}
+        return {"imported": run_prepare()}
 
     @app.get("/api/my-decks")
     def my_decks_list(set: str | None = None, mode: str | None = None) -> list[dict]:

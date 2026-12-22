@@ -104,7 +104,8 @@ CREATE TABLE IF NOT EXISTS matches (
     my_deck_override INTEGER,
     battle_log TEXT NOT NULL,
     client_errors INTEGER NOT NULL DEFAULT 0,
-    client_log TEXT NOT NULL DEFAULT ''
+    client_log TEXT NOT NULL DEFAULT '',
+    log_identity TEXT
 );
 CREATE TABLE IF NOT EXISTS prerelease_runs (
     id INTEGER PRIMARY KEY,
@@ -220,10 +221,26 @@ def _migrate(conn: sqlite3.Connection) -> None:
             _place_prerelease(conn, row["id"])
     _relax_match_flags(conn)
     _retarget_cards(conn)
+    _ensure_log_identity(conn)
     conn.execute("UPDATE rank_entries SET league = 'master', tier = 'master' WHERE league = 'arceus'")
     _seed_prerelease_lists(conn)
     _drop_empty_auto_runs(conn)
     conn.commit()
+
+
+def _ensure_log_identity(conn: sqlite3.Connection) -> None:
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(matches)")}
+    if "log_identity" not in columns:
+        conn.execute("ALTER TABLE matches ADD COLUMN log_identity TEXT")
+    conn.execute("CREATE INDEX IF NOT EXISTS matches_log_identity ON matches(log_identity)")
+    pending = conn.execute(
+        "SELECT id, battle_log FROM matches WHERE log_identity IS NULL"
+    ).fetchall()
+    for row in pending:
+        conn.execute(
+            "UPDATE matches SET log_identity = ? WHERE id = ?",
+            (battle_identity(row["battle_log"] or ""), row["id"]),
+        )
 
 
 def _relax_match_flags(conn: sqlite3.Connection) -> None:
@@ -238,7 +255,7 @@ def _relax_match_flags(conn: sqlite3.Connection) -> None:
         "turns", "player_prizes", "opponent_prizes", "mode", "set_code", "detected_set",
         "prerelease_set", "prerelease_deck", "run_id", "manual", "player_deck",
         "opponent_deck", "player_deck_override", "opponent_deck_override", "mode_override",
-        "screen_mode", "battle_log", "client_errors", "client_log",
+        "screen_mode", "battle_log", "client_errors", "client_log", "log_identity",
     ]
     previous = set(names)
     select = []
@@ -529,6 +546,7 @@ def import_logs(
     modes = read_modes_csv(logs_dir / "modes.csv")
     import_rank_log(conn, logs_dir / "rank.csv")
     if folder.is_dir():
+        _ensure_log_identity(conn)
         catalog = catalog or Catalog(families={}, promos=[])
         decks_by_set = _registered_decks(conn)
         deck_lists = lists_by_set()
@@ -717,14 +735,13 @@ def _same_log_already_kept(conn: sqlite3.Connection, parsed: ParsedMatch) -> tup
     identity = battle_identity(text)
     if not text or not identity:
         return False, 0
-    rows = conn.execute(
+    others = conn.execute(
         """
         SELECT id, source_file, battle_log FROM matches
-        WHERE manual = 0 AND source_file != ?
+        WHERE log_identity = ? AND manual = 0 AND source_file != ?
         """,
-        (parsed.source_file,),
+        (identity, parsed.source_file),
     ).fetchall()
-    others = [row for row in rows if battle_identity(row["battle_log"] or "") == identity]
     incoming = _export_rank(parsed.source_file, text)
     if any(_export_rank(row["source_file"], row["battle_log"] or "") <= incoming for row in others):
         own = conn.execute(
@@ -812,6 +829,7 @@ def _upsert(
         parsed.battle_text,
         parsed.client_errors,
         client_path_text,
+        battle_identity(parsed.battle_text),
         parsed.source_file,
     )
     if existing:
@@ -821,7 +839,7 @@ def _upsert(
                 played_at=?, opponent=?, result=?, reason=?, won_coin=?, went_first=?,
                 player_mulligans=?, opponent_mulligans=?, turns=?, player_prizes=?,
                 opponent_prizes=?, set_code=?, detected_set=?, player_deck=?, opponent_deck=?,
-                battle_log=?, client_errors=?, client_log=?
+                battle_log=?, client_errors=?, client_log=?, log_identity=?
             WHERE source_file=?
             """,
             values,
@@ -836,8 +854,8 @@ def _upsert(
                 played_at, opponent, result, reason, won_coin, went_first,
                 player_mulligans, opponent_mulligans, turns, player_prizes,
                 opponent_prizes, set_code, detected_set, player_deck, opponent_deck,
-                battle_log, client_errors, client_log, source_file
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                battle_log, client_errors, client_log, log_identity, source_file
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             values,
         )
