@@ -5,13 +5,21 @@ from __future__ import annotations
 import re
 import sqlite3
 from dataclasses import dataclass
+from functools import lru_cache
 from html import unescape
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from pokelytics.build_battle_lists import load_deck_lists
+
 SEARCH_URL = "https://limitlesstcg.com/cards?q={query}&display=list"
 IMAGE_URL = "https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/{set}/{set}_{number}_R_EN_{size}.png"
+# Game cache promo sets, and the Limitless codes those prints use.
+PROMO_SETS = {
+    "svbsp": "SVP",
+    "mebsp": "MEP",
+}
 
 RARITY_RANK = {
     "special illustration rare": 0,
@@ -98,6 +106,9 @@ def art_file(conn: sqlite3.Connection, key: str, folder: Path, html: str | None 
     if row is not None and row["chosen_by"] == "user":
         path = folder / row["file"]
         return path if path.is_file() else _redownload(row, folder)
+    promo = battle_promo(key)
+    if promo is not None:
+        return _promo_file(conn, key, promo, folder, row)
     if row is not None and (folder / row["file"]).is_file():
         return folder / row["file"]
     query = _search_name(conn, key)
@@ -105,6 +116,58 @@ def art_file(conn: sqlite3.Connection, key: str, folder: Path, html: str | None 
     if chosen is None:
         return None
     return _store(conn, key, chosen, folder, "auto")
+
+
+def battle_promo(name: str) -> CardPrint | None:
+    """The Build & Battle promo print for this deck name, if the name is one of those decks."""
+    return _battle_promos().get(name)
+
+
+@lru_cache(maxsize=1)
+def _battle_promos() -> dict[str, CardPrint]:
+    found: dict[str, CardPrint] = {}
+    for deck in load_deck_lists():
+        promo = next(
+            (
+                card
+                for card in deck.cards
+                if card.set_code in PROMO_SETS and card.number
+            ),
+            None,
+        )
+        if promo is None:
+            continue
+        limitless = PROMO_SETS[promo.set_code]
+        found[deck.name] = CardPrint(
+            set_code=limitless,
+            number=str(int(promo.number)),
+            name=promo.name,
+            rarity="Promo",
+            url=image_url(limitless, promo.number),
+        )
+    return found
+
+
+def _promo_file(
+    conn: sqlite3.Connection,
+    key: str,
+    promo: CardPrint,
+    folder: Path,
+    row: sqlite3.Row | None,
+) -> Path | None:
+    if (
+        row is not None
+        and row["set_code"] == promo.set_code
+        and str(row["number"]) == promo.number
+        and (folder / row["file"]).is_file()
+    ):
+        return folder / row["file"]
+    try:
+        return _store(conn, key, promo, folder, "auto")
+    except URLError:
+        if row is not None and (folder / row["file"]).is_file():
+            return folder / row["file"]
+        return None
 
 
 def list_prints(conn: sqlite3.Connection, key: str, html: str | None = None) -> list[CardPrint]:

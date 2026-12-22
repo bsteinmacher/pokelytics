@@ -1,6 +1,6 @@
 from urllib.error import URLError
 
-from pokelytics.art import CardPrint, _icon_name, art_file, best_print, choose_print, parse_prints
+from pokelytics.art import CardPrint, _icon_name, art_file, battle_promo, best_print, choose_print, parse_prints
 from pokelytics.db import connect
 
 HTML = """
@@ -105,6 +105,44 @@ def test_a_plain_card_gives_way_to_the_full_art_ex():
     assert chosen.number == "196"
 
 
+def test_a_build_battle_deck_uses_its_promo_print():
+    tinkaton = battle_promo("Tinkaton")
+    assert tinkaton is not None
+    assert tinkaton.set_code == "SVP"
+    assert tinkaton.number == "20"
+    assert tinkaton.name == "Tinkaton"
+    miraidon = battle_promo("Miraidon")
+    assert miraidon is not None
+    assert miraidon.set_code == "MEP"
+    assert miraidon.number == "82"
+    assert battle_promo("Crustle") is None
+    assert battle_promo("Flygon ex") is None
+
+
+def test_auto_art_for_a_build_battle_deck_is_the_promo(tmp_path, monkeypatch):
+    monkeypatch.setattr("pokelytics.art.urlopen", lambda *args, **kwargs: _Body(b"png"))
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    folder = tmp_path / "art"
+    folder.mkdir()
+    stale = folder / "PAL_240.png"
+    stale.write_bytes(b"old")
+    conn.execute(
+        """
+        INSERT INTO deck_art (key, set_code, number, name, rarity, file, chosen_by)
+        VALUES ('Tinkaton', 'PAL', '240', 'Tinkaton ex', 'Ultra Rare', 'PAL_240.png', 'auto')
+        """
+    )
+    conn.commit()
+    path = art_file(conn, "Tinkaton", folder, html=HTML)
+    row = conn.execute("SELECT set_code, number, name, chosen_by FROM deck_art WHERE key = 'Tinkaton'").fetchone()
+    assert path is not None
+    assert path.name == "SVP_020.png"
+    assert row["set_code"] == "SVP"
+    assert row["number"] == "20"
+    assert row["name"] == "Tinkaton"
+    assert row["chosen_by"] == "auto"
+
+
 def test_a_chosen_print_is_not_replaced(tmp_path, monkeypatch):
     monkeypatch.setattr("pokelytics.art.urlopen", lambda *args, **kwargs: _Body(b"png"))
     conn = connect(tmp_path / "pokelytics.sqlite")
@@ -125,3 +163,4 @@ def test_a_missing_network_leaves_the_art_empty(tmp_path, monkeypatch):
     monkeypatch.setattr("pokelytics.art.urlopen", offline)
     conn = connect(tmp_path / "pokelytics.sqlite")
     assert art_file(conn, "Flygon", tmp_path / "art") is None
+    assert art_file(conn, "Tinkaton", tmp_path / "art") is None
