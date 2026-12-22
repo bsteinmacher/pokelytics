@@ -9,18 +9,20 @@ from pokelytics.names import card_key
 
 _TOKEN = re.compile(r"[a-z0-9']+")
 _SKIP = {"ex", "box", "the", "and", "with"}
+_ENGINE = {"dunsparce", "dudunsparce"}
 
 
 def classify(card_names: list[str], archetypes: list[Archetype]) -> Archetype | None:
-    names = [name.lower() for name in card_names]
+    names = _decision_names(card_names)
     best: Archetype | None = None
-    best_score = 0
+    best_key = (0, 0)
     for archetype in archetypes:
         score = _score(archetype.name, names)
-        if score > best_score:
+        key = (score, archetype.count or 0)
+        if key > best_key:
             best = archetype
-            best_score = score
-    if best is None or best_score < 4:
+            best_key = key
+    if best is None or best_key[0] < 4:
         return None
     return best
 
@@ -31,22 +33,14 @@ def classify_with_usage(
     archetypes: list[Archetype],
     usage: dict[str, dict[str, float]],
 ) -> Archetype | None:
-    """Prefer a clear Pokémon match. Otherwise weigh every card that was seen.
+    """Pokémon decide the deck. Trainers help only when no Pokémon named it.
 
-    A card that shows up in almost every archetype adds almost nothing.
+    A support card that shows up in most archetypes adds nothing.
     """
     chosen = classify(pokemon_names, archetypes)
-    if chosen is not None and _clear(pokemon_names, archetypes):
+    if chosen is not None:
         return chosen
-    picked = _from_usage(card_names, archetypes, usage)
-    return picked or chosen
-
-
-def _clear(card_names: list[str], archetypes: list[Archetype]) -> bool:
-    scores = sorted((_score(item.name, [name.lower() for name in card_names]) for item in archetypes), reverse=True)
-    best = scores[0] if scores else 0
-    second = scores[1] if len(scores) > 1 else 0
-    return best >= 4 and best >= second * 2
+    return _from_usage(card_names, archetypes, usage)
 
 
 def _from_usage(
@@ -60,6 +54,8 @@ def _from_usage(
     for name in card_names:
         key = card_key(name)
         if key.startswith("basic ") and key.endswith(" energy"):
+            continue
+        if _engine(key):
             continue
         if key:
             keys.append(key)
@@ -78,7 +74,7 @@ def _from_usage(
         score = 0.0
         for key in keys:
             copies = cards.get(key)
-            if not copies:
+            if not copies or _common(key, presence, total):
                 continue
             rare = 1 - (presence.get(key, 1) - 1) / total
             score += copies * rare
@@ -94,10 +90,29 @@ def _from_usage(
 
 
 def _score(name: str, card_names: list[str]) -> int:
-    tokens = [token for token in _TOKEN.findall(name.lower()) if token not in _SKIP and len(token) >= 4]
+    tokens = [
+        token
+        for token in _TOKEN.findall(name.lower())
+        if token not in _SKIP and token not in _ENGINE and len(token) >= 4
+    ]
     if not tokens:
         return 0
     if not all(any(token in card for card in card_names) for token in tokens):
         return 0
     hits = sum(1 for card in card_names if any(token in card for token in tokens))
     return hits * sum(len(token) for token in tokens)
+
+
+def _decision_names(card_names: list[str]) -> list[str]:
+    """Dunsparce and Dudunsparce sit in many decks, so they do not pick the name."""
+    return [name.lower() for name in card_names if not _engine(name)]
+
+
+def _engine(name: str) -> bool:
+    return "dunsparce" in name.lower()
+
+
+def _common(key: str, presence: dict[str, int], total: int) -> bool:
+    """Ultra Ball, Poké Pad, and the other staples sit in most lists."""
+    seen = presence.get(key, 0)
+    return seen > 1 and seen / total > 0.25

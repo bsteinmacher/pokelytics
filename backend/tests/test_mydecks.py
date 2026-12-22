@@ -1,5 +1,5 @@
 from pokelytics.db import connect, update_match
-from pokelytics.mydecks import list_my_decks, parse_deck_export, save_my_deck
+from pokelytics.mydecks import link_my_decks, list_my_decks, parse_deck_export, save_my_deck
 
 EXPORT = """
 Pokémon: 2
@@ -259,6 +259,109 @@ def test_a_newer_variation_does_not_take_the_older_lists_matches(tmp_path):
     chosen = {row["id"]: row for row in list_my_decks(conn, None, "ranked")}
     assert chosen[first["id"]]["games"] == 0
     assert chosen[second["id"]]["games"] == 1
+
+
+LUCARIO = """
+Pokémon: 6
+3 Mega Lucario ex MEG 77
+3 Riolu MEG 76
+2 Makuhita MEG 80
+2 Hariyama MEG 81
+3 Solrock MEG 90
+1 Meowth ex POR 12
+
+Trainer: 6
+4 Ultra Ball SVI 196
+4 Poké Pad POR 113
+4 Lillie's Determination MEG 184
+2 Boss's Orders PAL 248
+1 Unfair Stamp TWM 165
+1 Judge SVI 176
+
+Energy: 1
+8 Basic {F} Energy Energy 6
+"""
+
+DRAGAPULT_LOG = """
+DIDIZADA's Turn
+Rival's Turn
+DIDIZADA played (sv6-5_72) Munkidori to the Active Spot.
+DIDIZADA played (me2-5_247) Dreepy to the Bench.
+DIDIZADA played (sv6-5_84) Fezandipiti ex to the Bench.
+DIDIZADA evolved (me2-5_247) Dreepy to (me2-5_248) Drakloak on the Bench.
+DIDIZADA played (sv8-5_79) Dunsparce to the Bench.
+DIDIZADA evolved (me2-5_248) Drakloak to (sv8-5_165) Dragapult ex on the Bench.
+DIDIZADA played (me2-5_264) Ultra Ball.
+DIDIZADA played (me3_113) Poké Pad.
+DIDIZADA played (me1_184) Lillie's Determination.
+DIDIZADA played (sv2_248) Boss's Orders.
+DIDIZADA played (sv6_165) Unfair Stamp.
+Rival played (svbsp_189) N's Zorua to the Active Spot.
+Opponent conceded. DIDIZADA wins.
+"""
+
+
+def test_staple_trainers_do_not_link_a_saved_list(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    save_my_deck(conn, "Lucario Hariyama", LUCARIO, archetype="lucario-hariyama")
+    _match(conn, 1, "win", ["Ultra Ball", "Poké Pad", "Unfair Stamp", "Boss's Orders", "Lillie's Determination"])
+    row = conn.execute("SELECT my_deck_id FROM matches WHERE id = 1").fetchone()
+    assert row["my_deck_id"] is None
+
+
+def test_an_unsaved_dragapult_game_is_not_labeled_as_lucario(tmp_path):
+    conn = connect(tmp_path / "pokelytics.sqlite")
+    conn.execute(
+        "INSERT INTO sets (code, name, released_at, limitless_code) VALUES ('me6', 'Delta Reign', '2026-11-05T17:00:00+00:00', 'DLR')"
+    )
+    _archetype(conn, "lucario-hariyama", "Lucario Hariyama", 254)
+    _archetype(conn, "dragapult-ex", "Dragapult", 1697)
+    _archetype(conn, "dragapult-dudunsparce", "Dragapult Dudunsparce", 382)
+    save_my_deck(conn, "Lucario Hariyama", LUCARIO, archetype="lucario-hariyama")
+    conn.execute(
+        """
+        INSERT INTO matches (
+            id, source_file, played_at, opponent, result, reason,
+            player_mulligans, opponent_mulligans, turns, player_prizes, opponent_prizes,
+            mode, set_code, player_deck, battle_log
+        ) VALUES (
+            1, 'dragapult.txt', '2026-12-22T03:08:00', 'Rival', 'win', 'concede',
+            0, 0, 4, 3, 0, 'ranked', 'me6', 'lucario-hariyama', ?
+        )
+        """,
+        (DRAGAPULT_LOG,),
+    )
+    conn.executemany(
+        """
+        INSERT INTO cards_seen (match_id, owner, set_code, number, name, kind)
+        VALUES (1, 'player', 'twm', ?, ?, 'other')
+        """,
+        [
+            (str(index), name)
+            for index, name in enumerate(
+                [
+                    "Munkidori",
+                    "Dreepy",
+                    "Fezandipiti ex",
+                    "Drakloak",
+                    "Dunsparce",
+                    "Dragapult ex",
+                    "Ultra Ball",
+                    "Poké Pad",
+                    "Lillie's Determination",
+                    "Boss's Orders",
+                    "Unfair Stamp",
+                    "Meowth ex",
+                ],
+                start=1,
+            )
+        ],
+    )
+    conn.commit()
+    link_my_decks(conn)
+    row = conn.execute("SELECT my_deck_id, player_deck FROM matches WHERE id = 1").fetchone()
+    assert row["my_deck_id"] is None
+    assert row["player_deck"] == "dragapult-ex"
 
 
 def test_a_ranked_match_takes_the_saved_list_before_the_limitless_name(tmp_path):
