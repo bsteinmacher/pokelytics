@@ -14,7 +14,6 @@ _LINE = re.compile(rf"^(\d+)\s+(.*)\s+({_SET})\s+(\d+)(?:\s+\S+)*\s*$")
 _TOTAL = re.compile(r"^total cards\s*[:\-]\s*(\d+)\s*$", re.IGNORECASE)
 _TOKEN = re.compile(r"[a-z0-9']+")
 _SKIP = {"ex", "box", "the", "and", "with", "mega", "lead", "control", "spread", "basic"}
-_MIN_CARDS = 4
 
 
 class DeckExport:
@@ -231,15 +230,16 @@ def link_my_decks(conn: sqlite3.Connection) -> None:
     A newer list of the same archetype is a variation. It stays empty until a
     match is chosen by hand, so it does not take the games of the older list.
 
-    A list that contains every registered Pokémon the player showed explains
-    the match on its own, even when only one of those Pokémon appeared. A
-    ranked match then takes that list's archetype, unless the name was chosen
-    by hand.
+    A list that contains every Pokémon the player showed explains the match
+    on its own, even when only one of those Pokémon appeared. A ranked match
+    then takes that list's archetype, unless the name was chosen by hand.
     """
     decks = _eligible_decks(conn)
     rows = conn.execute(
         """
-        SELECT id, mode, mode_override, player_deck_override FROM matches
+        SELECT id, mode, mode_override, player_deck, player_deck_override,
+               opponent, set_code, battle_log
+        FROM matches
         WHERE my_deck_override IS NULL
           AND COALESCE(mode_override, mode) != 'prerelease'
         """
@@ -253,13 +253,15 @@ def link_my_decks(conn: sqlite3.Connection) -> None:
             )
             if not _basic(card_key(card["name"]))
         }
-        chosen = _deck_for_cards(seen, decks)
+        pokemon_used = _pokemon_used(row, seen, decks)
+        chosen = _deck_for_cards(seen, decks, pokemon_used)
         ranked = (row["mode_override"] or row["mode"]) == "ranked"
         archetype = (chosen or {}).get("archetype") or ""
-        if ranked and not (row["player_deck_override"] or "").strip() and archetype.strip():
+        if ranked and not (row["player_deck_override"] or "").strip():
+            label = archetype.strip() or _guess_player_deck(conn, row)
             conn.execute(
                 "UPDATE matches SET my_deck_id = ?, player_deck = ? WHERE id = ?",
-                (chosen["id"], archetype.strip(), row["id"]),
+                (chosen["id"] if chosen else None, label, row["id"]),
             )
         else:
             conn.execute(
@@ -303,35 +305,72 @@ def _eligible_decks(conn: sqlite3.Connection) -> list[dict]:
     return [deck for deck in decks if not deck["archetype"] or oldest[deck["archetype"]] == deck["id"]]
 
 
-def _deck_for_cards(seen: set[str], decks: list[dict]) -> dict | None:
-    """Prefer the one list that contains every registered Pokémon that was seen.
+def _pokemon_used(row: sqlite3.Row, seen: set[str], decks: list[dict]) -> set[str]:
+    """Pokémon that actually hit the field. Without a log, use the saved lists."""
+    from pokelytics.stats import side_stats
 
-    Two lists that explain the same cards fall back to the shared-card count,
-    which still needs four cards. A Pokémon that is not in any saved list does
-    not block a list that contains the rest.
-    """
+    log = (row["battle_log"] or "").strip()
+    opponent = row["opponent"] or ""
+    player = _player_from_log(log, opponent)
+    if log and player and opponent:
+        names = side_stats(log, player, opponent)["player"]["pokemon"]
+        if names:
+            return {card_key(name) for name in names if card_key(name)}
     known = set().union(*(deck["pokemon"] for deck in decks)) if decks else set()
-    seen_pokemon = seen & known
+    return seen & known
+
+
+def _player_from_log(battle_log: str, opponent: str) -> str:
+    for raw in (battle_log or "").replace("\u2019", "'").splitlines():
+        line = raw.strip()
+        if line.endswith("'s Turn") and not line.startswith(opponent):
+            return line[: -len("'s Turn")]
+    return ""
+
+
+def _guess_player_deck(conn: sqlite3.Connection, row: sqlite3.Row) -> str | None:
+    """Limitless name from the battle log. Keep the stored name when the log is empty."""
+    from pokelytics.classify import classify_with_usage
+    from pokelytics.db import _usage_tables, archetypes_for
+    from pokelytics.parser import parse_battle_text
+
+    log = (row["battle_log"] or "").strip()
+    opponent = row["opponent"] or ""
+    player = _player_from_log(log, opponent)
+    if not log or not player:
+        return row["player_deck"]
+    parsed = parse_battle_text(log, player)
+    player_names = [name for owner, name in parsed.pokemon_plays if owner == "player"]
+    player_cards = [card.name for card in parsed.cards if card.owner == "player"]
+    if not player_names:
+        player_names = player_cards
+    if not player_names:
+        return row["player_deck"]
+    limitless = None
+    if row["set_code"]:
+        found = conn.execute(
+            "SELECT limitless_code FROM sets WHERE code = ?",
+            (row["set_code"],),
+        ).fetchone()
+        limitless = found["limitless_code"] if found else None
+    decks = archetypes_for(conn, limitless)
+    table = _usage_tables(conn).get(limitless or "", {})
+    chosen = classify_with_usage(player_names, player_cards, decks, table)
+    return chosen.slug if chosen else None
+
+
+def _deck_for_cards(seen: set[str], decks: list[dict], pokemon_used: set[str] | None = None) -> dict | None:
+    """Prefer the one list that contains every Pokémon the player showed.
+
+    Two lists that both contain those Pokémon stay unmatched, because the
+    support cards sit in most decks. A Pokémon that is missing from the saved
+    lists still belongs to the match, so it blocks a list that does not run it.
+    """
+    seen_pokemon = pokemon_used if pokemon_used is not None else seen
     explaining = [deck for deck in decks if seen_pokemon and seen_pokemon <= deck["pokemon"]]
     if len(explaining) == 1:
         return explaining[0]
-    if len(explaining) > 1:
-        best_hits = max(len(seen & deck["keys"]) for deck in explaining)
-        leaders = [deck for deck in explaining if len(seen & deck["keys"]) == best_hits]
-        if len(leaders) == 1 and best_hits > 0:
-            return leaders[0]
-    best: dict | None = None
-    best_score = 0
-    best_at = ""
-    for deck in decks:
-        score = len(seen & deck["keys"])
-        if score > best_score or (score == best_score and score > 0 and deck["created_at"] >= best_at):
-            best = deck
-            best_score = score
-            best_at = deck["created_at"]
-    if best is None or best_score < _MIN_CARDS:
-        return None
-    return best
+    return None
 
 
 def my_deck_detail(conn: sqlite3.Connection, deck_id: int) -> dict | None:
