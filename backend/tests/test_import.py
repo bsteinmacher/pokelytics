@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from pokelytics.db import apply_rank_changes, connect, home_view, import_logs, list_matches
+from pokelytics.parser import battle_identity
 
 LOG = """Setup
 DIDIZADA chose heads for the opening coin flip.
@@ -261,6 +262,35 @@ def test_a_stored_garbled_copy_is_replaced_by_the_finished_log(tmp_path):
     assert import_logs(conn, tmp_path, "DIDIZADA", []) == 0
     rows = conn.execute("SELECT source_file FROM matches").fetchall()
     assert [row["source_file"] for row in rows] == [finished.name]
+
+
+def test_import_stores_the_log_identity(tmp_path):
+    folder = tmp_path / "matches"
+    folder.mkdir()
+    path = folder / "2026-11-29_2049_vs-AlvaroARdz_loss.txt"
+    path.write_text(LOG, encoding="utf-8")
+    conn = connect(tmp_path / "pokelytics.sqlite")
+
+    assert import_logs(conn, tmp_path, "DIDIZADA", []) == 1
+    row = conn.execute("SELECT battle_log, log_identity FROM matches").fetchone()
+    assert row["log_identity"] == battle_identity(row["battle_log"])
+
+
+def test_connect_fills_a_missing_log_identity(tmp_path):
+    folder = tmp_path / "matches"
+    folder.mkdir()
+    path = folder / "2026-11-29_2049_vs-AlvaroARdz_loss.txt"
+    path.write_text(LOG, encoding="utf-8")
+    database = tmp_path / "pokelytics.sqlite"
+    conn = connect(database)
+    import_logs(conn, tmp_path, "DIDIZADA", [])
+    conn.execute("UPDATE matches SET log_identity = NULL")
+    conn.commit()
+    conn.close()
+
+    conn = connect(database)
+    row = conn.execute("SELECT battle_log, log_identity FROM matches").fetchone()
+    assert row["log_identity"] == battle_identity(row["battle_log"])
 
 
 def test_an_existing_duplicate_is_dropped_on_the_next_import(tmp_path):

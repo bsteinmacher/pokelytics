@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pokelytics.parser import parse_battle_file, parse_battle_text
+from pokelytics.parser import battle_identity, parse_battle_file, parse_battle_text
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -67,6 +67,14 @@ def test_no_benched_pokemon_for_backup_is_the_same_ending():
         "DIDIZADA",
     )
     assert switch.reason == "unknown"
+
+
+def test_battle_identity_ignores_accents_bullets_and_lost_characters():
+    clean = "   • (me1_167) Buddy-Buddy Poffin\nDIDIZADA played Pokémon.\n"
+    garbled = "   . (me1_167) Buddy-Buddy Poffin\nDIDIZADA played Pok\ufffdmon.\n"
+    plain = "   . (me1_167) Buddy-Buddy Poffin\nDIDIZADA played Pokmon.\n"
+    assert battle_identity(clean) == battle_identity(garbled) == battle_identity(plain)
+    assert battle_identity(clean) == ". (me1_167) Buddy-Buddy Poffin DIDIZADA played Pokmon."
 
 
 def test_loss_with_no_bench():

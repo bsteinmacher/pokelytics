@@ -58,7 +58,7 @@ def battle_identity(text: str) -> str:
     still describe the same battle.
     """
     text = text.replace("\u2022", ".").replace("\ufffd", "")
-    text = "".join(char for char in text if char.isascii())
+    text = text.encode("ascii", "ignore").decode()
     return " ".join(text.split())
 
 
