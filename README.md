@@ -1,5 +1,13 @@
 # Pokelytics
 
+Histórico local de partidas do Pokémon TCG Live. O app lê o log da batalha e mostra vitórias, decks e confrontos no navegador.
+
+Este projeto foi construído com agentes de IA. A regra do produto, a revisão e o teste ficaram comigo.
+
+![Tela inicial do Pokelytics](docs/screenshots/home.png)
+
+![Histórico de partidas](docs/screenshots/history.png)
+
 Local match history for Pokémon TCG Live. It reads the battle logs saved by `ptcgl-logkeeper` and shows them in the browser, with win rate, decks, and matchups.
 
 The game log does not name your deck or the mode. Pokelytics guesses the deck from the Pokémon that reached the board, using archetype names from [Limitless](https://play.limitlesstcg.com/decks?game=PTCG). You can correct the deck and the mode on a match. Build & Battle is detected from the cards and the promo. Casual stays manual.
