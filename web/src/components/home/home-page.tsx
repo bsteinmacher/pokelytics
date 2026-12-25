@@ -3,15 +3,27 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ActivityMap } from "@/components/home/activity-map";
-import { ArtWash } from "@/components/art/deck-art";
+import { DeckHighlightCard, StreakHighlightCard } from "@/components/shared/highlight-cards";
 import { RankCard } from "@/components/shared/rank-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { api, type Matchup } from "@/lib/api";
-import { deckLabel, record } from "@/lib/format";
+import { api, type HomeMode } from "@/lib/api";
+import { GAME_MODES, deckLabel, record } from "@/lib/format";
 import { useArchetypeNames } from "@/lib/names";
+
+const EMPTY_MODE: Omit<HomeMode, "mode"> = {
+  games: 0,
+  wins: 0,
+  losses: 0,
+  win_rate: null,
+  streak: { result: null, count: 0 },
+  most_played: null,
+  best_deck: null,
+  worst_deck: null,
+};
 
 export function HomePage() {
   const t = useTranslations("home");
+  const history = useTranslations("history");
   const common = useTranslations("common");
   const names = useArchetypeNames("all", true);
   const query = useQuery({
@@ -24,6 +36,7 @@ export function HomePage() {
     return <p className="text-sm text-muted-foreground">{common("loading")}</p>;
   }
   const home = query.data;
+  const byMode = new Map(home.modes.map((item) => [item.mode, item]));
 
   return (
     <section className="@container flex flex-col gap-4">
@@ -51,69 +64,41 @@ export function HomePage() {
         </Card>
         <ActivityMap activity={home.activity} />
       </div>
-      <div className="grid gap-3 lg:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("streak")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {home.streak.result == null
-              ? t("streakNone")
-              : t(home.streak.result === "win" ? "streakWin" : "streakLoss", { count: home.streak.count })}
-          </CardContent>
-        </Card>
-        <MatchupCard title={t("best")} matchup={home.best_matchup} label={label} empty={t("matchupEmpty")} />
-        <MatchupCard title={t("worst")} matchup={home.worst_matchup} label={label} empty={t("matchupEmpty")} />
+      <div className="grid gap-4 lg:grid-cols-3">
+        {GAME_MODES.map((mode) => {
+          const item = byMode.get(mode) ?? { mode, ...EMPTY_MODE };
+          return (
+            <section key={mode} className="flex min-w-0 flex-col gap-3">
+              <h2 className="font-heading text-base font-medium">{common(`modes.${mode}`)}</h2>
+              <StreakHighlightCard
+                title={t("streak")}
+                streak={item.streak}
+                winLabel={(count) => t("streakWin", { count })}
+                lossLabel={(count) => t("streakLoss", { count })}
+                empty={t("streakNone")}
+              />
+              <DeckHighlightCard
+                title={history("mostPlayed")}
+                deck={item.most_played}
+                label={label}
+                empty={t("deckEmpty")}
+              />
+              <DeckHighlightCard
+                title={history("bestWinRate")}
+                deck={item.best_deck}
+                label={label}
+                empty={t("rateEmpty")}
+              />
+              <DeckHighlightCard
+                title={history("worstWinRate")}
+                deck={item.worst_deck}
+                label={label}
+                empty={t("rateEmpty")}
+              />
+            </section>
+          );
+        })}
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("decks")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-3">
-          {home.top_decks.map((deck) => (
-            <div key={deck.deck} className="relative overflow-hidden rounded-lg bg-muted/40 px-3 py-3">
-              <ArtWash artKey={deck.deck} />
-              <div className="relative">
-                <div className="truncate font-medium">{label(deck.deck)}</div>
-                <div className="text-sm text-muted-foreground tabular-nums">
-                  {record(deck.win_rate, deck.wins, deck.losses)}
-                </div>
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
     </section>
-  );
-}
-
-function MatchupCard({
-  title,
-  matchup,
-  label,
-  empty,
-}: {
-  title: string;
-  matchup: Matchup | null;
-  label: (slug: string | null) => string;
-  empty: string;
-}) {
-  return (
-    <Card className="relative overflow-hidden">
-      {matchup ? <ArtWash artKey={matchup.player_deck} /> : null}
-      <CardHeader className="relative">
-        <CardTitle>{title}</CardTitle>
-        {matchup ? (
-          <p>
-            {label(matchup.player_deck)} · {label(matchup.opponent_deck)}
-            <span className="mt-1 block text-sm text-muted-foreground tabular-nums">
-              {record(matchup.win_rate, matchup.wins, matchup.losses)}
-            </span>
-          </p>
-        ) : (
-          <p className="text-sm text-muted-foreground">{empty}</p>
-        )}
-      </CardHeader>
-    </Card>
   );
 }

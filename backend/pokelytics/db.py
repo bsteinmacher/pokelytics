@@ -1816,15 +1816,6 @@ def _activity(rows: list[sqlite3.Row]) -> list[dict]:
 def home_view(conn: sqlite3.Connection, set_code: str | None, mode: str | None) -> dict:
     current = summary(conn, set_code, mode)
     rows = _rows(conn, set_code, mode)
-    matchups = [
-        item
-        for item in matchup_stats(conn, set_code, mode)
-        if item["games"] >= 5 and item["player_deck"] != "unknown" and item["opponent_deck"] != "unknown"
-    ]
-    best = max(matchups, key=lambda item: (item["win_rate"], item["games"]), default=None)
-    worst = min(matchups, key=lambda item: (item["win_rate"], -item["games"]), default=None)
-    if best is not None and worst is not None and best["player_deck"] == worst["player_deck"] and best["opponent_deck"] == worst["opponent_deck"]:
-        worst = None
     history = rank_history(conn)
     return {
         "games": current["games"],
@@ -1838,15 +1829,15 @@ def home_view(conn: sqlite3.Connection, set_code: str | None, mode: str | None) 
                 "wins": part["wins"],
                 "losses": part["losses"],
                 "win_rate": part["win_rate"],
+                "streak": part["streak"],
+                "most_played": part["most_played"],
+                "best_deck": part["best_deck"],
+                "worst_deck": part["worst_deck"],
             }
             for name in ("ranked", "prerelease", "casual")
             if (part := summary(conn, set_code, name))
         ],
         "activity": _activity(rows),
-        "top_decks": current["top_decks"],
-        "streak": current["streak"],
-        "best_matchup": best,
-        "worst_matchup": worst,
         "rank": history[-1] if history else None,
         "rank_history": history,
     }
