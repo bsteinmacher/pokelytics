@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArtWash } from "@/components/art/deck-art";
+import { COMPACT_HIGHLIGHT_CARD, RankCard } from "@/components/shared/rank-card";
 import { ResultDot } from "@/components/shared/result-elements";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Summary } from "@/lib/api";
+import type { RankEntry, Summary } from "@/lib/api";
 import { record } from "@/lib/format";
 import { hrefWithQuery } from "@/lib/filters";
 
@@ -14,13 +15,18 @@ export function SummaryStrip({
   stats,
   label,
   query,
+  mode,
+  rankHistory,
 }: {
   stats: Summary;
   label: (slug: string | null) => string;
   query: string;
+  mode: string;
+  rankHistory?: RankEntry[];
 }) {
   const t = useTranslations("history");
   const wins = stats.games === 0 ? 0 : (stats.wins / stats.games) * 100;
+  const ranked = mode === "ranked";
   const highlights = (
     [
       { key: "mostPlayed", deck: stats.most_played },
@@ -28,7 +34,12 @@ export function SummaryStrip({
       { key: "worstWinRate", deck: stats.worst_deck },
       { key: "mostFaced", deck: stats.most_faced },
     ] as const
-  ).flatMap((item) => (item.deck == null ? [] : [{ key: item.key, deck: item.deck }]));
+  ).flatMap((item) => {
+    if (ranked && item.key === "mostFaced") return [];
+    return item.deck == null ? [] : [{ key: item.key, deck: item.deck }];
+  });
+  const showRank = ranked && rankHistory != null;
+  const rank = showRank ? (rankHistory.at(-1) ?? null) : null;
 
   return (
     <section className="flex flex-col gap-4">
@@ -51,10 +62,11 @@ export function SummaryStrip({
         {" · "}
         <span className="tabular-nums">{stats.avg_prizes_given ?? "—"}</span> {t("given")}
       </p>
-      {highlights.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {showRank || highlights.length > 0 ? (
+        <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {showRank && rankHistory ? <RankCard rank={rank} history={rankHistory} size="sm" /> : null}
           {highlights.map((item) => (
-            <Card key={item.key} size="sm" className="relative">
+            <Card key={item.key} size="sm" className={`relative h-full ${COMPACT_HIGHLIGHT_CARD}`}>
               <ArtWash artKey={item.deck.deck} />
               <CardHeader className="relative">
                 <CardDescription>{t(item.key)}</CardDescription>

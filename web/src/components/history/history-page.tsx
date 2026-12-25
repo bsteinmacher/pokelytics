@@ -28,16 +28,22 @@ export function HistoryPage() {
     enabled: ready,
   });
   const grouped = mode === "prerelease" || mode === "all";
+  const ranked = mode === "ranked";
   const runs = useQuery({
     queryKey: ["runs", setCode],
     queryFn: () => api.runs(setCode),
     enabled: ready && grouped,
   });
+  const rank = useQuery({
+    queryKey: ["rank"],
+    queryFn: () => api.rank(),
+    enabled: ready && ranked,
+  });
 
   const label = (slug: string | null) => deckLabel(slug, names, common("unknown"));
   const setName = (code: string | null) => sets.find((item) => item.code === code)?.name ?? code;
 
-  if (!ready || summary.isLoading || matches.isLoading || (grouped && runs.isLoading)) {
+  if (!ready || summary.isLoading || matches.isLoading || (grouped && runs.isLoading) || (ranked && rank.isLoading)) {
     return <p className="text-sm text-muted-foreground">{common("loading")}</p>;
   }
 
@@ -56,7 +62,13 @@ export function HistoryPage() {
         <AddMatchDialog defaultSet={setCode} defaultMode={mode} />
       </div>
       {!stats || stats.games === 0 ? null : (
-        <SummaryStrip stats={stats} label={label} query={query} />
+        <SummaryStrip
+          stats={stats}
+          label={label}
+          query={query}
+          mode={mode}
+          rankHistory={ranked ? (rank.data ?? []) : undefined}
+        />
       )}
       {mode === "prerelease" ? (
         <RunList
