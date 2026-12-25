@@ -25,12 +25,8 @@ export type HomeView = {
   wins: number;
   losses: number;
   win_rate: number | null;
-  modes: { mode: string; games: number; wins: number; losses: number; win_rate: number | null }[];
+  modes: HomeMode[];
   activity: { day: string; games: number; wins: number; losses: number }[];
-  top_decks: DeckStat[];
-  streak: { result: "win" | "loss" | null; count: number };
-  best_matchup: Matchup | null;
-  worst_matchup: Matchup | null;
   rank: RankEntry | null;
   rank_history: RankEntry[];
 };
@@ -51,6 +47,18 @@ export type DeckStat = {
   losses: number;
   win_rate: number | null;
   meta_share?: number | null;
+};
+
+export type HomeMode = {
+  mode: string;
+  games: number;
+  wins: number;
+  losses: number;
+  win_rate: number | null;
+  streak: { result: "win" | "loss" | null; count: number };
+  most_played: DeckStat | null;
+  best_deck: DeckStat | null;
+  worst_deck: DeckStat | null;
 };
 
 export type Summary = {

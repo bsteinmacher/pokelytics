@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArtWash } from "@/components/art/deck-art";
-import { COMPACT_HIGHLIGHT_CARD, RankCard } from "@/components/shared/rank-card";
+import { DeckHighlightCard } from "@/components/shared/highlight-cards";
+import { RankCard } from "@/components/shared/rank-card";
 import { ResultDot } from "@/components/shared/result-elements";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { RankEntry, Summary } from "@/lib/api";
 import { record } from "@/lib/format";
 import { hrefWithQuery } from "@/lib/filters";
@@ -66,16 +65,7 @@ export function SummaryStrip({
         <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {showRank && rankHistory ? <RankCard rank={rank} history={rankHistory} size="sm" /> : null}
           {highlights.map((item) => (
-            <Card key={item.key} size="sm" className={`relative h-full ${COMPACT_HIGHLIGHT_CARD}`}>
-              <ArtWash artKey={item.deck.deck} />
-              <CardHeader className="relative">
-                <CardDescription>{t(item.key)}</CardDescription>
-                <CardTitle>{label(item.deck.deck)}</CardTitle>
-                <p className="text-sm tabular-nums text-muted-foreground">
-                  {record(item.deck.win_rate, item.deck.wins, item.deck.losses)}
-                </p>
-              </CardHeader>
-            </Card>
+            <DeckHighlightCard key={item.key} title={t(item.key)} deck={item.deck} label={label} />
           ))}
         </div>
       ) : null}

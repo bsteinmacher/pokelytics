@@ -19,7 +19,7 @@ def _match(conn, played_at: str, result: str, player: str, opponent: str, mode: 
     )
 
 
-def test_home_counts_the_record_activity_and_matchups(tmp_path):
+def test_home_counts_the_record_activity_and_mode_highlights(tmp_path):
     conn = connect(tmp_path / "pokelytics.sqlite")
     for index in range(5):
         _match(conn, f"2026-11-01T10:0{index}:00", "win", "flygon", "dragapult")
@@ -36,10 +36,18 @@ def test_home_counts_the_record_activity_and_matchups(tmp_path):
     assert by_day["2026-11-01"] == {"day": "2026-11-01", "games": 5, "wins": 5, "losses": 0}
     assert by_day["2026-11-02"] == {"day": "2026-11-02", "games": 5, "wins": 0, "losses": 5}
     assert by_day["2026-11-03"] == {"day": "2026-11-03", "games": 2, "wins": 1, "losses": 1}
-    assert home["streak"] == {"result": "loss", "count": 1}
-    assert home["best_matchup"]["player_deck"] == "flygon"
-    assert home["worst_matchup"]["player_deck"] == "ceruledge"
     assert {item["mode"] for item in home["modes"]} == {"ranked", "prerelease", "casual"}
+    by_mode = {item["mode"]: item for item in home["modes"]}
+    assert by_mode["ranked"]["streak"] == {"result": "win", "count": 1}
+    assert by_mode["ranked"]["most_played"]["deck"] == "ceruledge"
+    assert by_mode["ranked"]["best_deck"]["deck"] == "flygon"
+    assert by_mode["ranked"]["worst_deck"]["deck"] == "ceruledge"
+    assert by_mode["casual"]["streak"] == {"result": "loss", "count": 1}
+    assert by_mode["casual"]["most_played"]["deck"] == "flygon"
+    assert by_mode["casual"]["best_deck"] is None
+    assert by_mode["casual"]["worst_deck"] is None
+    assert by_mode["prerelease"]["streak"] == {"result": None, "count": 0}
+    assert by_mode["prerelease"]["most_played"] is None
 
 
 def test_history_cards_split_the_deck_you_play_from_the_one_you_face(tmp_path):
@@ -85,15 +93,6 @@ def test_deck_cards_add_every_block_that_used_the_name(tmp_path):
     )
     assert stats["most_faced"]["games"] == 10
     assert stats["most_faced"]["deck"] == "dhelmise"
-
-
-def test_one_matchup_is_not_both_best_and_worst(tmp_path):
-    conn = connect(tmp_path / "pokelytics.sqlite")
-    for index in range(5):
-        _match(conn, f"2026-11-01T10:0{index}:00", "win", "flygon", "dragapult")
-    home = home_view(conn, None, None)
-    assert home["best_matchup"]["opponent_deck"] == "dragapult"
-    assert home["worst_matchup"] is None
 
 
 def test_master_rank_stores_points_and_other_leagues_do_not(tmp_path):
