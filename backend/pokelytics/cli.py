@@ -64,7 +64,7 @@ def _ensure_web() -> Path:
     web = ROOT / "web"
     standalone = web / ".next" / "standalone"
     server = _find_server(standalone)
-    if server is None:
+    if _web_needs_build(web, server):
         if not (web / "package.json").is_file():
             raise SystemExit("web/ is missing. The Next.js app has to be built first.")
         subprocess.run(["npm", "run", "build"], cwd=web, check=True)
@@ -83,6 +83,32 @@ def _ensure_web() -> Path:
             shutil.rmtree(public_dst)
         shutil.copytree(public, public_dst)
     return server
+
+
+def _web_needs_build(web: Path, server: Path | None) -> bool:
+    if server is None:
+        return True
+    built = server.stat().st_mtime
+    roots = (
+        web / "src",
+        web / "messages",
+        web / "public",
+        web / "package.json",
+        web / "package-lock.json",
+        web / "next.config.ts",
+        web / "tsconfig.json",
+    )
+    for root in roots:
+        if not root.exists():
+            continue
+        if root.is_file():
+            if root.stat().st_mtime > built:
+                return True
+            continue
+        for path in root.rglob("*"):
+            if path.is_file() and path.stat().st_mtime > built:
+                return True
+    return False
 
 
 def _find_server(standalone: Path) -> Path | None:
