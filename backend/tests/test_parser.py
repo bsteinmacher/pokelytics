@@ -74,7 +74,16 @@ def test_battle_identity_ignores_accents_bullets_and_lost_characters():
     garbled = "   . (me1_167) Buddy-Buddy Poffin\nDIDIZADA played Pok\ufffdmon.\n"
     plain = "   . (me1_167) Buddy-Buddy Poffin\nDIDIZADA played Pokmon.\n"
     assert battle_identity(clean) == battle_identity(garbled) == battle_identity(plain)
-    assert battle_identity(clean) == ". (me1_167) Buddy-Buddy Poffin DIDIZADA played Pokmon."
+    assert battle_identity(clean) == ". Buddy-Buddy Poffin DIDIZADA played Pokmon."
+
+
+def test_battle_identity_ignores_card_codes_and_escaped_marks():
+    coded = "DIDIZADA played (sv2_58) Frigibax to the Active Spot.\n"
+    plain = "DIDIZADA played Frigibax to the Active Spot.\n"
+    escaped = "   \\u2022 Frigibax\nFaQxxx's Paldean Tauros used Raging Horns on DIDIZADA\\u2019s Frigibax.\n"
+    marked = "   • Frigibax\nFaQxxx's Paldean Tauros used Raging Horns on DIDIZADA's Frigibax.\n"
+    assert battle_identity(coded) == battle_identity(plain)
+    assert battle_identity(escaped) == battle_identity(marked)
 
 
 def test_loss_with_no_bench():

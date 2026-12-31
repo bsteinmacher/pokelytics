@@ -233,14 +233,14 @@ def _ensure_log_identity(conn: sqlite3.Connection) -> None:
     if "log_identity" not in columns:
         conn.execute("ALTER TABLE matches ADD COLUMN log_identity TEXT")
     conn.execute("CREATE INDEX IF NOT EXISTS matches_log_identity ON matches(log_identity)")
-    pending = conn.execute(
-        "SELECT id, battle_log FROM matches WHERE log_identity IS NULL"
-    ).fetchall()
-    for row in pending:
-        conn.execute(
-            "UPDATE matches SET log_identity = ? WHERE id = ?",
-            (battle_identity(row["battle_log"] or ""), row["id"]),
-        )
+    rows = conn.execute("SELECT id, battle_log, log_identity FROM matches").fetchall()
+    for row in rows:
+        identity = battle_identity(row["battle_log"] or "")
+        if row["log_identity"] != identity:
+            conn.execute(
+                "UPDATE matches SET log_identity = ? WHERE id = ?",
+                (identity, row["id"]),
+            )
 
 
 def _relax_match_flags(conn: sqlite3.Connection) -> None:
