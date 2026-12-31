@@ -293,6 +293,32 @@ def test_connect_fills_a_missing_log_identity(tmp_path):
     assert row["log_identity"] == battle_identity(row["battle_log"])
 
 
+def test_a_phone_export_without_card_codes_does_not_duplicate_the_coded_log(tmp_path):
+    folder = tmp_path / "matches"
+    folder.mkdir()
+    coded = folder / "2026-12-31_1202_vs-FaQxxx_loss.txt"
+    recapture = folder / "2026-12-31_1208_vs-FaQxxx_loss.txt"
+    coded.write_text(
+        "Setup\n"
+        "FaQxxx chose tails for the opening coin flip.\n"
+        "DIDIZADA played (sv2_58) Frigibax to the Active Spot.\n"
+        "Knocked Out with no Benched Pokémon. FaQxxx wins.\n",
+        encoding="utf-8",
+    )
+    recapture.write_text(
+        "Setup\n"
+        "FaQxxx chose tails for the opening coin flip.\n"
+        "DIDIZADA played Frigibax to the Active Spot.\n"
+        "Knocked Out with no Benched Pok\ufffdmon. FaQxxx wins.\n",
+        encoding="utf-8",
+    )
+    conn = connect(tmp_path / "pokelytics.sqlite")
+
+    assert import_logs(conn, tmp_path, "DIDIZADA", []) == 1
+    rows = conn.execute("SELECT source_file FROM matches").fetchall()
+    assert [row["source_file"] for row in rows] == [coded.name]
+
+
 def test_an_existing_duplicate_is_dropped_on_the_next_import(tmp_path):
     folder = tmp_path / "matches"
     folder.mkdir()

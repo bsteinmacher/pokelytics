@@ -15,6 +15,7 @@ CARD_RE = re.compile(
 FILENAME_RE = re.compile(
     r"^(?P<day>\d{4}-\d{2}-\d{2})_(?P<clock>\d{4})_vs-(?P<rest>.+)_(?P<result>win|loss|unknown)\.txt$"
 )
+_CARD_CODE_RE = re.compile(r"\([a-z0-9]+(?:-\d+)?_\d+(?:_[a-z0-9]+)?\) ")
 
 
 class UnfinishedLog(ValueError):
@@ -54,11 +55,21 @@ class ParsedMatch:
 def battle_identity(text: str) -> str:
     """Text used to tell two exports of one battle apart from two battles.
 
-    One export can lose accents and turn bullets into dots. Those copies
-    still describe the same battle.
+    One export can lose accents, turn bullets into dots, drop card codes,
+    or write those marks as \\u escapes. Those copies still describe the
+    same battle.
     """
-    text = text.replace("\u2022", ".").replace("\ufffd", "")
+    text = (
+        text.replace("\\u2022", ".")
+        .replace("\\u2019", "'")
+        .replace("\\u2018", "'")
+        .replace("\u2022", ".")
+        .replace("\u2019", "'")
+        .replace("\u2018", "'")
+        .replace("\ufffd", "")
+    )
     text = text.encode("ascii", "ignore").decode()
+    text = _CARD_CODE_RE.sub("", text)
     return " ".join(text.split())
 
 
