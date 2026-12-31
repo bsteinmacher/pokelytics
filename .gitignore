@@ -9,6 +9,7 @@ data/art/
 web/node_modules/
 web/dist/
 web/.next/
+*.tsbuildinfo
 *.log
 uv.lock
 !backend/tests/fixtures/*.log
